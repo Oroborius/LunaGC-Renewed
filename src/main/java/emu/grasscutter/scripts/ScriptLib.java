@@ -305,10 +305,8 @@ public class ScriptLib {
         return 0;
     }
 
-    public int AddTeamEntityGlobalFloatValue(int[] sceneUidList, String var2, int var3) {
-        logger.debug("[LUA] Call unimplemented AddTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
-
-        return 0;
+    public int AddTeamEntityGlobalFloatValue(int[] sceneUidList, String key, int value) {
+        return setTeamGlobalValue(sceneUidList, key, value, true);
     }
 
     public int AssignPlayerShowTemplateReminder(int var1, LuaTable var2) {
@@ -1332,15 +1330,37 @@ public class ScriptLib {
         return 0;
     }
 
-    public int SetTeamEntityGlobalFloatValue(int[] sceneUidList, String var2, int var3) {
-        logger.debug("[LUA] Call unimplemented SetTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
-
-        return 0;
+    public int SetTeamEntityGlobalFloatValue(int[] sceneUidList, String key, int value) {
+        return setTeamGlobalValue(sceneUidList, key, value, false);
     }
 
-    public int SetTeamServerGlobalValue(int sceneUid, String var2, int var3) {
-        logger.debug("[LUA] Call unimplemented SetTeamServerGlobalValue with {} {} {}", sceneUid, var2, var3);
+    public int SetTeamServerGlobalValue(int sceneUid, String key, int value) {
+        return setTeamGlobalValue(new int[] {sceneUid}, key, value, false);
+    }
 
+    // Shared helper for the team/server global-value script calls (SGV_* ability flags, _CD_Type,
+    // etc.): store a named value on each listed player team (avatar) entity and notify clients so
+    // ability/gadget logic that reads the global value stays in sync. add=true accumulates.
+    private int setTeamGlobalValue(int[] uids, String key, int value, boolean add) {
+        var scriptManager = sceneScriptManager.getIfExists();
+        if (scriptManager == null || key == null || uids == null) {
+            return 1;
+        }
+        var scene = scriptManager.getScene();
+        for (int uid : uids) {
+            var player = scene.getPlayers().stream().filter(p -> p.getUid() == uid).findFirst().orElse(null);
+            if (player == null) {
+                continue;
+            }
+            var entity = player.getTeamManager().getCurrentAvatarEntity();
+            if (entity == null) {
+                continue;
+            }
+            float current = add ? entity.getGlobalAbilityValues().getOrDefault(key, 0f) : 0f;
+            float newValue = current + value;
+            entity.getGlobalAbilityValues().put(key, newValue);
+            scene.broadcastPacket(new PacketServerGlobalValueChangeNotify(entity, key, newValue));
+        }
         return 0;
     }
 
