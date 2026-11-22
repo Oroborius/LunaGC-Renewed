@@ -402,6 +402,11 @@ public final class PacketOpcodes {
     public static final int PlayerGetForceQuitBanInfoReq = -41; // no 7.0 entry
     public static final int BackMyWorldReq = 22465;
     public static final int BackMyWorldRsp = 7616;
+    // 7.0 "leave co-op" / "back to my world", cmd id 23440 (empty body). Observed in the 4-client
+    // co-op test: pressing "leave" sent 23440, which arrived unhandled because LunaGC only mapped
+    // BackMyWorldReq to 22465, leaving the guest stuck in the host's world. Answered with
+    // BackMyWorldRsp(7616). See HandlerBackMyWorldReq2.
+    public static final int BackMyWorldReq2 = 23440;
     public static final int PlayerForceExitReq = 4382;
     public static final int PlayerForceExitRsp = -42; // no 7.0 entry
     public static final int ChooseCurAvatarTeamReq = 27433;
@@ -498,7 +503,7 @@ public final class PacketOpcodes {
     public static final int PlayerApplyEnterMpRsp = 2035;
     public static final int PlayerApplyEnterMpResultReq = 1080;
     public static final int AskAddFriendNotify = -43; // no 7.0 entry
-    public static final int AskAddFriendReq = -44; // no 7.0 entry
+    public static final int AskAddFriendReq = 49; // 7.0 (observed: client add-by-UID sends 49, target_uid in field 1)
     public static final int AskAddFriendRsp = 3844;
     public static final int DealAddFriendReq = 5297;
     public static final int GetFriendShowAvatarInfoReq = -45; // no 7.0 entry
@@ -611,7 +616,7 @@ public final class PacketOpcodes {
     public static final int EvtBulletMoveNotify = 7765;
     public static final int FireworksLaunchDataNotify = 25769;
     public static final int FireworksReformDataNotify = 28811;
-    public static final int ForgeGetQueueDataReq = -77; // no 7.0 entry
+    public static final int ForgeGetQueueDataReq = 21098; // SB-39: identified on the wire (empty, sent only on opening the forge)
     public static final int ForgeQueueManipulateReq = 20517;
     public static final int ForgeQueueManipulateRsp = 5536;
     public static final int FurnitureMakeStartReq = 22965;
@@ -1820,6 +1825,8 @@ public final class PacketOpcodes {
     public static final int _StrangerChatReq = 22431;
     public static final int _StrangerChatRsp = 26174;
     public static final int _TakeAllForgeOutputRsp = 21083;
+    public static final int TakeAllForgeOutputReq = 25566; // SB-40: identified on the wire (empty, sent on "Claim All")
+    public static final int ItemModuleData70Notify = 25355; // SB-30: 7.0 item data notify, tested live (name unknown)
     public static final int _TakeBeyondBattlePassMissionPointReq = 28026;
     public static final int _TakeBeyondBattlePassMissionPointRsp = 2255;
     public static final int _TakeBeyondBattlePassRewardReq = 421;

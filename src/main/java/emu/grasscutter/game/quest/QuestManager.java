@@ -161,6 +161,150 @@ public final class QuestManager extends BasePlayerManager {
     }
 
     /**
+     * Handles the player handing items in for an active giving action. Validates the items against
+     * the giving data, removes them, finishes the giving record and fires the quest events.
+     *
+     * @param givingId The giving action ID.
+     * @param offered The offered items, as item ID -> count.
+     * @return True if the items were accepted.
+     */
+    public boolean handleGiveItems(int givingId, Map<Integer, Integer> offered) {
+        var logger = Grasscutter.getLogger();
+        var inventory = this.player.getInventory();
+        var givings = this.player.getPlayerProgress().getItemGivings();
+
+        var record = givings.get(givingId);
+        if (record == null && givingId == 0) {
+            // The request carried no giving ID; fall back to the only open giving action.
+            var open = givings.values().stream().filter(r -> !r.isFinished()).toList();
+            if (open.size() == 1) {
+                record = open.get(0);
+                logger.warn(
+                        "Giving: request had no giving ID, using the only open giving {}.",
+                        record.getGivingId());
+                givingId = record.getGivingId();
+            }
+        }
+        if (record == null) {
+            logger.warn(
+                    "Giving: player {} tried giving {} which is not active (active: {}).",
+                    this.player.getUid(),
+                    givingId,
+                    givings.keySet());
+            this.player.sendPacket(new PacketItemGivingRsp(givingId, 0, false));
+            return false;
+        }
+
+        var data = GameData.getGivingDataMap().get(givingId);
+        if (data == null) {
+            logger.warn("Giving: no giving data found for {}.", givingId);
+            this.player.sendPacket(new PacketItemGivingRsp(givingId, 0, false));
+            return false;
+        }
+        if (record.isFinished()) {
+            if (!data.isRepeatable()) {
+                logger.info("Giving: {} is already finished and not repeatable; ignoring.", givingId);
+                this.player.sendPacket(new PacketItemGivingRsp(givingId, 0, false));
+                return false;
+            }
+            logger.info("Giving: {} is already finished; repeatable, handling it again.", givingId);
+        }
+
+        // Resolve which items are taken, and the matched group (0 for exact givings).
+        var toRemove = new LinkedHashMap<Integer, Integer>();
+        var groupId = 0;
+        switch (data.getGivingMethod()) {
+            case GIVING_METHOD_EXACT -> {
+                // All listed items are required, in the listed amounts.
+                data.getExactItems().stream()
+                        .filter(item -> item.getItemId() != 0 && item.getCount() > 0)
+                        .forEach(item -> toRemove.merge(item.getItemId(), item.getCount(), Integer::sum));
+                if (!offered.isEmpty() && !offered.equals(toRemove)) {
+                    logger.info(
+                            "Giving: {} offered {} but the exact giving requires {}.",
+                            givingId,
+                            offered,
+                            toRemove);
+                }
+            }
+            case GIVING_METHOD_GROUP, GIVING_METHOD_VAGUE_GROUP -> {
+                // An offered item must belong to one of the giving groups.
+                var groupData = GameData.getGivingGroupDataMap();
+                for (var id : data.getGivingGroupIds()) {
+                    var group = groupData.get((int) id);
+                    if (group == null || group.getItemIds() == null) continue;
+
+                    var matched = new LinkedHashMap<Integer, Integer>();
+                    offered.forEach(
+                            (itemId, count) -> {
+                                if (group.getItemIds().contains(itemId)) matched.put(itemId, count);
+                            });
+                    if (!matched.isEmpty()) {
+                        toRemove.putAll(matched);
+                        groupId = group.getId();
+                        break;
+                    }
+                }
+            }
+            default -> {
+                logger.warn(
+                        "Giving: method {} of giving {} is not supported.", data.getGivingMethod(), givingId);
+                this.player.sendPacket(new PacketItemGivingRsp(givingId, 0, false));
+                return false;
+            }
+        }
+
+        // Check the player actually has everything that is taken.
+        var missing =
+                toRemove.entrySet().stream()
+                        .filter(e -> !inventory.hasItem(e.getKey(), e.getValue()))
+                        .map(Map.Entry::getKey)
+                        .toList();
+        if (toRemove.isEmpty() || !missing.isEmpty()) {
+            logger.info(
+                    "Giving: {} ({}) rejected for player {}: offered {}, missing {}.",
+                    givingId,
+                    data.getGivingMethod(),
+                    this.player.getUid(),
+                    offered,
+                    toRemove.isEmpty() ? "a matching item" : missing);
+            this.player.sendPacket(new PacketItemGivingRsp(givingId, 0, false));
+            return false;
+        }
+
+        // Take the items if the giving specifies.
+        if (data.isRemoveItem()) {
+            toRemove.forEach((itemId, count) -> inventory.removeItemById(itemId, count));
+        }
+
+        // Update the giving record.
+        var givenItems = record.getGivenItems() == null
+                ? new HashMap<Integer, Integer>()
+                : new HashMap<>(record.getGivenItems());
+        toRemove.forEach((itemId, count) -> givenItems.merge(itemId, count, Integer::sum));
+        record.setGivenItems(givenItems);
+        if (groupId != 0) record.setLastGroupId(groupId);
+
+        logger.info(
+                "Giving: {} ({}) accepted for player {}: gave {}{}, group {}.",
+                givingId,
+                data.getGivingMethod(),
+                this.player.getUid(),
+                toRemove,
+                data.isRemoveItem() ? "" : " (kept)",
+                groupId);
+
+        // Respond, then mark the record finished (saves and sends the giving records).
+        this.player.sendPacket(new PacketItemGivingRsp(givingId, groupId, true));
+        this.markCompleted(givingId);
+
+        // Progress the quests waiting on this giving.
+        this.queueEvent(QuestContent.QUEST_CONTENT_FINISH_ITEM_GIVING, givingId, groupId);
+        this.queueEvent(QuestCond.QUEST_COND_ITEM_GIVING_FINISHED, givingId, groupId);
+        return true;
+    }
+
+    /**
      * @return Serialized giving records to be used in a packet.
      */
     public Collection<GivingRecord> getGivingRecords() {
@@ -676,7 +820,15 @@ public final class QuestManager extends BasePlayerManager {
                 QuestData questConfig = GameData.getQuestDataMap().get(quest.getSubQuestId());
 
                 if (questConfig == null) {
-                    mainQuest.delete();
+                    // SB-22: never delete saved progress just because the quest data does not know
+                    // this quest (it used to - and while the server was still loading, that wiped
+                    // every quest of a player who logged in too early). Skip it and keep it saved.
+                    Grasscutter.getLogger()
+                            .warn(
+                                    "Quest {} of main quest {} (uid {}) has no quest data - skipped, kept in the database",
+                                    quest.getSubQuestId(),
+                                    mainQuest.getParentQuestId(),
+                                    getPlayer().getUid());
                     cancelAdd = true;
                     break;
                 }

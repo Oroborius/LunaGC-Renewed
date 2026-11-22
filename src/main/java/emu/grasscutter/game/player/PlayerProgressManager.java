@@ -3,6 +3,7 @@ package emu.grasscutter.game.player;
 import static emu.grasscutter.config.Configuration.GAME_OPTIONS;
 import static emu.grasscutter.scripts.constants.EventType.EVENT_UNLOCK_TRANS_POINT;
 
+import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.binout.ScenePointEntry;
 import emu.grasscutter.data.excels.OpenStateData;
@@ -25,11 +26,9 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
      *****************************************************************************************************************/
 
     // Set of open states that are never unlocked, whether they fulfill the conditions or not.
-    public static final Set<Integer> BLACKLIST_OPEN_STATES =
-            Set.of(
-                    48 // blacklist OPEN_STATE_LIMIT_REGION_GLOBAL to make Meledy happy. =D Remove this as
-                    // soon as quest unlocks are fully implemented.
-                    );
+    // (Previously blocked 48 = OPEN_STATE_LIMIT_REGION_GLOBAL, which also gates the co-op UI — so
+    // co-op could never unlock client-side for a real player. Un-blacklisted so co-op is reachable.)
+    public static final Set<Integer> BLACKLIST_OPEN_STATES = Set.of();
 
     public static final Set<Integer> IGNORED_OPEN_STATES =
             Set.of(
@@ -164,6 +163,9 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         // Get the data for this open state.
         OpenStateData data = GameData.getOpenStateDataMap().get(openState);
         if (data == null) {
+            // SB-29: these refusals show up in the client as "Internal Server Error"; log which one.
+            Grasscutter.getLogger()
+                    .warn("SetOpenStateReq refused: open state {} (value {}) is unknown", openState, value);
             this.player.sendPacket(new PacketSetOpenStateRsp(Retcode.RET_FAIL));
             return;
         }
@@ -171,6 +173,13 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         // Make sure that this is an open state that the client is allowed to set,
         // and that it doesn't have any further conditions attached.
         if (!data.isAllowClientOpen() || !this.areConditionsMet(data)) {
+            Grasscutter.getLogger()
+                    .warn(
+                            "SetOpenStateReq refused: open state {} (value {}) - client may set it: {}, conditions met: {}",
+                            openState,
+                            value,
+                            data.isAllowClientOpen(),
+                            this.areConditionsMet(data));
             this.player.sendPacket(new PacketSetOpenStateRsp(Retcode.RET_FAIL));
             return;
         }

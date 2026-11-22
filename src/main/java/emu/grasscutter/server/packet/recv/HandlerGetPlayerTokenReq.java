@@ -35,6 +35,14 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
             return;
         }
 
+        // SB-22: refuse logins while the server is still loading its game data.
+        if (!Grasscutter.getGameServer().isReady()) {
+            Grasscutter.getLogger()
+                    .warn("Login refused: the server is still starting (try again in a few seconds)");
+            session.close();
+            return;
+        }
+
         var accountId = req.getAccountUid();
         var accountToken = req.getAccountToken();
         var clientRandKey = req.getClientRandKey();

@@ -156,6 +156,7 @@ dependencies {
     testImplementation group: 'org.junit.jupiter', name: 'junit-jupiter-api', version: '5.8.2'
     testImplementation group: 'org.junit.jupiter', name: 'junit-jupiter-params', version: '5.8.2'
     testImplementation group: 'org.junit.jupiter', name: 'junit-jupiter-engine', version: '5.8.2'
+    testRuntimeOnly group: 'org.junit.platform', name: 'junit-platform-launcher', version: '1.8.2'
     testImplementation group: 'com.squareup.okhttp3', name: 'okhttp', version: '4.10.0'
 
     // Lombok
@@ -235,7 +236,7 @@ tasks.named('jar', Jar) {
     archiveVersion = '7.0'
 
     if (project.hasProperty('jarFilename')) {
-        archiveFileName = "${jarFilename}.${archiveExtension}"
+        archiveFileName = "${jarFilename}.${archiveExtension.get()}"
     }
 
     // Merge every runtime dependency into the jar.

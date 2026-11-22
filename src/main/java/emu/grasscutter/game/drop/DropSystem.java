@@ -473,7 +473,18 @@ public final class DropSystem extends BaseGameSystem {
 	}
 
     public boolean handleChestDrop(int chestDropId, int dropCount, GameEntity bornFrom) {
-        if (!dropTable.containsKey(chestDropId)) return false;
+        if (!dropTable.containsKey(chestDropId)) {
+            // SB-34: some chest drops (e.g. the Radiant Spincrystals, 2192xxxx) exist only in the
+            // server drop table (Server/DropTableExcelConfigData.json). Without this fallback the
+            // pickup failed, got no reply, and the crystal stayed on the ground.
+            var serverData = serverDropTable.get(chestDropId);
+            if (serverData == null) return false;
+            List<GameItem> serverItems = new ArrayList<>();
+            processDrop(serverData, dropCount, serverItems);
+            if (serverItems.isEmpty()) return false;
+            bornFrom.getWorld().getHost().getInventory().addItems(serverItems, ActionReason.OpenChest);
+            return true;
+        }
         var dropData = dropTable.get(chestDropId);
         List<GameItem> items = new ArrayList<>();
         processDrop(dropData, dropCount, items);

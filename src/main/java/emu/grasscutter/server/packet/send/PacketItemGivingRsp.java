@@ -21,6 +21,23 @@ public final class PacketItemGivingRsp extends BasePacket {
         this.setData(packet);
     }
 
+    /**
+     * Creates a response for a giving action.
+     *
+     * @param givingId The giving action ID.
+     * @param groupId The matched giving group ID, or 0 for an exact giving.
+     * @param success Whether the items were accepted.
+     */
+    public PacketItemGivingRsp(int givingId, int groupId, boolean success) {
+        super(PacketOpcodes.ItemGivingRsp);
+
+        this.setData(
+                ItemGivingRsp.newBuilder()
+                        .setRetcode(success ? 0 : 1)
+                        .setGivingId(givingId)
+                        .setGivingGroupId(groupId));
+    }
+
     public enum Mode {
         GROUP_SUCCESS,
         EXACT_SUCCESS,

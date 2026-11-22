@@ -7,7 +7,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
 
-@Command(label = "fps", usage = "fps", permission = "player.windy", permissionTargeted = "player.windy.others")
+@Command(label = "fps", usage = "", permission = "player.windy", permissionTargeted = "player.windy.others")
 public class fpsCommand implements CommandHandler
 {
     @Override

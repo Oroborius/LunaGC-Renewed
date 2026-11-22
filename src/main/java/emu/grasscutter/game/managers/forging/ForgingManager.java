@@ -162,7 +162,24 @@ public final class ForgingManager extends BasePlayerManager {
     /**********
      * Forge queue manipulation (obtaining results and cancelling forges).
      **********/
+    /**
+     * SB-40: "Claim All" (TakeAllForgeOutputReq, 25566 on the 7.0 wire, empty). Claims every queue
+     * that has finished items, highest index first (claiming may remove a queue entry).
+     */
+    public synchronized void handleTakeAllForgeOutputReq() {
+        for (int queueId = this.player.getActiveForges().size(); queueId >= 1; queueId--) {
+            this.obtainItems(queueId, false);
+        }
+        this.player.sendPacket(
+                new emu.grasscutter.net.packet.BasePacket(
+                        emu.grasscutter.net.packet.PacketOpcodes._TakeAllForgeOutputRsp));
+    }
+
     private synchronized void obtainItems(int queueId) {
+        this.obtainItems(queueId, true);
+    }
+
+    private synchronized void obtainItems(int queueId, boolean sendRsp) {
         // Determine how many items are finished.
         int currentTime = Utils.getCurrentSeconds();
         ActiveForgeData forge = this.player.getActiveForges().get(queueId - 1);
@@ -187,7 +204,8 @@ public final class ForgingManager extends BasePlayerManager {
         if (!event.call()) return;
 
         addItem = event.getItemForged();
-        this.player.getInventory().addItem(addItem);
+        // SB-40: with a reason the client gets ItemAddHintNotify (the "obtained" popup).
+        this.player.getInventory().addItem(addItem, ActionReason.ForgeOutput);
 
         // Battle pass trigger handler
         this.player
@@ -215,6 +233,7 @@ public final class ForgingManager extends BasePlayerManager {
         }
 
         // Send response.
+        if (!sendRsp) return;
         this.player.sendPacket(
                 new PacketForgeQueueManipulateRsp(
                         Retcode.RET_SUCC,

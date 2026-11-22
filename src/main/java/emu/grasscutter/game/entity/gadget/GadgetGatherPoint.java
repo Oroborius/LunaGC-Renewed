@@ -7,6 +7,7 @@ import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
+import emu.grasscutter.net.proto.InteractTypeOuterClass.InteractType;
 import emu.grasscutter.net.proto.GatherGadgetInfoOuterClass.GatherGadgetInfo;
 import emu.grasscutter.net.proto.SceneGadgetInfoOuterClass.SceneGadgetInfo;
 
@@ -48,6 +49,11 @@ public final class GadgetGatherPoint extends GadgetContent {
         GameItem item = new GameItem(getItemId(), 1);
 
         player.getInventory().addItem(item, ActionReason.Gather);
+
+        // Every GadgetInteractReq needs a Rsp, or the client's interact lock hangs until timeout.
+        player.sendPacket(
+                new emu.grasscutter.server.packet.send.PacketGadgetInteractRsp(
+                        getGadget(), InteractType.InteractType_INTERACT_GATHER));
 
         return true;
     }

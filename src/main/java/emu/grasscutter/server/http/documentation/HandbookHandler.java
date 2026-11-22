@@ -25,7 +25,8 @@ public final class HandbookHandler implements Router {
      * found.
      */
     public HandbookHandler() {
-        this.handbook = new String(FileUtils.readResource("/html/handbook.html"));
+        byte[] handbookBytes = FileUtils.readResource("/html/handbook.html");
+        this.handbook = handbookBytes != null ? new String(handbookBytes) : "";
         this.serve = HANDBOOK.enable && this.handbook.length() > 0;
 
         var server = HANDBOOK.server;

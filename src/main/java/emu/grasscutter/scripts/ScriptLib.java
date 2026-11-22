@@ -95,7 +95,9 @@ public class ScriptLib {
     }
 
     public Optional<SceneGroup> getCurrentGroup() {
-        return Optional.of(this.currentGroup.get());
+        // SB-01: was Optional.of(...), which threw an NPE when no group was set, so the
+        // `getCurrentGroup().isEmpty()` guards in this class could never take effect.
+        return Optional.ofNullable(this.currentGroup.get());
     }
 
     public void removeCurrentGroup() {
@@ -111,7 +113,22 @@ public class ScriptLib {
     }
 
     public Optional<GameEntity> getCurrentEntity() {
-        return Optional.of(this.currentEntity.get());
+        // SB-01: Optional.ofNullable instead of Optional.of (see getCurrentGroup).
+        return Optional.ofNullable(this.currentEntity.get());
+    }
+
+    /**
+     * SB-01: puts back a previously saved script context (scene script manager, current group,
+     * current entity) on this thread. A null value removes that thread-local. Used by callers
+     * that set a temporary context and may run nested inside another script call.
+     */
+    public void restoreContext(SceneScriptManager manager, SceneGroup group, GameEntity entity) {
+        if (manager != null) this.sceneScriptManager.set(manager);
+        else this.sceneScriptManager.remove();
+        if (group != null) this.currentGroup.set(group);
+        else this.currentGroup.remove();
+        if (entity != null) this.currentEntity.set(entity);
+        else this.currentEntity.remove();
     }
 
     private GameEntity createGadget(int configId, SceneGroup group) {
@@ -189,7 +206,7 @@ public class ScriptLib {
     }
 
     public int ActivateDungeonCheckPoint(int var1) {
-        logger.warn("[LUA] Call untested ActivateDungeonCheckPoint with {}", var1);
+        logger.debug("[LUA] Call untested ActivateDungeonCheckPoint with {}", var1);
 
         var dungeonManager = getSceneScriptManager().getScene().getDungeonManager();
         if (dungeonManager == null) {
@@ -244,7 +261,7 @@ public class ScriptLib {
     }
 
     public int AddBlossomScheduleProgressByGroupId(int groupId) {
-        logger.warn("[LUA] Call unimplemented AddBlossomScheduleProgressByGroupId with {}", groupId);
+        logger.debug("[LUA] Call unimplemented AddBlossomScheduleProgressByGroupId with {}", groupId);
 
         return 0;
     }
@@ -266,7 +283,7 @@ public class ScriptLib {
     }
 
     public int AddPlayerGroupVisionType(int[] uids, int[] var2) {
-        logger.warn("[LUA] Call unimplemented AddPlayerGroupVisionType with {} {}", uids, var2);
+        logger.debug("[LUA] Call unimplemented AddPlayerGroupVisionType with {} {}", uids, var2);
 
         return 0;
     }
@@ -289,19 +306,19 @@ public class ScriptLib {
     }
 
     public int AddTeamEntityGlobalFloatValue(int[] sceneUidList, String var2, int var3) {
-        logger.warn("[LUA] Call unimplemented AddTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
+        logger.debug("[LUA] Call unimplemented AddTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
 
         return 0;
     }
 
     public int AssignPlayerShowTemplateReminder(int var1, LuaTable var2) {
-        logger.warn("[LUA] Call unimplemented AssignPlayerShowTemplateReminder {} {}", var1, var2);
+        logger.debug("[LUA] Call unimplemented AssignPlayerShowTemplateReminder {} {}", var1, var2);
 
         return 0;
     }
 
     public int AttachChildChallenge(int var1, int var2, int var3, int[] var4, LuaTable var5, LuaTable var6) {
-        logger.warn("[LUA] Call unimplemented AttachChildChallenge with {} {} {} {} {} {}", var1, var2, var3, var4, var5, var6);
+        logger.debug("[LUA] Call unimplemented AttachChildChallenge with {} {} {} {} {} {}", var1, var2, var3, var4, var5, var6);
 
         return 0;
     }
@@ -318,7 +335,7 @@ public class ScriptLib {
     }
 
     public int BeginCameraSceneLook(LuaTable sceneLookParams) {
-        logger.warn("[LUA] Call unimplemented BeginCameraSceneLook with {}", printTable(sceneLookParams));
+        logger.debug("[LUA] Call unimplemented BeginCameraSceneLook with {}", printTable(sceneLookParams));
 
         return 0;
     }
@@ -384,7 +401,7 @@ public class ScriptLib {
     }
 
     public int ChangeToTargetLevelTag(int var1) {
-        logger.warn("[LUA] Call unimplemented ChangeToTargetLevelTag with {}", var1);
+        logger.debug("[LUA] Call unimplemented ChangeToTargetLevelTag with {}", var1);
         return 0;
     }
 
@@ -409,19 +426,19 @@ public class ScriptLib {
     }
 
     public int ClearPlayerEyePoint(int var1) {
-        logger.warn("[LUA] Call unimplemented ClearPlayerEyePoint with {}", var1);
+        logger.debug("[LUA] Call unimplemented ClearPlayerEyePoint with {}", var1);
 
         return 0;
     }
 
     public int CreateBlossomChestByGroupId(int groupId, int var2) {
-        logger.warn("[LUA] Call unimplemented CreateBlossomChestByGroupId with {} {}", groupId, var2);
+        logger.debug("[LUA] Call unimplemented CreateBlossomChestByGroupId with {} {}", groupId, var2);
 
         return 0;
     }
 
     public int CreateChannellerSlabCampRewardGadget(int configId) {
-        logger.warn("[LUA] Call unimplemented CreateChannellerSlabCampRewardGadget {}", configId);
+        logger.debug("[LUA] Call unimplemented CreateChannellerSlabCampRewardGadget {}", configId);
 
         var group = currentGroup.getIfExists();
         if (group == null) {
@@ -433,13 +450,13 @@ public class ScriptLib {
     }
 
     public int CreateEffigyChallengeMonster(int var1, int[] var2) {
-        logger.warn("[LUA] Call unimplemented CreateEffigyChallengeMonster with {} {}", var1, var2);
+        logger.debug("[LUA] Call unimplemented CreateEffigyChallengeMonster with {} {}", var1, var2);
 
         return 0;
     }
 
     public int CreateFatherChallenge(int var1, int var2, int var3, LuaTable var4) {
-        logger.warn("[LUA] Call unimplemented CreateFatherChallenge with {} {} {} {}", var1, var2, var3, var4);
+        logger.debug("[LUA] Call unimplemented CreateFatherChallenge with {} {} {} {}", var1, var2, var3, var4);
 
         return 0;
     }
@@ -482,13 +499,13 @@ public class ScriptLib {
     }
 
     public int CreateMonsterFaceAvatar(LuaTable var1) {
-        logger.warn("[LUA] Call unimplemented CreateMonsterFaceAvatar with {}", printTable(var1));
+        logger.debug("[LUA] Call unimplemented CreateMonsterFaceAvatar with {}", printTable(var1));
 
         return 0;
     }
 
     public int DelPlayerGroupVisionType(int[] uids, int[] var2) {
-        logger.warn("[LUA] Call unimplemented DelPlayerGroupVisionType with {} {}", uids, var2);
+        logger.debug("[LUA] Call unimplemented DelPlayerGroupVisionType with {} {}", uids, var2);
 
         return 0;
     }
@@ -551,31 +568,31 @@ public class ScriptLib {
     }
 
     public int EnterWeatherArea(int var1) {
-        logger.warn("[LUA] Call unimplemented EnterWeatherArea with {}", var1);
+        logger.debug("[LUA] Call unimplemented EnterWeatherArea with {}", var1);
 
         return 0;
     }
 
     public int ExpeditionChallengeEnterRegion(boolean var1) {
-        logger.warn("[LUA] unimplemented Call ExpeditionChallengeEnterRegion with {}", var1);
+        logger.debug("[LUA] unimplemented Call ExpeditionChallengeEnterRegion with {}", var1);
 
         return 0;
     }
 
     public int FinishExpeditionChallenge() {
-        logger.warn("[LUA] unimplemented Call FinishExpeditionChallenge");
+        logger.debug("[LUA] unimplemented Call FinishExpeditionChallenge");
 
         return 0;
     }
 
     public int ForceRefreshAuthorityByConfigId(int var1, int uid) {
-        logger.warn("[LUA] Call unimplemented ForceRefreshAuthorityByConfigId with {} {}", var1, uid);
+        logger.debug("[LUA] Call unimplemented ForceRefreshAuthorityByConfigId with {} {}", var1, uid);
 
         return 0;
     }
 
     public int GadgetPlayUidOp(int groupId, int gadget_crucible, int var3, int var4, String var5, int var6) {
-        logger.warn("[LUA] Call unimplemented GadgetPlayUidOp with {}, {}, {}, {}, {}, {}", groupId, gadget_crucible, var3, var4, var5, var6);
+        logger.debug("[LUA] Call unimplemented GadgetPlayUidOp with {}, {}, {}, {}, {}, {}", groupId, gadget_crucible, var3, var4, var5, var6);
 
         return 0;
     }
@@ -594,7 +611,7 @@ public class ScriptLib {
     }
 
     public int GetAvatarEntityIdByUid(int uid) {
-        logger.warn("[LUA] Call unchecked GetAvatarEntityIdByUid with {}", uid);
+        logger.debug("[LUA] Call unchecked GetAvatarEntityIdByUid with {}", uid);
 
         var entity = getSceneScriptManager().getScene().getEntities().values().stream()
                 .filter(e -> e instanceof EntityAvatar && ((EntityAvatar) e).getPlayer().getUid() == uid)
@@ -603,7 +620,7 @@ public class ScriptLib {
     }
 
     public int GetChannellerSlabLoopDungeonLimitTime() {
-        logger.warn("[LUA] Call unimplemented GetChannellerSlabLoopDungeonLimitTime");
+        logger.debug("[LUA] Call unimplemented GetChannellerSlabLoopDungeonLimitTime");
 
         return 0;
     }
@@ -623,13 +640,13 @@ public class ScriptLib {
     }
 
     public int GetEffigyChallengeMonsterLevel() {
-        logger.warn("[LUA] Call unimplemented GetEffigyChallengeMonsterLevel");
+        logger.debug("[LUA] Call unimplemented GetEffigyChallengeMonsterLevel");
 
         return 0;
     }
 
     public int GetEntityIdByConfigId(int configId) {
-        logger.warn("[LUA] Call GetEntityIdByConfigId with {}", configId);
+        logger.debug("[LUA] Call GetEntityIdByConfigId with {}", configId);
 
         var entity = getSceneScriptManager().getScene().getEntityByConfigId(configId, getCurrentGroup().get().id);
         return entity != null ? entity.getId() : 0;
@@ -769,13 +786,13 @@ public class ScriptLib {
     }
 
     public int GetHuntingMonsterExtraSuiteIndexVec() {
-        logger.warn("[LUA] Call unimplemented GetHuntingMonsterExtraSuiteIndexVec");
+        logger.debug("[LUA] Call unimplemented GetHuntingMonsterExtraSuiteIndexVec");
 
         return 0;
     }
 
     public int GetLanternRiteValue() {
-        logger.warn("[LUA] Call unimplemented GetLanternRiteValue");
+        logger.debug("[LUA] Call unimplemented GetLanternRiteValue");
 
         return 0;
     }
@@ -790,12 +807,12 @@ public class ScriptLib {
     }
 
     public int[] GetOpeningDungeonListByRosterId(int var1) {
-        logger.warn("[LUA] Call unimplemented GetOpeningDungeonListByRosterId with {}", var1);
+        logger.debug("[LUA] Call unimplemented GetOpeningDungeonListByRosterId with {}", var1);
         return new int[] {0, 0};
     }
 
     public LuaTable GetPosByEntityId(int entityId) {
-        logger.warn("[LUA] Call unchecked GetPosByEntityId with {}", entityId);
+        logger.debug("[LUA] Call unchecked GetPosByEntityId with {}", entityId);
 
         var entity = getSceneScriptManager().getScene().getEntityById(entityId);
         return posToLua(entity != null ? entity.getPosition() : null);
@@ -842,7 +859,7 @@ public class ScriptLib {
     }
 
     public LuaTable GetSceneUidList() {
-        logger.warn("[LUA] Call unchecked GetSceneUidList");
+        logger.debug("[LUA] Call unchecked GetSceneUidList");
 
         var scriptManager = sceneScriptManager.getIfExists();
         if (scriptManager == null) {
@@ -857,7 +874,7 @@ public class ScriptLib {
     }
 
     public long GetServerTime() {
-        logger.warn("[LUA] Call unchecked GetServerTime");
+        logger.debug("[LUA] Call unchecked GetServerTime");
 
         return new Date().getTime();
     }
@@ -885,7 +902,7 @@ public class ScriptLib {
 
     public int InitTimeAxis(String identifier, int[] delays, boolean shouldLoop) {
         if (this.getCurrentGroup().isEmpty()) {
-            logger.warn("[LUA] Call InitTimeAxis without a group");
+            logger.debug("[LUA] Call InitTimeAxis without a group");
             return 0;
         }
 
@@ -903,7 +920,7 @@ public class ScriptLib {
     }
 
     public boolean IsPlayerAllAvatarDie(int sceneUid) {
-        logger.warn("[LUA] Call unchecked IsPlayerAllAvatarDie with {}", sceneUid);
+        logger.debug("[LUA] Call unchecked IsPlayerAllAvatarDie with {}", sceneUid);
         var playerEntities = getSceneScriptManager().getScene().getEntities().values().stream().filter(e -> e.getEntityType() == EntityType.Avatar).toList();
         for (GameEntity p : playerEntities) {
             var player = (EntityAvatar) p;
@@ -964,51 +981,51 @@ public class ScriptLib {
     }
 
     public int MarkPlayerAction(int var1, int var2, int var3) {
-        logger.warn("[LUA] Call unimplemented MarkPlayerAction with {},{},{}", var1, var2, var3);
+        logger.debug("[LUA] Call unimplemented MarkPlayerAction with {},{},{}", var1, var2, var3);
 
         return 0;
     }
 
     public int ModifyClimatePolygonParamTable(int var1, LuaTable var2) {
-        logger.warn("[LUA] Call unimplemented ModifyClimatePolygonParamTable with {} {}", var1, printTable(var2));
+        logger.debug("[LUA] Call unimplemented ModifyClimatePolygonParamTable with {} {}", var1, printTable(var2));
 
         return 0;
     }
 
     public int ModifyFatherChallengeProperty(int challengeId, int propertyTypeIndex, int value) {
         val propertyType = FatherChallengeProperty.values()[propertyTypeIndex];
-        logger.warn("[LUA] Call unimplemented ModifyFatherChallengeProperty with {} {} {}", challengeId, propertyType.name(), value);
+        logger.debug("[LUA] Call unimplemented ModifyFatherChallengeProperty with {} {} {}", challengeId, propertyType.name(), value);
 
         return 0;
     }
 
     public int MoveAvatarByPointArray(int uid, int targetId, LuaTable var3, String var4) {
-        logger.warn("[LUA] Call unimplemented MoveAvatarByPointArray with {} {} {} {}", uid, targetId, printTable(var3), var4);
+        logger.debug("[LUA] Call unimplemented MoveAvatarByPointArray with {} {} {} {}", uid, targetId, printTable(var3), var4);
 
         return 0;
     }
 
     public int MoveAvatarByPointArrayWithTemplate(int uid, int pointarray_id, int[] routelist, int var4, LuaTable var5) {
-        logger.warn("[LUA] Call unimplemented MoveAvatarByPointArrayWithTemplate with {} {} {} {} {}", uid, pointarray_id, routelist, var4, printTable(var5));
+        logger.debug("[LUA] Call unimplemented MoveAvatarByPointArrayWithTemplate with {} {} {} {} {}", uid, pointarray_id, routelist, var4, printTable(var5));
 
         return 0;
     }
 
     public int MovePlayerToPos(LuaTable var1) {
-        logger.warn("[LUA] Call unchecked MovePlayerToPos with {}", printTable(var1));
+        logger.debug("[LUA] Call unchecked MovePlayerToPos with {}", printTable(var1));
 
         return TransPlayerToPos(var1);
     }
 
     public int PlayCutScene(int cutsceneId, int var2) {
-        logger.warn("[LUA] Call unchecked PlayCutScene with {} {}", cutsceneId, var2);
+        logger.debug("[LUA] Call unchecked PlayCutScene with {} {}", cutsceneId, var2);
         sceneScriptManager.get().getScene().broadcastPacket(new PacketCutsceneBeginNotify(cutsceneId));
 
         return 0;
     }
 
     public int PlayCutSceneWithParam(int cutsceneId, int var2, LuaTable var3) {
-        logger.warn("[LUA] Call unimplemented PlayCutScene with {} {} {}", cutsceneId, var2, var3);
+        logger.debug("[LUA] Call unimplemented PlayCutScene with {} {} {}", cutsceneId, var2, var3);
 
         return 0;
     }
@@ -1022,19 +1039,19 @@ public class ScriptLib {
 	}
 
     public int RefreshBlossomDropRewardByGroupId(int groupId) {
-        logger.warn("[LUA] Call unimplemented RefreshBlossomDropRewardByGroupId with {}", groupId);
+        logger.debug("[LUA] Call unimplemented RefreshBlossomDropRewardByGroupId with {}", groupId);
 
         return 0;
     }
 
     public int RefreshBlossomGroup(LuaTable var1) {
-        logger.warn("[LUA] Call unimplemented RefreshBlossomGroup with {}", printTable(var1));
+        logger.debug("[LUA] Call unimplemented RefreshBlossomGroup with {}", printTable(var1));
 
         return 0;
     }
 
     public int RefreshGroup(LuaTable table) {
-        logger.warn("[LUA] Call improperly implemented RefreshGroup with {}", printTable(table));
+        logger.debug("[LUA] Call improperly implemented RefreshGroup with {}", printTable(table));
 
         int groupId = table.get("group_id").toint();
         int suite = table.get("suite").toint();
@@ -1048,7 +1065,7 @@ public class ScriptLib {
     }
 
     public int RefreshHuntingClueGroup() {
-        logger.warn("[LUA] Call unimplemented RefreshHuntingClueGroup");
+        logger.debug("[LUA] Call unimplemented RefreshHuntingClueGroup");
 
         return 0;
     }
@@ -1078,7 +1095,7 @@ public class ScriptLib {
     }
 
     public int RevokePlayerShowTemplateReminder(int var1, LuaValue var2) {
-        logger.warn("[LUA] Call unimplemented RevokePlayerShowTemplateReminder {} {}", var1, var2);
+        logger.debug("[LUA] Call unimplemented RevokePlayerShowTemplateReminder {} {}", var1, var2);
 
         return 0;
     }
@@ -1098,13 +1115,13 @@ public class ScriptLib {
     }
 
     public int sendCloseCommonTipsToClient() {
-        logger.warn("[LUA] Call unchecked sendCloseCommonTipsToClient");
+        logger.debug("[LUA] Call unchecked sendCloseCommonTipsToClient");
         sceneScriptManager.get().getScene().broadcastPacket(new PacketCloseCommonTipsNotify());
         return 0;
     }
 
     public int SendServerMessageByLuaKey(String var1, int[] var2) {
-        logger.warn("[LUA] Call unimplemented SendServerMessageByLuaKey with {} {}", var1, var2);
+        logger.debug("[LUA] Call unimplemented SendServerMessageByLuaKey with {} {}", var1, var2);
 
         return 0;
     }
@@ -1116,7 +1133,7 @@ public class ScriptLib {
     }
 
     public int SetBlossomScheduleStateByGroupId(int groupId, int scene) {
-        logger.warn("[LUA] Call unimplemented SetBlossomScheduleStateByGroupId with {} {}", groupId, scene);
+        logger.debug("[LUA] Call unimplemented SetBlossomScheduleStateByGroupId with {} {}", groupId, scene);
 
         return 0;
     }
@@ -1144,7 +1161,7 @@ public class ScriptLib {
     }
 
     public int SetEnvironmentEffectState(int var1, String var2, int[] var3, int[] var4) {
-        logger.warn("[LUA] Call unimplemented SetEnvironmentEffectState with {} {} {} {}", var1, var2, var3, var4);
+        logger.debug("[LUA] Call unimplemented SetEnvironmentEffectState with {} {} {} {}", var1, var2, var3, var4);
         return 0;
     }
 
@@ -1195,7 +1212,7 @@ public class ScriptLib {
 	}
 
     public int SetGroupReplaceable(int groupId, boolean value) {
-        logger.warn("[LUA] Call unchecked SetGroupReplaceable with {} {}", groupId, value);
+        logger.debug("[LUA] Call unchecked SetGroupReplaceable with {} {}", groupId, value);
         var group = getSceneScriptManager().getGroupById(groupId);
         if (group != null && group.is_replaceable != null) {
             group.is_replaceable.value = value;
@@ -1224,7 +1241,7 @@ public class ScriptLib {
     }
 
     public int SetHandballGalleryBallPosAndRot(int galleryId, LuaTable position, LuaTable rotation) {
-        logger.warn("[LUA] Call unimplemented SetHandballGalleryBallPosAndRot with {} {} {}", galleryId, printTable(position), printTable(rotation));
+        logger.debug("[LUA] Call unimplemented SetHandballGalleryBallPosAndRot with {} {} {}", galleryId, printTable(position), printTable(rotation));
 
         return 0;
     }
@@ -1246,7 +1263,7 @@ public class ScriptLib {
     }
 
     public int SetPlatformPointArray(int entityConfigId, int pointArrayId, int[] var3, LuaTable var4) {
-        logger.warn("[LUA] Call unchecked SetPlatformPointArray with {} {} {} {}", entityConfigId, pointArrayId, var3, printTable(var4));
+        logger.debug("[LUA] Call unchecked SetPlatformPointArray with {} {} {} {}", entityConfigId, pointArrayId, var3, printTable(var4));
 
         val entity = getSceneScriptManager().getScene().getEntityByConfigId(entityConfigId, getCurrentGroup().get().id);
         if (entity == null) {
@@ -1310,19 +1327,19 @@ public class ScriptLib {
     }
 
     public int SetPlayerInteractOption(String var1) {
-        logger.warn("[LUA] Call unimplemented SetPlayerInteractOption {}", var1);
+        logger.debug("[LUA] Call unimplemented SetPlayerInteractOption {}", var1);
 
         return 0;
     }
 
     public int SetTeamEntityGlobalFloatValue(int[] sceneUidList, String var2, int var3) {
-        logger.warn("[LUA] Call unimplemented SetTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
+        logger.debug("[LUA] Call unimplemented SetTeamEntityGlobalFloatValue with {} {} {}", sceneUidList, var2, var3);
 
         return 0;
     }
 
     public int SetTeamServerGlobalValue(int sceneUid, String var2, int var3) {
-        logger.warn("[LUA] Call unimplemented SetTeamServerGlobalValue with {} {} {}", sceneUid, var2, var3);
+        logger.debug("[LUA] Call unimplemented SetTeamServerGlobalValue with {} {} {}", sceneUid, var2, var3);
 
         return 0;
     }
@@ -1393,7 +1410,7 @@ public class ScriptLib {
     }
 
     public int ShowClientGuide(String guideName) {
-        logger.warn("[LUA] Call unchecked ShowClientGuide with {}", guideName);
+        logger.debug("[LUA] Call unchecked ShowClientGuide with {}", guideName);
         if (GameData.getGuideTriggerDataStringMap().get(guideName) != null) {
 
             return 1;
@@ -1409,25 +1426,25 @@ public class ScriptLib {
     }
 
     public int ShowReminderRadius(int var1, LuaTable var2, int var3) {
-        logger.warn("[LUA] Call unimplemented ShowReminderRadius with {} {} {}", var1, printTable(var2), var3);
+        logger.debug("[LUA] Call unimplemented ShowReminderRadius with {} {} {}", var1, printTable(var2), var3);
 
         return 0;
     }
 
     public int StartFatherChallenge(int var1) {
-        logger.warn("[LUA] Call unimplemented StartFatherChallenge with {}", var1);
+        logger.debug("[LUA] Call unimplemented StartFatherChallenge with {}", var1);
 
         return 0;
     }
 
     public int StartGallery(int galleryId) {
-        logger.warn("[LUA] Call unimplemented StartGallery with {}", galleryId);
+        logger.debug("[LUA] Call unimplemented StartGallery with {}", galleryId);
 
         return 0;
     }
 
     public int StartHomeGallery(int galleryId, int uid) {
-        logger.warn("[LUA] Call unimplemented StartHomeGallery with {} {}", galleryId, uid);
+        logger.debug("[LUA] Call unimplemented StartHomeGallery with {} {}", galleryId, uid);
 
         return 0;
     }
@@ -1443,19 +1460,19 @@ public class ScriptLib {
     }
 
     public int StartSealBattle(int gadgetId, LuaTable var2) {
-        logger.warn("[LUA] unimplemented Call StartSealBattle with {} {}", gadgetId, printTable(var2));
+        logger.debug("[LUA] unimplemented Call StartSealBattle with {} {}", gadgetId, printTable(var2));
 
         return 0;
     }
 
     public int StopChallenge(int var1, int var2) {
-        logger.warn("[LUA] Call unimplemented StopChallenge with {} {}", var1, var2);
+        logger.debug("[LUA] Call unimplemented StopChallenge with {} {}", var1, var2);
 
         return 0;
     }
 
     public int StopGallery(int galleryId, boolean var2) {
-        logger.warn("[LUA] Call unimplemented StopGallery with {} {}", galleryId, var2);
+        logger.debug("[LUA] Call unimplemented StopGallery with {} {}", galleryId, var2);
 
         return 0;
     }
@@ -1471,7 +1488,7 @@ public class ScriptLib {
     }
 
     public int TowerCountTimeStatus(int isDone, int var2) {
-        logger.warn("[LUA] Call unimplemented TowerCountTimeStatus with {},{}", isDone, var2);
+        logger.debug("[LUA] Call unimplemented TowerCountTimeStatus with {},{}", isDone, var2);
 
         return 0;
     }
@@ -1489,7 +1506,7 @@ public class ScriptLib {
     }
 
     public int TransPlayerToPos(LuaTable var1) {
-        logger.warn("[LUA] Call unchecked TransPlayerToPos with {}", printTable(var1));
+        logger.debug("[LUA] Call unchecked TransPlayerToPos with {}", printTable(var1));
 
         var targetsTable = var1.get("uid_list");
         var pos = var1.get("pos");
@@ -1527,7 +1544,7 @@ public class ScriptLib {
     }
 
     public int TryReallocateEntityAuthority(int uid, int endConfig, int var3) {
-        logger.warn("[LUA] Call unimplemented TryReallocateEntityAuthority with {} {} {}", uid, endConfig, var3);
+        logger.debug("[LUA] Call unimplemented TryReallocateEntityAuthority with {} {} {}", uid, endConfig, var3);
 
         return 0;
     }
@@ -1536,10 +1553,13 @@ public class ScriptLib {
 
         logger.debug("[LUA] Call UnfreezeGroupLimit with {}", dungeonEntryId);
 
-        var scene = sceneScriptManager.get().getScene();
-        scene.getPlayers().get(0).sendPacket(new PacketUnfreezeGroupLimitNotify(
-                dungeonEntryId,
-                scene.getId()));
+        // SB-11: was getPlayers().get(0) only, and threw on a missing manager or empty scene.
+        var scriptManager = sceneScriptManager.getIfExists();
+        if (scriptManager == null || scriptManager.getScene() == null) return 1;
+        var scene = scriptManager.getScene();
+        for (var player : scene.getPlayers()) {
+            player.sendPacket(new PacketUnfreezeGroupLimitNotify(dungeonEntryId, scene.getId()));
+        }
 
         return 0;
     }
@@ -1581,7 +1601,7 @@ public class ScriptLib {
     }
 
     public int UnlockFloatSignal(int groupId, int gadgetSignalId) {
-        logger.warn("[LUA] Call unimplemented UnlockFloatSignal with {} {}", groupId, gadgetSignalId);
+        logger.debug("[LUA] Call unimplemented UnlockFloatSignal with {} {}", groupId, gadgetSignalId);
 
         return 0;
     }
@@ -1593,30 +1613,30 @@ public class ScriptLib {
     }
 
     public int UpdatePlayerGalleryScore(int galleryId, LuaTable var2) {
-        logger.warn("[LUA] Call unimplemented UpdatePlayerGalleryScore with {} {}", galleryId, printTable(var2));
+        logger.debug("[LUA] Call unimplemented UpdatePlayerGalleryScore with {} {}", galleryId, printTable(var2));
 
         return 0;
     }
 
     public int CreateVariable(String type, Object value) {
-        logger.warn("[LUA] Call unimplemented CreateVariable with {} {}", type, value);
+        logger.debug("[LUA] Call unimplemented CreateVariable with {} {}", type, value);
 
         switch (type) {
             case "int":
             default:
-                logger.warn("[LUA] Call CreateVariable with unsupported type {} and value {}", type, value);
+                logger.debug("[LUA] Call CreateVariable with unsupported type {} and value {}", type, value);
         }
         return 0;
     }
 
     public int SetVariableValue(int var1) {
-        logger.warn("[LUA] Call unimplemented SetVariableValue with {}", var1);
+        logger.debug("[LUA] Call unimplemented SetVariableValue with {}", var1);
 
         return 0;
     }
 
     public int GetVariableValue(int var1) {
-        logger.warn("[LUA] Call unimplemented GetVariableValue with {}", var1);
+        logger.debug("[LUA] Call unimplemented GetVariableValue with {}", var1);
 
         return 0;
     }
@@ -1632,7 +1652,7 @@ public class ScriptLib {
     }
 
     public int GetSeaLampActivityPhase() {
-        logger.warn("[LUA] Call unimplemented GetSeaLampActivityPhase");
+        logger.debug("[LUA] Call unimplemented GetSeaLampActivityPhase");
 
         return 0;
     }

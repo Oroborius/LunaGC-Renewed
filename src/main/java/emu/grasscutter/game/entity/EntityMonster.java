@@ -257,10 +257,25 @@ public class EntityMonster extends GameEntity {
                 GameData.getEnvAnimalGatherConfigDataMap().get(this.getMonsterData().getId());
 
         if (gatherData == null) {
+            // Not gatherable: still answer, or the client's interact lock waits for a timeout.
+            player.sendPacket(
+                    new emu.grasscutter.server.packet.send.PacketGadgetInteractRsp(
+                            this.getId(),
+                            interactReq.getGadgetId(),
+                            emu.grasscutter.net.proto.InteractTypeOuterClass.InteractType.InteractType_INTERACT_NONE,
+                            emu.grasscutter.net.proto.RetcodeOuterClass.Retcode.RET_SUCC_VALUE));
             return;
         }
 
         player.getInventory().addItem(gatherData.getGatherItem(), ActionReason.SubfieldDrop);
+
+        player.sendPacket(
+                new emu.grasscutter.server.packet.send.PacketGadgetInteractRsp(
+                        this.getId(),
+                        interactReq.getGadgetId(),
+                        emu.grasscutter.net.proto.InteractTypeOuterClass.InteractType
+                                .InteractType_INTERACT_GATHER,
+                        0));
 
         this.getScene().killEntity(this);
     }
@@ -435,7 +450,13 @@ public class EntityMonster extends GameEntity {
         //  +100%: Floors 8 – 11
         //  +150%: Floor 12
         var dungeonManager = getScene().getDungeonManager();
-        var towerManager = getScene().getPlayers().get(0).getTowerManager();
+        // SB-11: only look up a player inside a tower dungeon, and never index an empty player list
+        // (monsters can be created while the scene has no players, e.g. during unload/refresh).
+        var scenePlayers = getScene().getPlayers();
+        var towerManager =
+                dungeonManager != null && dungeonManager.isTowerDungeon() && !scenePlayers.isEmpty()
+                        ? scenePlayers.get(0).getTowerManager()
+                        : null;
         if (dungeonManager != null && dungeonManager.isTowerDungeon() && towerManager != null) {
             var floor = towerManager.getCurrentFloorNumber();
             float additionalScaleFactor = 0f;

@@ -17,7 +17,7 @@ import java.util.List;
 @Command(
     label = "sceneteleporter",
     aliases = {"sc","scene","sceneteleport","sceneteleporter"},
-    usage = "/scene /sceneteleport /sceneteleporter [SceneID] \n\ndescription: teleports you to the scene you want \n\nto leave domains use only this command (do not exit via the prompt)", 
+    usage = "<sceneId>",
     permission = "player.teleport", 
     permissionTargeted = "player.teleport.others",
     targetRequirement = TargetRequirement.NONE) //using "emu.grasscutter.command.Command.TargetRequirement" as mentioned above

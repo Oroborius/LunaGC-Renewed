@@ -37,8 +37,11 @@ public final class TalkManager extends BasePlayerManager {
 
 		var talkData = GameData.getTalkConfigDataMap().get(talkId);
 
+		// SB-19: the trace lines below were leftover debugging at WARN level (4-5 lines per NPC
+		// talk); they are DEBUG now. Real failures (config mismatch, bad exec params) stay WARN.
+
 		Grasscutter.getLogger()
-				.warn(
+				.debug(
 						"[TalkManager] triggerTalkAction: talkId={}, npcEntityId={}, talkDataFound={}",
 						talkId,
 						npcEntityId,
@@ -50,7 +53,7 @@ public final class TalkManager extends BasePlayerManager {
 
 		if (talkData != null) {
 			Grasscutter.getLogger()
-					.warn(
+					.debug(
 							"[TalkManager] talkData: talkId={}, questId={}, npcIds={}, finishExecCount={}",
 							talkData.getId(),
 							talkData.getQuestId(),
@@ -61,7 +64,7 @@ public final class TalkManager extends BasePlayerManager {
 			var entity = player.getScene().getEntityById(npcEntityId);
 
 			Grasscutter.getLogger()
-					.warn(
+					.debug(
 							"[TalkManager] npc entity lookup: npcEntityId={}, entityClass={}, configId={}, groupId={}, pos={}",
 							npcEntityId,
 							entity != null ? entity.getClass().getSimpleName() : "null",
@@ -87,7 +90,7 @@ public final class TalkManager extends BasePlayerManager {
 
 				if (npcIds == null || npcIds.isEmpty()) {
 					Grasscutter.getLogger()
-							.warn(
+							.debug(
 									"[TalkManager] NPC validation skipped because talkData.npcIds is empty: talkId={}, entityClass={}, configId={}, groupId={}, entityId={}",
 									talkId,
 									entity.getClass().getSimpleName(),
@@ -103,7 +106,7 @@ public final class TalkManager extends BasePlayerManager {
 					.forEach(
 							e -> {
 								Grasscutter.getLogger()
-										.warn(
+										.debug(
 												"[TalkManager] finishExec: talkId={}, type={}({}), params={}",
 												talkId,
 												e.getType(),
@@ -188,7 +191,7 @@ public final class TalkManager extends BasePlayerManager {
 		this.tryStartIcewindSuiteFallback(gadget, newState);
 
 		Grasscutter.getLogger()
-				.warn(
+				.debug(
 						"[TalkManager] Applied TALK_EXEC_SET_GADGET_STATE: talkId={}, gadgetEntityId={}, configId={}, groupId={}, oldState={}, newState={}",
 						talkId,
 						gadget.getId(),
@@ -278,7 +281,7 @@ public final class TalkManager extends BasePlayerManager {
 			EntityMonster monster = new EntityMonster(scene, monsterData, pos, baseRot, level, true);
 			
 			Grasscutter.getLogger()
-				.warn(
+				.debug(
 						"[IcewindSuiteFallback] Spawn ability check: monsterId={}, abilities={}",
 						monsterId,
 						monster.getInstancedAbilities().stream()
@@ -317,7 +320,7 @@ public final class TalkManager extends BasePlayerManager {
 			scene.hideIcewindSuitePresenceProp();
 
 			Grasscutter.getLogger()
-					.warn(
+					.info(
 							"[IcewindSuiteFallback] Started {}: state={}, spawnedMonsterIds={}, level={}, pos={}",
 							newState == 6801804 ? "Dirge of Coppelia" : "Nemesis of Coppelius",
 							newState,

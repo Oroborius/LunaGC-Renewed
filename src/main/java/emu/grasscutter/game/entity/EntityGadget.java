@@ -229,9 +229,17 @@ public class EntityGadget extends EntityBaseGadget {
 
     @Override
     public void onInteract(Player player, GadgetInteractReq interactReq) {
-        if (!this.interactEnabled) return;
-
-        if (this.getContent() == null) {
+        if (!this.interactEnabled || this.getContent() == null) {
+            // Diagnostics: an interaction the server does nothing with (e.g. a locked door that never
+            // answers). Logged so the gadget can be identified and handled.
+            Grasscutter.getLogger()
+                    .info(
+                            "Gadget interaction ignored: gadget {} (config {}, group {}, state {}) - {}",
+                            this.getGadgetId(),
+                            this.getConfigId(),
+                            this.getGroupId(),
+                            this.getState(),
+                            !this.interactEnabled ? "interaction disabled" : "no content handler");
             return;
         }
 

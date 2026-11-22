@@ -10,7 +10,7 @@ import java.util.List;
 
 @Command(
     label = "spawnfish",
-    usage = "spawnfish [fishId] [amount]",
+    usage = "[<fishId>] [<amount>]",
     permission = "player.spawnfish"
 )
 public final class SpawnFishCommand implements CommandHandler {

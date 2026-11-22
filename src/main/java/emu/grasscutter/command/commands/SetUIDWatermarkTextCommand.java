@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Command(label = "uid", usage = {
-    "set <what you want>",
+    "set <text>",
     "default"
 }, permissionTargeted = "player.windy.others")
 public class SetUIDWatermarkTextCommand implements CommandHandler {

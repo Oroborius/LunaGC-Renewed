@@ -33,7 +33,8 @@ import java.util.List;
 
 @Command(
         label = "sgv",
-        aliases = {"serverglobalvalue"})
+        aliases = {"serverglobalvalue"},
+        usage = {"<valueName> <integer>"})
 public final class SgvCommand implements CommandHandler {
 
     @Override

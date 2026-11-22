@@ -393,7 +393,8 @@ public final class DungeonManager {
         if (scene.getDungeonSettleListeners() != null) {
             scene.getDungeonSettleListeners().forEach(o -> o.onDungeonSettle(this, endReason));
         }
-        if (isTowerDungeon()) {
+        // SB-11: guard an empty scene instead of throwing IndexOutOfBoundsException.
+        if (isTowerDungeon() && !scene.getPlayers().isEmpty()) {
             scene.getPlayers().get(0).getTowerManager().onEnd();
         }
         ended = true;

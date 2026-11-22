@@ -191,12 +191,14 @@ public class EntityAvatar extends GameEntity {
         return this.heal(amount, false);
     }
         public FightProperty GetEnergyProp(Avatar avatar) {
-        if(avatar.getSkillDepot().getEnergySkillData().getSpecialEnergyMin() > 0){
+        // SB-47: an elementless Traveler / some trial avatars have no burst skill data, so only the
+        // special-energy check is skipped; the element's normal energy prop still applies.
+        var depot = avatar.getSkillDepot();
+        var energySkill = depot == null ? null : depot.getEnergySkillData();
+        if (energySkill != null && energySkill.getSpecialEnergyMin() > 0) {
             return FightProperty.FIGHT_PROP_CUR_SPECIAL_ENERGY;
-        }else{
-            return avatar.getSkillDepot().getElementType().getCurEnergyProp();
         }
-
+        return depot.getElementType().getCurEnergyProp();
     }
 
     public void clearEnergy(ChangeEnergyReason reason) {

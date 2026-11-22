@@ -32,6 +32,9 @@ public class GachaBanner {
         11501, 11502, 12501, 12502, 13502, 13505, 14501, 14502, 15501, 15502
     }; // Default weapons
     static final int[] EMPTY_POOL = {}; // Used to remove a type of fallback
+    /** Free-text label from the banner file ("comment" field); only used for display/search. */
+    @Getter private String comment = "";
+
     @Getter int scheduleId = -1;
     @Getter int sortId = -1;
     @Getter private int gachaType = -1;

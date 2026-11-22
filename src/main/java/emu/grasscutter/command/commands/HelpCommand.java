@@ -3,87 +3,114 @@ package emu.grasscutter.command.commands;
 import static emu.grasscutter.utils.lang.Language.translate;
 
 import emu.grasscutter.command.*;
+import emu.grasscutter.command.HelpFormatter.Entry;
+import emu.grasscutter.command.HelpFormatter.Labels;
 import emu.grasscutter.game.Account;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.utils.lang.Language;
 import java.util.*;
 
 @Command(
         label = "help",
-        usage = {"[<command>]"},
+        usage = {"[<command>]", "[<page>]"},
         targetRequirement = Command.TargetRequirement.NONE)
 public final class HelpCommand implements CommandHandler {
-    private final boolean SHOW_COMMANDS_WITHOUT_PERMISSIONS =
-            false; // TODO: Make this into a server config key
+    private static final String MISSING = "This value does not exist.";
 
-    private String createCommand(Player player, CommandHandler command, List<String> args) {
-        StringBuilder builder =
-                new StringBuilder(command.getLabel())
-                        .append(" - ")
-                        .append(command.getDescriptionString(player))
-                        .append("\n\t")
-                        .append(command.getUsageString(player, args.toArray(new String[0])));
+    /**
+     * Translate with a clean fallback: a missing key yields the en-US text (or {@code def}) instead
+     * of the "This value does not exist..." diagnostic.
+     */
+    private static String tr(Player player, String key, String def) {
+        String s = translate(player, key);
+        if (s != null && !s.startsWith(MISSING)) return s;
+        String en = Language.getLanguage("en-US").get(key);
+        return (en == null || en.startsWith(MISSING)) ? def : en;
+    }
 
-        Command annotation = command.getClass().getAnnotation(Command.class);
-        if (annotation.aliases().length > 0) {
-            builder.append("\n\t").append(translate(player, "commands.help.aliases"));
-            for (String alias : annotation.aliases()) {
-                builder.append(alias).append(" ");
-            }
+    private static boolean canUse(Player player, Command annotation) {
+        if (player == null) return true; // console sees everything
+        Account account = player.getAccount();
+        return account != null && account.hasPermission(annotation.permission());
+    }
+
+    private static Entry toEntry(Player player, CommandMap map, CommandHandler handler) {
+        Command a = handler.getClass().getAnnotation(Command.class);
+        // Only aliases that actually resolve to this command (e.g. "w" is claimed by two commands).
+        List<String> aliases = new ArrayList<>();
+        for (String alias : a.aliases()) {
+            if (alias.equalsIgnoreCase(a.label())) continue;
+            if (map.getHandler(alias.toLowerCase(Locale.ROOT)) != handler) continue;
+            if (!aliases.contains(alias)) aliases.add(alias);
         }
+        String desc = tr(player, handler.getDescriptionKey(), "");
+        return new Entry(a.label(), aliases, desc, a, HelpFormatter.categoryOf(a.label()));
+    }
 
-        builder.append("\n\t").append(translate(player, "commands.help.tip_need_permission"));
-        if (!annotation.permission().isEmpty()) {
-            builder.append(annotation.permission());
-        } else {
-            builder.append(translate(player, "commands.help.tip_need_no_permission"));
-        }
+    private static Labels labels(Player player) {
+        return new Labels(
+                tr(player, "commands.help.aliases", "Aliases:").strip(),
+                tr(player, "commands.help.tip_need_permission", "Permission:").strip(),
+                tr(player, "commands.help.tip_need_no_permission", "None").strip(),
+                tr(player, "commands.execution.usage_prefix", "Usage:").strip(),
+                Labels.ENGLISH.target(),
+                Labels.ENGLISH.targetedPermissionFormat(),
+                Labels.ENGLISH.noDescription());
+    }
 
-        if (!annotation.permissionTargeted().isEmpty()) {
-            String permissionTargeted = annotation.permissionTargeted();
-            builder
-                    .append(" ")
-                    .append(translate(player, "commands.help.tip_permission_targeted", permissionTargeted));
-        }
-        return builder.toString();
+    private static void send(Player player, List<String> lines) {
+        CommandHandler.sendMessage(player, String.join("\n", lines));
     }
 
     @Override
     public void execute(Player player, Player targetPlayer, List<String> args) {
-        Account account = (player == null) ? null : player.getAccount();
-        var commandMap = CommandMap.getInstance();
-        List<String> commands = new ArrayList<>();
-        List<String> commands_no_permission = new ArrayList<>();
-        if (args.isEmpty()) {
-            commandMap
-                    .getHandlers()
-                    .forEach(
-                            (key, command) -> {
-                                Command annotation = command.getClass().getAnnotation(Command.class);
-                                if (player == null || account.hasPermission(annotation.permission())) {
-                                    commands.add(createCommand(player, command, args));
-                                } else if (SHOW_COMMANDS_WITHOUT_PERMISSIONS) {
-                                    commands_no_permission.add(createCommand(player, command, args));
-                                }
-                            });
-            CommandHandler.sendTranslatedMessage(player, "commands.help.available_commands");
-        } else {
-            String command_str = args.remove(0).toLowerCase();
-            CommandHandler command = commandMap.getHandler(command_str);
-            if (command == null) {
-                CommandHandler.sendTranslatedMessage(player, "commands.generic.command_exist_error");
-                CommandHandler.sendMessage(player, "Command: " + command_str);
-                return;
-            } else {
-                Command annotation = command.getClass().getAnnotation(Command.class);
-                if (player == null || account.hasPermission(annotation.permission())) {
-                    commands.add(createCommand(player, command, args));
-                } else {
-                    commands_no_permission.add(createCommand(player, command, args));
-                }
+        CommandMap map = CommandMap.getInstance();
+        boolean console = player == null;
+
+        if (args.isEmpty() || args.get(0).matches("\\d{1,4}")) {
+            int page = args.isEmpty() ? 1 : Integer.parseInt(args.get(0));
+            List<Entry> entries = new ArrayList<>();
+            Set<CommandHandler> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (CommandHandler handler : map.getHandlersAsList()) {
+                if (!seen.add(handler)) continue;
+                Command a = handler.getClass().getAnnotation(Command.class);
+                if (a == null || !canUse(player, a)) continue;
+                entries.add(toEntry(player, map, handler));
             }
+            send(player, HelpFormatter.renderList(entries, HelpFormatter.CATEGORY_ORDER, console, page));
+            return;
         }
-        final String suf = "\n\t" + translate(player, "commands.help.warn_player_has_no_permission");
-        commands.forEach(s -> CommandHandler.sendMessage(player, s));
-        commands_no_permission.forEach(s -> CommandHandler.sendMessage(player, s + suf));
+
+        String name = args.get(0).toLowerCase(Locale.ROOT);
+        if (name.startsWith("/") || name.startsWith("!")) name = name.substring(1);
+        CommandHandler handler = map.getHandler(name);
+        if (handler == null) {
+            List<String> lines = new ArrayList<>();
+            lines.add(tr(player, "commands.generic.command_exist_error", "Unknown command.") + " " + name);
+            final String q = name;
+            List<String> similar =
+                    map.getHandlersAsList().stream()
+                            .map(CommandHandler::getLabel)
+                            .filter(l -> l.toLowerCase(Locale.ROOT).contains(q))
+                            .sorted(String.CASE_INSENSITIVE_ORDER)
+                            .toList();
+            if (!similar.isEmpty()) lines.add("Did you mean: " + String.join(", ", similar));
+            lines.add("Type 'help' for the list of commands.");
+            send(player, lines);
+            return;
+        }
+
+        Command a = handler.getClass().getAnnotation(Command.class);
+        List<String> lines =
+                new ArrayList<>(
+                        HelpFormatter.renderDetail(toEntry(player, map, handler), labels(player), console));
+        if (!canUse(player, a)) {
+            lines.add(
+                    tr(
+                            player,
+                            "commands.help.warn_player_has_no_permission",
+                            "Notice: You do not have permission to run this command."));
+        }
+        send(player, lines);
     }
 }

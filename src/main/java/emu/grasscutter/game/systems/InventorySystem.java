@@ -856,18 +856,33 @@ public class InventorySystem extends BaseGameSystem {
         val inventory = player.getInventory();
 
         for (MaterialInfo info : list) {
-            // Sanity check
-            if (info.getCount() <= 0) {
+            GameItem item = inventory.getItemByGuid(info.getGuid());
+            if (item == null || !item.isDestroyable()) {
+                Grasscutter.getLogger()
+                        .info(
+                                "Destroy refused for guid {} (count {}): {}",
+                                info.getGuid(),
+                                info.getCount(),
+                                item == null ? "no such item" : "locked or equipped");
                 continue;
             }
 
-            GameItem item = inventory.getItemByGuid(info.getGuid());
-            if (item == null || !item.isDestroyable()) {
-                continue;
+            // SB-33: weapons and artifacts are single items, and the client may leave the count
+            // out (0) for them - that used to skip the item while still answering "done".
+            int count = info.getCount();
+            if (count <= 0) {
+                if (item.getItemType() == ItemType.ITEM_WEAPON
+                        || item.getItemType() == ItemType.ITEM_RELIQUARY) {
+                    count = 1;
+                } else {
+                    Grasscutter.getLogger()
+                            .info("Destroy refused for guid {}: count {}", info.getGuid(), count);
+                    continue;
+                }
             }
 
             // Remove
-            int removeAmount = Math.min(info.getCount(), item.getCount());
+            int removeAmount = Math.min(count, item.getCount());
             inventory.removeItem(item, removeAmount);
 
             // Delete material return items

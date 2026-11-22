@@ -52,6 +52,14 @@ import org.jetbrains.annotations.*;
 
 @Getter
 public final class GameServer extends KcpServer implements Iterable<Player> {
+    /**
+     * SB-22: the KCP socket is bound in the constructor, before game data is loaded, so a client
+     * that reconnects during startup got through login with empty data maps - every avatar was
+     * skipped and the account was treated as brand new (character creation). Logins are refused
+     * until start() has run.
+     */
+    @Getter private volatile boolean ready = false;
+
     // Game server base
     private final InetSocketAddress address;
     private final GameServerPacketHandler packetHandler;
@@ -377,6 +385,7 @@ public final class GameServer extends KcpServer implements Iterable<Player> {
                 .info(translate("messages.game.address_bind", GAME_INFO.accessAddress, address.getPort()));
         ServerStartEvent event = new ServerStartEvent(ServerEvent.Type.GAME, OffsetDateTime.now());
         event.call();
+        this.ready = true;
     }
 
     private void announceTowerRotation() {

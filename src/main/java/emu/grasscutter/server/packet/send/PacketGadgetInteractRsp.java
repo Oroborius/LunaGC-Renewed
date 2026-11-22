@@ -29,6 +29,19 @@ public class PacketGadgetInteractRsp extends BasePacket {
         this.setData(proto.build());
     }
 
+    /** For interact targets that are not gadgets (e.g. gatherable animals) or no longer exist. */
+    public PacketGadgetInteractRsp(int entityId, int gadgetId, InteractType interact, int retcode) {
+        super(PacketOpcodes.GadgetInteractRsp);
+
+        this.setData(
+                GadgetInteractRsp.newBuilder()
+                        .setGadgetEntityId(entityId)
+                        .setGadgetId(gadgetId)
+                        .setInteractType(interact)
+                        .setRetcode(retcode)
+                        .build());
+    }
+
     public PacketGadgetInteractRsp() {
         super(PacketOpcodes.GadgetInteractRsp);
 

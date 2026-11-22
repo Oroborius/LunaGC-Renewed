@@ -203,7 +203,7 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
                     }
                 }
                 default -> {
-                    Grasscutter.getLogger().debug("UnhandledCombatType: type={} typeVal={} dataSize={}",
+                    Grasscutter.getLogger().trace("UnhandledCombatType: type={} typeVal={} dataSize={}",
                         entry.getArgumentType(), entry.getArgumentTypeValue(), entry.getCombatData().size());
                 }
             }

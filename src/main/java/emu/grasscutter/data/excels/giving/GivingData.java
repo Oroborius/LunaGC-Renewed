@@ -27,6 +27,7 @@ public final class GivingData extends GameResource {
     private int givingGroupCount;
 
     private boolean isRemoveItem;
+    private boolean isRepeatable;
     private GiveType giveType;
 
     public enum GiveMethod {

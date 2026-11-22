@@ -7,7 +7,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.server.packet.send.PacketOpenStateChangeNotify;
 import java.util.List;
 
-@Command(label = "barrier", usage = "/br [on|off | 1|0]\n\sdescription: removes paimon barrier at will", aliases = {"br","pb"}, permission = "player.setprop", permissionTargeted = "player.setprop.others")
+@Command(label = "barrier", usage = "[on|off|1|0]", aliases = {"br","pb"}, permission = "player.setprop", permissionTargeted = "player.setprop.others")
 public final class BarrierCommand implements CommandHandler {
 
 	@Override

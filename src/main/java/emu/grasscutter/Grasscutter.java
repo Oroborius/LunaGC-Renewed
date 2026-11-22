@@ -220,6 +220,9 @@ public final class Grasscutter {
             if (!dbExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
                 dbExecutor.shutdownNow();
             }
+
+            // SB-07: saves run on their own serial lanes now; wait for them as well.
+            DatabaseHelper.shutdownSaves(10, TimeUnit.SECONDS);
         } catch (InterruptedException ignored) {
         }
     }
@@ -338,9 +341,13 @@ public final class Grasscutter {
 
         String input = null;
         var isLastInterrupted = false;
+        // A dumb terminal (stdin from a pipe/FIFO) can't redraw the prompt, so "> " would end up
+        // glued to the front of the next log line. Only show it on a real terminal.
+        var terminalType = consoleLineReader.getTerminal().getType();
+        var prompt = (terminalType != null && terminalType.startsWith("dumb")) ? "" : "> ";
         while (config.server.game.enableConsole) {
             try {
-                input = consoleLineReader.readLine("> ");
+                input = consoleLineReader.readLine(prompt);
             } catch (UserInterruptException e) {
                 if (!isLastInterrupted) {
                     isLastInterrupted = true;

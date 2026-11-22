@@ -453,6 +453,23 @@ public class StaminaManager extends BasePlayerManager {
 
     private class SustainedStaminaHandler extends TimerTask {
         public void run() {
+            // A java.util.Timer thread dies permanently on ANY uncaught exception from run(), after
+            // which the timer field stays non-null so it is never recreated — silently killing
+            // stamina regen for the rest of the session. This bit co-op guests: during the
+            // enter-world scene transfer the guest's avatar entity is briefly torn down, so a tick
+            // that reads getCurrentAvatarEntity()/team state (e.g. the consumption getters or the
+            // resonance check) threw NPE and regen never came back — observed as stamina that drains
+            // (immediate start-costs run on the packet thread) but never refills, only in co-op.
+            // Swallow + log so the timer keeps ticking; the next tick recovers once state is back.
+            try {
+                runTick();
+            } catch (Exception e) {
+                logger.warn("[Stamina] sustained tick failed for uid {} (timer kept alive)",
+                        player.getUid(), e);
+            }
+        }
+
+        private void runTick() {
             boolean moving = isPlayerMoving();
             int currentCharacterStamina = getCurrentCharacterStamina();
             int maxCharacterStamina = getMaxCharacterStamina();

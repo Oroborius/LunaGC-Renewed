@@ -16,48 +16,64 @@ public final class ActionServerLuaCall extends AbilityActionHandler {
     public boolean execute(
             Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
         var scene = target.getScene();
+        if (scene == null) return false;
         var scriptManager = scene.getScriptManager();
 
         var functionName = action.funcName;
 
         // Set the script library's manager.
+        // SB-01: remember the previous context and restore it afterwards. Before, the scene
+        // manager/entity set here were never cleared, so a later script call on this thread (e.g.
+        // a gadget controller) could act on a stale, possibly different scene.
         var scriptLib = ScriptLoader.getScriptLib();
+        var prevManager = scriptLib.getSceneScriptManager();
+        var prevGroup = scriptLib.getCurrentGroup().orElse(null);
+        var prevEntity = scriptLib.getCurrentEntity().orElse(null);
         scriptLib.setCurrentEntity(target);
         scriptLib.setSceneScriptManager(scriptManager);
 
-        // Attempt to call the function.
-        return switch (action.luaCallType) {
-            default -> false;
-            case FromGroup -> {
-                var groupId = target.getGroupId();
-                var group = scriptManager.getGroupById(groupId);
-                var script = group.getBindings();
+        try {
+            // Attempt to call the function.
+            return switch (action.luaCallType) {
+                default -> false;
+                case FromGroup -> {
+                    var groupId = target.getGroupId();
+                    var group = scriptManager.getGroupById(groupId);
+                    // SB-01: guard a missing group instead of throwing an NPE.
+                    if (group == null) yield false;
+                    var script = group.getBindings();
 
-                // Set the script library's group.
-                scriptLib.setCurrentGroup(group);
+                    // Set the script library's group.
+                    scriptLib.setCurrentGroup(group);
 
-                yield ActionServerLuaCall.callFunction(script, functionName, ability, action);
-            }
-            case SpecificGroup -> {
-                var groupId = action.callParamList[0];
-                var group = scriptManager.getGroupById(groupId);
-                var script = group.getBindings();
+                    yield ActionServerLuaCall.callFunction(script, functionName, ability, action);
+                }
+                case SpecificGroup -> {
+                    var groupId = action.callParamList[0];
+                    var group = scriptManager.getGroupById(groupId);
+                    // SB-01: guard a missing group instead of throwing an NPE.
+                    if (group == null) yield false;
+                    var script = group.getBindings();
 
-                // Set the script library's group.
-                scriptLib.setCurrentGroup(group);
+                    // Set the script library's group.
+                    scriptLib.setCurrentGroup(group);
 
-                yield ActionServerLuaCall.callFunction(script, functionName, ability, action);
-            }
-            case Gadget -> {
-                var controller = target.getEntityController();
-                if (controller == null || functionName.isBlank()) yield false;
+                    yield ActionServerLuaCall.callFunction(script, functionName, ability, action);
+                }
+                case Gadget -> {
+                    var controller = target.getEntityController();
+                    if (controller == null || functionName.isBlank()) yield false;
 
-                // Hand off the function handling to the controller.
-            //    controller.callControllerScriptFunc(target, functionName, ability, action);
+                    // Hand off the function handling to the controller.
+                //    controller.callControllerScriptFunc(target, functionName, ability, action);
 
-                yield true;
-            }
-        };
+                    yield true;
+                }
+            };
+        } finally {
+            // SB-01: restore the caller's script context.
+            scriptLib.restoreContext(prevManager, prevGroup, prevEntity);
+        }
     }
 
     /**

@@ -192,7 +192,7 @@ public class ScriptLoader {
         // Attempt to load the script.
         var scriptPath = useAbsPath ? Paths.get(path) : FileUtils.getScriptPath(path);
         if (!Files.exists(scriptPath)) {
-            Grasscutter.getLogger().error("Could not find script at path {}", path);
+            Grasscutter.getLogger().debug("Could not find script at path {}", path);
             return null;
         }
 
@@ -238,7 +238,7 @@ public class ScriptLoader {
                 // Attempt to load the script.
                 var scriptPath = useAbsPath ? Paths.get(path) : FileUtils.getScriptPath(path);
                 if (!Files.exists(scriptPath)) {
-                    Grasscutter.getLogger().error("Could not find script at path {}", path);
+                    Grasscutter.getLogger().debug("Could not find script at path {}", path);
                     return null;
                 }
 

@@ -33,7 +33,16 @@ public class HandlerSceneInitFinishReq extends PacketHandler {
 
         session.send(new PacketSceneAreaWeatherNotify(player));
         session.send(new PacketScenePlayerInfoNotify(world));
-        session.send(new PacketSceneTeamUpdateNotify(player));
+        // In multiplayer, every player's avatars must be known to all peers as live team entities.
+        // Observed in co-op testing: stock LunaGC only sent this team update to the joining session,
+        // so the host never learned the guest's avatars and the two rendered each other frozen (the
+        // forwarded movement/combat updates had no known avatar to apply to). Broadcast the
+        // (whole-world) team update to everyone when in MP.
+        if (world != null && world.isMultiplayer()) {
+            world.broadcastPacket(new PacketSceneTeamUpdateNotify(player));
+        } else {
+            session.send(new PacketSceneTeamUpdateNotify(player));
+        }
 
 		session.send(new PacketSyncTeamEntityNotify(player));
 		session.send(new PacketSyncScenePlayTeamEntityNotify(player));

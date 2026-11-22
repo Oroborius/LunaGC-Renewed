@@ -20,7 +20,7 @@ import java.util.List;
 
 @Command(
         label = "debug",
-        usage = "/debug",
+        usage = {"entity", "abilities <entityId> [config]", "setvar <entityId> <varName> <value> [<abilityIndex>]", "dynamicmap"},
         permission = "grasscutter.command.debug",
         targetRequirement = Command.TargetRequirement.NONE)
 public final class DebugCommand implements CommandHandler {

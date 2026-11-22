@@ -97,16 +97,17 @@ public class EntityItem extends EntityBaseGadget {
         this.getScene().removeEntity(this);
         GameItem item = new GameItem(this.getItemData(), this.getCount());
 
-        // Add to inventory
-        boolean success = player.getInventory().addItem(item, ActionReason.SubfieldDrop);
-        if (success) {
-            if (!this.isShare()) { // not shared drop
-                player.sendPacket(new PacketGadgetInteractRsp(this, InteractType.InteractType_INTERACT_PICK_ITEM));
-            } else {
-                this.getScene()
-                        .broadcastPacket(
-                                new PacketGadgetInteractRsp(this, InteractType.InteractType_INTERACT_PICK_ITEM));
-            }
+        // Add to inventory. addItem() returns false for isUseOnGain items (HP/energy orbs etc.):
+        // those are consumed directly by useItemDirect() and never reach the bag. The entity is
+        // already gone at this point, so the client must ALWAYS get its GadgetInteractRsp -
+        // otherwise its interact lock waits for a reply that never comes and the next pickups lag.
+        player.getInventory().addItem(item, ActionReason.SubfieldDrop);
+        if (!this.isShare()) { // not shared drop
+            player.sendPacket(new PacketGadgetInteractRsp(this, InteractType.InteractType_INTERACT_PICK_ITEM));
+        } else {
+            this.getScene()
+                    .broadcastPacket(
+                            new PacketGadgetInteractRsp(this, InteractType.InteractType_INTERACT_PICK_ITEM));
         }
     }
 

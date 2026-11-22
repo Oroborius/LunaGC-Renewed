@@ -265,6 +265,75 @@
     "sound": {
       "description": "Plays a sound"
     },
+    "barrier": {
+      "description": "Removes (off/0, the default) or restores (on/1) Paimon's region barrier."
+    },
+    "dailytask": {
+      "description": "List, reset, load, finish or preview daily commissions."
+    },
+    "GameSpeed": {
+      "description": "Sets the game speed (client-side Lua). The value must be one of the listed speeds."
+    },
+    "HideUI": {
+      "description": "Hides the game UI (client-side Lua)."
+    },
+    "namecard": {
+      "description": "Unlocks and equips a namecard. clear/default/reset sets the default card."
+    },
+    "NoFog": {
+      "description": "Removes fog (client-side Lua)."
+    },
+    "RemoveCensorship": {
+      "description": "Removes client-side censorship (client-side Lua)."
+    },
+    "sceneteleporter": {
+      "description": "Teleports to the spawn point of a scene. Use it to leave domains instead of the exit prompt."
+    },
+    "uid": {
+      "description": "Sets the UID watermark text (client-side Lua), or restores the default."
+    },
+    "sgv": {
+      "description": "Sets a ServerGlobalValue on the target's team entity."
+    },
+    "windy": {
+      "description": "Sends C:/Windy/<scriptName>.luac from the server machine to the client."
+    },
+    "ER": {
+      "description": "Fills elemental and special energy for the whole active team."
+    },
+    "fps": {
+      "description": "Unlocks the frame-rate cap (client-side Lua)."
+    },
+    "switchelement": {
+      "description": "Switches the Traveler's element, optionally setting the constellation level."
+    },
+    "spawnfish": {
+      "description": "Spawns fish (default fishId 1, at most 10) around the target."
+    },
+    "banner": {
+      "description": "Show, search, pin or step the gacha banner rotation (data/Banners)",
+      "not_rotating": "Banner rotation is off: there is no data/Banners folder, so the single data/Banners.json is used. Only 'banner status' works in this mode (use bin/banner.sh to switch sets).",
+      "status_legacy": "Banner mode: single file (data/Banners.json), rotation off.",
+      "status_frame": "Banner set %s/%s: %s",
+      "status_pinned": "PINNED, time left: %s (rotation then resumes at set #%s).",
+      "status_rotating": "Rotating every %s, next change in %s.",
+      "status_single": "Only one banner set, nothing to rotate.",
+      "until_unpin": "until unpin/restart",
+      "active_banners": "Active banners:",
+      "list_header": "Banner sets, page %s/%s (%s total; > = active):",
+      "list_more": "More: banner list %s",
+      "find_header": "%s banner set(s) match '%s':",
+      "find_hint": "Pin one with: banner pin <#> [minutes]",
+      "no_match": "No banner set matches '%s'. Try banner find <text|itemId> or banner list.",
+      "ambiguous": "%s banner sets match '%s'. Be more specific, use the # index, or add --first:",
+      "unreadable": "Banner set %s could not be read (%s); not pinned.",
+      "pinned": "Pinned banner set #%s: %s for %s.",
+      "unpinned": "Pin removed, rotation resumed at set #%s: %s",
+      "not_pinned": "No banner set is pinned.",
+      "step_unpinned": "The pin was removed.",
+      "stepped": "Now showing banner set %s/%s: %s",
+      "reopen": "Close and reopen the wish menu to see the change."
+    },
     "reload": {
       "reload_start": "Reloading config.",
       "reload_done": "Reload complete.",
@@ -322,20 +391,20 @@
       "description": "Sets your fetter level for your current active character"
     },
     "setProp": {
-      "description": "Sets accountwide properties. Things like godmode can be enabled this way, as well as changing things like unlocked abyss floor and battle pass progress.\n\tValues for <prop> (case-insensitive): GodMode | UnlimitedStamina | UnlimitedEnergy | TowerLevel | WorldLevel | BPLevel | SetOpenState | UnsetOpenState | UnlockMap\n\t(cont.) see PlayerProperty enum for other possible values, of the form PROP_MAX_SPRING_VOLUME -> max_spring_volume"
+      "description": "Sets account-wide properties such as god mode, unlocked Abyss floor and Battle Pass level.\n<prop> (case-insensitive): GodMode | UnlimitedStamina | UnlimitedEnergy | TowerLevel | WorldLevel | BPLevel | SetOpenState | UnsetOpenState | UnlockMap\nAny PlayerProperty also works, written like PROP_MAX_SPRING_VOLUME -> max_spring_volume"
     },
     "setSceneTag":{
       "description": "Sets account-specific scene tags. This controls things like rocks blocking doors, buildings being visible, and other (usually quest-related) things that affect what is visible in your world."
     },
     "setStats": {
-      "description": "Sets fight property for your current active character\n\tValues for <stat>: hp | maxhp | def | atk | em | er | crate | cdmg | cdr | heal | heali | shield | defi\n\t(cont.) Elemental DMG Bonus: epyro | ecryo | ehydro | egeo | edendro | eelectro | ephys\n\t(cont.) Elemental RES: respyro | rescryo | reshydro | resgeo | resdendro | reselectro | resphys",
+      "description": "Sets a fight property of your current active character.\n<stat>: hp | maxhp | def | atk | em | er | crate | cdmg | cdr | heal | heali | shield | defi\nElemental DMG bonus: epyro | ecryo | ehydro | egeo | edendro | eelectro | ephys\nElemental RES: respyro | rescryo | reshydro | resgeo | resdendro | reselectro | resphys",
       "locked_to": "%s locked to %s.",
       "locked_for_to": "%s for %s locked to %s.",
       "unlocked": "%s unlocked.",
       "unlocked_for": "%s for %s unlocked."
     },
     "teapot": {
-      "description": "Manipulate serenitea pot functions.  \n\tValues for setLevel<1-10>  \n\tValues for unlockModule<1-4> \n\tValues for lockModule<1-4> \n\tValues for giveAllFurniture<count> \n\tValues for refreshLimitedShop<none>",
+      "description": "Manages the Serenitea Pot: level (1-10), modules (1-4), furniture and the limited shop.",
       "level_range_error": "Serenitea pot level must be between 1 and 10.",
       "level_success": "Serenitea pot level set to %s.",
       "invalid_param": "Invalid parameter.",
@@ -408,7 +477,7 @@
     "weather": {
       "success": "Set weather ID to %s with climate type %s.",
       "status": "Current weather ID is %s with climate type %s.",
-      "description": "Changes weather ID and climate type. Weather IDs can be found in ./Resources/ExcelBinOutput/WeatherExcelConfigData.json.\nClimate types: sunny, cloudy, rain, thunderstorm, snow, mist"
+      "description": "Shows or changes the weather ID and climate type.\nWeather IDs: resources/ExcelBinOutput/WeatherExcelConfigData.json\nClimate types: sunny, cloudy, rain, thunderstorm, snow, mist"
     },
     "ban": {
       "success": "Successful.",

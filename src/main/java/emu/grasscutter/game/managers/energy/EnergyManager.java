@@ -327,15 +327,18 @@ public class EnergyManager extends BasePlayerManager {
 
     public boolean refillActiveEnergy() {
         var activeEntity = this.player.getTeamManager().getCurrentAvatarEntity();
-        return activeEntity.addEnergy(
-                activeEntity.getAvatar().getSkillDepot().getEnergySkillData().getCostElemVal());
+        // SB-47: an elementless Traveler (and some trial avatars) has a skill depot with no burst
+        // skill, so getEnergySkillData() is null. No burst => no energy to refill.
+        var depot = activeEntity.getAvatar().getSkillDepot();
+        if (depot == null || depot.getEnergySkillData() == null) return false;
+        return activeEntity.addEnergy(depot.getEnergySkillData().getCostElemVal());
     }
 
     public void refillTeamEnergy(PropChangeReason changeReason, boolean isFlat) {
         for (var entityAvatar : this.player.getTeamManager().getActiveTeam()) {
 
             var skillDepot = entityAvatar.getAvatar().getSkillDepot();
-            if (skillDepot != null) {
+            if (skillDepot != null && skillDepot.getEnergySkillData() != null) {  // SB-47
                 entityAvatar.addEnergy(
                         skillDepot.getEnergySkillData().getCostElemVal(), changeReason, isFlat);
             }

@@ -751,9 +751,13 @@ public class SceneScriptManager {
                 .filter(
                         m -> {
                             var entity = scene.getEntityByConfigId(m.config_id, group.id);
+                            // SB-28: a one-off gather point (Oculi and other one-time pickups, which
+                            // carry a point_type but no persistent flag) used to come back on every
+                            // group reload, because a dead one-off only counted when it was also
+                            // persistent. One-off gather points now stay collected.
                             return (entity == null || entity.getGroupId() != group.id)
                                     && (!m.isOneoff
-                                            || !m.persistent
+                                            || (!m.persistent && m.point_type == 0)
                                             || !groupInstance.getDeadEntities().contains(m.config_id));
                         })
                 .map(g -> createGadget(group.id, group.block_id, g, groupInstance.getCachedGadgetState(g)))

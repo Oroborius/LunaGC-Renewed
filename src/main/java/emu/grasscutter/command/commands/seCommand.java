@@ -16,7 +16,7 @@ import java.util.List;
 
 import static emu.grasscutter.utils.lang.Language.translate;
 
-@Command(label = "switchelement",usage="none|pyro|hydro|anemo|cryo|geo|electro|dendro",aliases = {"se"}, threading = true)
+@Command(label = "switchelement",usage = "<none|pyro|hydro|anemo|cryo|geo|electro|dendro> [<constellation 0-6>]",aliases = {"se"}, threading = true)
 public class seCommand implements CommandHandler {
 
     private Element getElementFromString(String elementString) {

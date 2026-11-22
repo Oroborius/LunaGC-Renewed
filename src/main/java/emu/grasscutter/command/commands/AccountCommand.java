@@ -71,7 +71,13 @@ public final class AccountCommand implements CommandHandler {
                         try {
                             uid = Integer.parseInt(args.get(2));
                         } catch (NumberFormatException ignored) {
-                            CommandHandler.sendMessage(sender, translate(sender, "commands.account.invalid"));
+                            // Most often a password typed while passwords are disabled.
+                            CommandHandler.sendMessage(
+                                    sender,
+                                    "Invalid UID '" + args.get(2) + "'. Passwords are disabled on this server"
+                                            + " (account.EXPERIMENTAL_RealPassword = false), so the third argument"
+                                            + " must be a numeric UID. Usage: account create <username> [uid]"
+                                            + " (any password works at login).");
                             return;
                         }
                     }

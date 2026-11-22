@@ -66,12 +66,12 @@ public class BasePacket {
     }
 
     public void setData(GeneratedMessageV3 proto) {
-        this.data = proto.toByteArray();
+        this.data = WireRemap.outgoing(this.opcode, proto.toByteArray());
     }
 
     @SuppressWarnings("rawtypes")
     public void setData(GeneratedMessageV3.Builder proto) {
-        this.data = proto.build().toByteArray();
+        this.data = WireRemap.outgoing(this.opcode, proto.build().toByteArray());
     }
 
     public BasePacket buildHeader(int clientSequence) {

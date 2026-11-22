@@ -25,7 +25,12 @@ public interface CommandHandler {
 
         // Send message to target.
         if (player == null) {
-            Grasscutter.getLogger().info(event.getMessage());
+            // Console: one log record per line (no raw tabs/newlines inside a record), with
+            // in-game rich-text tags and ANSI codes removed.
+            var logger = Grasscutter.getLogger();
+            synchronized (CommandHandler.class) {
+                for (String line : HelpFormatter.consoleLines(event.getMessage())) logger.info(line);
+            }
         } else {
             player.dropMessage(event.getMessage().replace("\n\t", "\n\n"));
         }
@@ -37,26 +42,11 @@ public interface CommandHandler {
 
     default String getUsageString(Player player, String... args) {
         Command annotation = this.getClass().getAnnotation(Command.class);
-        String usage_prefix = translate(player, "commands.execution.usage_prefix");
-        String command = annotation.label();
-        for (String alias : annotation.aliases()) {
-            if (alias.length() < command.length()) command = alias;
+        String usagePrefix = translate(player, "commands.execution.usage_prefix");
+        StringJoiner joiner = new StringJoiner("\n");
+        for (String line : HelpFormatter.usageLines(annotation, player == null)) {
+            joiner.add(usagePrefix + line);
         }
-        if (player != null) {
-            command = "/" + command;
-        }
-        String target =
-                switch (annotation.targetRequirement()) {
-                    case NONE -> "";
-                    case OFFLINE -> "@<UID> "; // TODO: make translation keys for offline and online players
-                    case ONLINE -> (player == null)
-                            ? "@<UID> "
-                            : "[@<UID>] "; // TODO: make translation keys for offline and online players
-                    case PLAYER -> (player == null) ? "@<UID> " : "[@<UID>] ";
-                };
-        String[] usages = annotation.usage();
-        StringJoiner joiner = new StringJoiner("\n\t");
-        for (String usage : usages) joiner.add(usage_prefix + command + " " + target + usage);
         return joiner.toString();
     }
 

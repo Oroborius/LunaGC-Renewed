@@ -959,9 +959,10 @@ public class Player implements PlayerHook, FieldFetch {
 
                 avatar.recalcStats();
 
-                sendPacket(new PacketAvatarAddNotify(avatar, addToCurrentTeam && this.getTeamManager().canAddAvatarToCurrentTeam()));
-                if (addToCurrentTeam) {
-
+                boolean addedToTeam = addToCurrentTeam && this.getTeamManager().canAddAvatarToCurrentTeam();
+                sendPacket(new PacketAvatarAddNotify(avatar, addedToTeam));
+                if (addedToTeam) {
+                    // SB-25: only add when the team has room, so a quest grant cannot push it past the cap
                     this.getTeamManager().addAvatarToCurrentTeam(avatar);
                 }
             }
@@ -1060,8 +1061,28 @@ public class Player implements PlayerHook, FieldFetch {
         GameEntity target = getScene().getEntityById(gadgetEntityId);
 
         if (target == null) {
+            // Entity already gone (e.g. picked up twice): reply with a failure instead of
+            // silence so the client releases its interact lock right away.
+            this.sendPacket(
+                    new PacketGadgetInteractRsp(
+                            gadgetEntityId,
+                            interactReq.getGadgetId(),
+                            emu.grasscutter.net.proto.InteractTypeOuterClass.InteractType.InteractType_INTERACT_NONE,
+                            emu.grasscutter.net.proto.RetcodeOuterClass.Retcode.RET_ENTITY_NOT_EXIST_VALUE));
             return;
         }
+
+        // Diagnostics: what was interacted with, and where (to find objects again from the log).
+        Grasscutter.getLogger()
+                .info(
+                        "Interact: {} {} (config {}, group {}) at {} - player at {} in scene {}",
+                        target.getClass().getSimpleName(),
+                        target instanceof emu.grasscutter.game.entity.EntityGadget g ? g.getGadgetId() : 0,
+                        target.getConfigId(),
+                        target.getGroupId(),
+                        target.getPosition(),
+                        this.getPosition(),
+                        this.getSceneId());
 
         target.onInteract(this, interactReq);
     }
@@ -1522,6 +1543,11 @@ public class Player implements PlayerHook, FieldFetch {
         session.send(new PacketPlayerDataNotify(this));
         session.send(new PacketStoreWeightLimitNotify());
         session.send(new PacketPlayerStoreNotify(this));
+        // SB-30: the 7.0 client keeps a per-item bag dictionary that it only creates when it
+        // receives CmdId 25355. Without it, switching to the Artifacts/Gadgets tab threw
+        // ArgumentNullException and broke input. An empty 25355 creates the (empty) dictionary.
+        session.send(new emu.grasscutter.net.packet.BasePacket(
+                emu.grasscutter.net.packet.PacketOpcodes.ItemModuleData70Notify));
         session.send(new PacketAvatarDataNotify(this));
 
         this.getProgressManager().onPlayerLogin();
@@ -1550,6 +1576,14 @@ public class Player implements PlayerHook, FieldFetch {
         this.investigationManager.onPlayerLogin();
 
         session.send(new PacketWidgetGadgetAllDataNotify());
+        // SB-48: default crafting recipes (CombineData.isDefaultShow) were never added to
+        // unlockedCombines, so the client received an empty list and the Craft button at the
+        // alchemy bench did nothing. Unlock every default recipe the player's level qualifies for.
+        emu.grasscutter.data.GameData.getCombineDataMap().values().forEach(c -> {
+            if (c.isDefaultShow() && c.getPlayerLevel() <= this.getLevel()) {
+                this.unlockedCombines.add(c.getCombineId());
+            }
+        });
         session.send(new PacketCombineDataNotify(this.unlockedCombines));
         session.send(new PacketGetChatEmojiCollectionRsp(this.getChatEmojiIdList()));
         this.forgingManager.sendForgeDataNotify();
@@ -1607,35 +1641,41 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public void onLogout() {
+        // SB-42: every cleanup step is isolated, so a failure in one (e.g. removing the player from
+        // the world) can no longer skip the save that follows; the save itself always runs.
+        this.logoutStep("clear chat", () -> this.getServer().getChatSystem().clearHistoryOnLogout(this));
+        this.logoutStep("stop stamina", () -> getStaminaManager().stopSustainedStaminaHandler());
+        this.logoutStep("exit dungeon", () -> this.getServer().getDungeonSystem().exitDungeon(this));
+        this.logoutStep(
+                "leave world",
+                () -> {
+                    if (this.getWorld() != null) {
+                        this.getWorld().removePlayer(this);
+                    }
+                });
+        this.logoutStep("sync profile", () -> this.getProfile().syncWithCharacter(this));
+        this.logoutStep(
+                "clear requests",
+                () -> {
+                    this.getCoopRequests().clear();
+                    this.getEnterHomeRequests().values().forEach(req -> this.expireEnterHomeRequest(req, true));
+                    this.getEnterHomeRequests().clear();
+                });
         try {
-
-            this.getServer().getChatSystem().clearHistoryOnLogout(this);
-
-            getStaminaManager().stopSustainedStaminaHandler();
-
-            this.getServer().getDungeonSystem().exitDungeon(this);
-
-            if (this.getWorld() != null) {
-                this.getWorld().removePlayer(this);
-            }
-
-            this.getProfile().syncWithCharacter(this);
-
-            this.getCoopRequests().clear();
-            this.getEnterHomeRequests().values().forEach(req -> this.expireEnterHomeRequest(req, true));
-            this.getEnterHomeRequests().clear();
-
-            this.save();
-            this.getTeamManager().saveAvatars();
-            this.getFriendsList().save();
-
-            PlayerQuitEvent event = new PlayerQuitEvent(this);
-            event.call();
-        } catch (Throwable e) {
-            e.printStackTrace();
-            Grasscutter.getLogger().warn("Player (UID {}) save failure", getUid());
+            this.logoutStep("save player", this::save);
+            this.logoutStep("save avatars", () -> this.getTeamManager().saveAvatars());
+            this.logoutStep("save friends", () -> this.getFriendsList().save());
+            this.logoutStep("quit event", () -> new PlayerQuitEvent(this).call());
         } finally {
             removeFromServer();
+        }
+    }
+
+    private void logoutStep(String what, Runnable step) {
+        try {
+            step.run();
+        } catch (Throwable e) {
+            Grasscutter.getLogger().warn("Player (UID {}) logout step '{}' failed", getUid(), what, e);
         }
     }
 

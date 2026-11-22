@@ -50,7 +50,9 @@ public class ActionSummon extends AbilityActionHandler {
             entity.setSummonedTag(action.summonTag);
             entity.setOwnerEntityId(target.getId());
             scene.addEntity(entity);
-            scene.getPlayers().get(0).sendPacket(new PacketMonsterSummonTagNotify(ownerEntity));
+            // SB-11: was sent to getPlayers().get(0) only (guests missed it in co-op, and it threw
+            // on an empty scene). Send it to everyone in the scene.
+            scene.broadcastPacket(new PacketMonsterSummonTagNotify(ownerEntity));
 
             Grasscutter.getLogger()
                     .trace(

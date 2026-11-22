@@ -24,6 +24,7 @@ import emu.grasscutter.utils.objects.Returnable;
 import io.netty.util.concurrent.FastThreadLocalThread;
 import java.util.List;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import lombok.Getter;
@@ -40,13 +41,25 @@ public final class DatabaseHelper {
                     FastThreadLocalThread::new,
                     new ThreadPoolExecutor.AbortPolicy());
 
+    // SB-07: saves go through per-object serial lanes instead of the shared 6-thread pool, so two
+    // saves of the same object can no longer run at the same time (that raced the upserts of new
+    // documents into E11000 duplicate-key errors, ~90 in mongod.log, and could write an older
+    // snapshot over a newer one). Different objects still save in parallel on 6 lanes. Failures
+    // are logged; before, they disappeared with the discarded Future.
+    private static final AtomicInteger saveThreadCounter = new AtomicInteger();
+    private static final SerialLanes saveLanes =
+            new SerialLanes(
+                    6,
+                    r -> new FastThreadLocalThread(r, "DatabaseSave-" + saveThreadCounter.incrementAndGet()),
+                    DatabaseHelper::logSaveError);
+
     /**
      * Saves an object on the account datastore.
      *
      * @param object The object to save.
      */
     public static void saveAccountAsync(Object object) {
-        DatabaseHelper.eventExecutor.submit(() -> DatabaseManager.getAccountDatastore().save(object));
+        DatabaseHelper.queueSave(object, () -> DatabaseManager.getAccountDatastore().save(object));
     }
 
     /**
@@ -55,7 +68,72 @@ public final class DatabaseHelper {
      * @param object The object to save.
      */
     public static void saveGameAsync(Object object) {
-        DatabaseHelper.eventExecutor.submit(() -> DatabaseManager.getGameDatastore().save(object));
+        DatabaseHelper.queueSave(object, () -> DatabaseManager.getGameDatastore().save(object));
+    }
+
+    /** SB-07: queue a save on the object's lane; if the lanes are shut down, save right here. */
+    private static void queueSave(Object object, Runnable save) {
+        save = retryOnConcurrentChange(save);
+        try {
+            saveLanes.submit(object, save);
+        } catch (RejectedExecutionException shuttingDown) {
+            // Late save during shutdown: do it synchronously rather than lose it.
+            try {
+                save.run();
+            } catch (Throwable t) {
+                logSaveError(object, t);
+            }
+        }
+    }
+
+    /**
+     * SB-31: saves run on the save lanes while the game thread keeps changing the same object, so
+     * encoding a list that is being modified throws ConcurrentModificationException and that save
+     * was lost (seen at login and when opening the wish screen). Retry a few times - the change
+     * that collided is over within milliseconds - before giving up and logging.
+     */
+    private static Runnable retryOnConcurrentChange(Runnable save) {
+        return () -> {
+            for (int attempt = 1; ; attempt++) {
+                try {
+                    save.run();
+                    return;
+                } catch (java.util.ConcurrentModificationException e) {
+                    if (attempt >= 5) throw e;
+                    try {
+                        Thread.sleep(25L * attempt);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw e;
+                    }
+                }
+            }
+        };
+    }
+
+    private static void logSaveError(Object object, Throwable error) {
+        Object id = null;
+        try {
+            id = DatabaseManager.getGameDatastore().getMapper().getId(object);
+        } catch (Throwable ignored) {
+        }
+        Grasscutter.getLogger()
+                .error(
+                        "[Database] Failed to write (save/delete) {} (id {}).",
+                        object != null ? object.getClass().getSimpleName() : "null",
+                        id,
+                        error);
+    }
+
+    /**
+     * SB-07: waits for queued saves to be written (server shutdown). Call after everything that
+     * may still queue saves has stopped; later saves are then written synchronously.
+     */
+    public static void shutdownSaves(long timeout, TimeUnit unit) throws InterruptedException {
+        if (!saveLanes.shutdownAndAwait(timeout, unit)) {
+            Grasscutter.getLogger().warn("[Database] Not all queued saves finished before shutdown.");
+            saveLanes.shutdownNow();
+        }
     }
 
     /**
@@ -64,7 +142,15 @@ public final class DatabaseHelper {
      * @param runnable The runnable to run.
      */
     public static void asyncOperation(Runnable runnable) {
-        DatabaseHelper.eventExecutor.submit(runnable);
+        // SB-07: log failures instead of losing them in the discarded Future.
+        DatabaseHelper.eventExecutor.submit(
+                () -> {
+                    try {
+                        runnable.run();
+                    } catch (Throwable t) {
+                        Grasscutter.getLogger().error("[Database] Async database operation failed.", t);
+                    }
+                });
     }
 
     /**
@@ -371,7 +457,8 @@ public final class DatabaseHelper {
     }
 
     public static void deleteItem(GameItem item) {
-        DatabaseHelper.asyncOperation(() -> DatabaseManager.getGameDatastore().delete(item));
+        // SB-07: same lane as its saves, so a queued save cannot re-create it after the delete.
+        DatabaseHelper.queueSave(item, () -> DatabaseManager.getGameDatastore().delete(item));
     }
 
     /**
@@ -409,7 +496,8 @@ public final class DatabaseHelper {
     }
 
     public static void deleteFriendship(Friendship friendship) {
-        DatabaseHelper.asyncOperation(() -> DatabaseManager.getGameDatastore().delete(friendship));
+        // SB-07: same lane as its saves, so a queued save cannot re-create it after the delete.
+        DatabaseHelper.queueSave(friendship, () -> DatabaseManager.getGameDatastore().delete(friendship));
     }
 
     public static Friendship getReverseFriendship(Friendship friendship) {
@@ -469,7 +557,8 @@ public final class DatabaseHelper {
     }
 
     public static void deleteMail(Mail mail) {
-        DatabaseHelper.asyncOperation(() -> DatabaseManager.getGameDatastore().delete(mail));
+        // SB-07: same lane as its saves, so a queued save cannot re-create it after the delete.
+        DatabaseHelper.queueSave(mail, () -> DatabaseManager.getGameDatastore().delete(mail));
     }
 
     public static List<GameMainQuest> getAllQuests(Player player) {
@@ -485,7 +574,8 @@ public final class DatabaseHelper {
     }
 
     public static void deleteQuest(GameMainQuest quest) {
-        DatabaseHelper.asyncOperation(() -> DatabaseManager.getGameDatastore().delete(quest));
+        // SB-07: same lane as its saves, so a queued save cannot re-create it after the delete.
+        DatabaseHelper.queueSave(quest, () -> DatabaseManager.getGameDatastore().delete(quest));
     }
 
     public static GameHome getHomeByUid(int id) {

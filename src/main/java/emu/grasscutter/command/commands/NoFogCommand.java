@@ -7,7 +7,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
 
-@Command(label = "NoFog", usage = "nofog", aliases = { "fog" }, permission = "player.windy", permissionTargeted = "player.windy.others")
+@Command(label = "NoFog", usage = "", aliases = { "fog" }, permission = "player.windy", permissionTargeted = "player.windy.others")
 public class NoFogCommand implements CommandHandler
 {
     @Override

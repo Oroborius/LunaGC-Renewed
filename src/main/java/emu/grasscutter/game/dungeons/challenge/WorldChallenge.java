@@ -90,7 +90,10 @@ public class WorldChallenge {
         getScene().broadcastPacket(new PacketDungeonChallengeBeginNotify(this));
         challengeTriggers.forEach(t -> t.onBegin(this));
 
-        var player = scene.getPlayers().get(0);
+        // SB-11: guard an empty scene instead of throwing IndexOutOfBoundsException.
+        var players = scene.getPlayers();
+        if (players.isEmpty()) return;
+        var player = players.get(0);
         var dungeonManager = scene.getDungeonManager();
         var towerManager = player.getTowerManager();
         if (dungeonManager != null && dungeonManager.isTowerDungeon() && towerManager != null) {

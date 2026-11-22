@@ -23,6 +23,14 @@ public class InvokeHandler<T> {
             case ForwardType_FORWARD_TO_ALL_EXCEPT_CUR,
                     ForwardType_FORWARD_TO_ALL_EXIST_EXCEPT_CUR -> entryListForwardAllExceptCur.add(entry);
             case ForwardType_FORWARD_TO_HOST -> entryListForwardHost.add(entry);
+            // Co-op tags guest movement/combat (ENTITY_MOVE etc.) with these MP-only forward types.
+            // Observed in co-op testing: with these left at the default -> {}, peers never saw guests
+            // move or attack (guests stayed frozen at spawn on the host screen). Route them to the
+            // other players in the scene (host + other guests). CombatInvokeEntry carries no peer id,
+            // so TO_PEER/TO_PEERS degrade to to-others (a superset of the intended single peer).
+            case ForwardType_FORWARD_TO_ALL_GUEST,
+                    ForwardType_FORWARD_TO_PEER,
+                    ForwardType_FORWARD_TO_PEERS -> entryListForwardAllExceptCur.add(entry);
             default -> {}
         }
     }

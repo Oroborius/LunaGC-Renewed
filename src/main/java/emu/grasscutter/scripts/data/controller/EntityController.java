@@ -4,6 +4,7 @@ import emu.grasscutter.*;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.props.ElementType;
 import emu.grasscutter.scripts.*;
+import emu.grasscutter.scripts.data.SceneGroup;
 import java.util.Set;
 import javax.script.*;
 import org.luaj.vm2.*;
@@ -78,8 +79,39 @@ public class EntityController {
         LuaValue ret = LuaValue.ONE;
 
         if (funcLua != null) {
+            // SB-01: controller scripts used to run with only the current entity set, so every
+            // ScriptLib call that needs the scene script manager or the current group
+            // (KillEntityByConfigId, SetGadgetStateByConfigId, group variables, ...) failed with an
+            // NPE. Give them the gadget's own scene/group context, the same way group triggers get
+            // it in SceneScriptManager.realCallEvent/handleEventForTrigger. A controller can run
+            // nested inside a group trigger (trigger -> KillEntityByConfigId -> onDie -> OnDie), so
+            // the previous thread-local values are restored afterwards instead of being removed.
+            var scriptLib = ScriptLoader.getScriptLib();
+            var prevManager = scriptLib.getSceneScriptManager();
+            var prevGroup = scriptLib.getCurrentGroup().orElse(null);
+            var prevEntity = scriptLib.getCurrentEntity().orElse(null);
             try {
-                ScriptLoader.getScriptLib().setCurrentEntity(entity);
+                var scene = entity.getScene();
+                var scriptManager = scene != null ? scene.getScriptManager() : null;
+                if (scriptManager != null) {
+                    scriptLib.setSceneScriptManager(scriptManager);
+                    // Side-effect-free lookup (no block loading / group registration): this runs on
+                    // every OnTimer tick. A gadget without a registered group keeps no group.
+                    SceneGroup group = null;
+                    if (entity.getGroupId() > 0) {
+                        var groupInstance = scriptManager.getGroupInstanceById(entity.getGroupId());
+                        if (groupInstance != null) group = groupInstance.getLuaGroup();
+                    }
+                    if (group != null) scriptLib.setCurrentGroup(group);
+                    // Lookup failed: keep a caller's group from the same scene (old behaviour when
+                    // nested in a trigger), but never a group from another scene.
+                    else if (prevManager != scriptManager) scriptLib.removeCurrentGroup();
+                } else {
+                    // No scene: don't let the script act on a stale context from an earlier call.
+                    scriptLib.removeSceneScriptManager();
+                    scriptLib.removeCurrentGroup();
+                }
+                scriptLib.setCurrentEntity(entity);
                 ret =
                         funcLua
                                 .invoke(new LuaValue[] {ScriptLoader.getScriptLibLua(), arg1, arg2, arg3})
@@ -94,6 +126,9 @@ public class EntityController {
                         arg3,
                         error);
                 ret = LuaValue.valueOf(-1);
+            } finally {
+                // SB-01: restore the caller's context (see above).
+                scriptLib.restoreContext(prevManager, prevGroup, prevEntity);
             }
         } else if (funcName != null && !SERVER_CALLED.contains(funcName)) {
             ScriptLib.logger.error(

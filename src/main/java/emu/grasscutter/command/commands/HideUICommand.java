@@ -7,7 +7,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
 
-@Command(label = "HideUI", usage = "HideUI", aliases = { "hui" }, permission = "player.windy", permissionTargeted = "player.windy.others")
+@Command(label = "HideUI", usage = "", aliases = { "hui" }, permission = "player.windy", permissionTargeted = "player.windy.others")
 public class HideUICommand implements CommandHandler
 {
     @Override

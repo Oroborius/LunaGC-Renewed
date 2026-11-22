@@ -153,35 +153,54 @@ public class FriendsList extends BasePlayerManager {
     }
 
     public synchronized void sendFriendRequest(int targetUid) {
+        var log = emu.grasscutter.Grasscutter.getLogger();
+        log.info("[Friend] AskAddFriend: {} -> {}", getPlayer().getUid(), targetUid);
         Player target = getPlayer().getSession().getServer().getPlayerByUid(targetUid, true);
 
         if (target == null || target == this.getPlayer()) {
+            log.info("[Friend] bail: target {} null-or-self", targetUid);
             return;
         }
 
-        // Check if friend already exists
-        if (this.getPendingFriends().containsKey(targetUid)
-                || this.getFriends().containsKey(targetUid)) {
+        // Idempotent: already friends -> just ack (lets a retry succeed cleanly).
+        if (this.getFriends().containsKey(targetUid)) {
+            log.info("[Friend] already friends with {}", targetUid);
+            this.getPlayer().sendPacket(new PacketAskAddFriendRsp(targetUid));
             return;
         }
 
-        // Create friendships
-        Friendship myFriendship = new Friendship(getPlayer(), target, getPlayer());
-        Friendship theirFriendship = new Friendship(target, getPlayer(), getPlayer());
+        // Reuse a stale pending if one exists (from an earlier build's request flow), else make fresh.
+        Friendship myFriendship = this.getPendingFriends().get(targetUid);
+        if (myFriendship != null) {
+            this.getPendingFriends().remove(targetUid);
+            log.info("[Friend] completing existing pending {} -> {}", getPlayer().getUid(), targetUid);
+        } else {
+            myFriendship = new Friendship(getPlayer(), target, getPlayer());
+        }
+        Friendship theirFriendship = null;
+        if (target.isOnline()) {
+            theirFriendship = target.getFriendsList().getPendingFriendById(getPlayer().getUid());
+            if (theirFriendship != null) {
+                target.getFriendsList().getPendingFriends().remove(getPlayer().getUid());
+            }
+        }
+        if (theirFriendship == null) {
+            theirFriendship = new Friendship(target, getPlayer(), getPlayer());
+        }
 
-        // Add pending lists
-        this.addPendingFriend(myFriendship);
-
+        // Auto-accept -> instant mutual friends (this private co-op server has no manual-approval
+        // step and the 7.0 accept-notify opcode is unmapped). Clients refresh on next friend-list open.
+        myFriendship.setIsFriend(true);
+        theirFriendship.setIsFriend(true);
+        this.addFriend(myFriendship);
         if (target.isOnline() && target.getFriendsList().hasLoaded()) {
-            target.getFriendsList().addPendingFriend(theirFriendship);
-            target.sendPacket(new PacketAskAddFriendNotify(theirFriendship));
+            target.getFriendsList().addFriend(theirFriendship);
         }
 
-        // Save
         myFriendship.save();
         theirFriendship.save();
 
-        // Packets
+        log.info("[Friend] {} + {} now mutual friends (auto-accepted)", getPlayer().getUid(), targetUid);
         this.getPlayer().sendPacket(new PacketAskAddFriendRsp(targetUid));
     }
 

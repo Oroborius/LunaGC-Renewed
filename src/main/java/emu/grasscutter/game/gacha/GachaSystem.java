@@ -35,19 +35,48 @@ public class GachaSystem extends BaseGameSystem {
 
     // How long each banner set stays active when rotating through a data/Banners/ folder.
     private static final long BANNER_ROTATION_INTERVAL_MS = 5 * 60_000L; // 5 minutes
+    // How often the rotation task checks whether a rotation / pin expiry is due.
+    private static final long BANNER_ROTATION_TICK_MS = 5_000L;
     private static final Set<String> BANNER_FILE_EXTENSIONS = Set.of("json", "tsj", "tsv");
 
     private final Int2ObjectMap<GachaBanner> gachaBanners;
     private WatchService watchService;
 
-    // Rotation support: if data/Banners is a directory, each entry inside it (a file, or a
-    // sub-folder whose files get merged together) is treated as one "frame" that becomes the
-    // active banner set for BANNER_ROTATION_INTERVAL_MS before moving on to the next, looping.
+    // Rotation support: if data/Banners is a directory, every banner file inside it is treated as one
+    // "frame" that becomes the active banner set for BANNER_ROTATION_INTERVAL_MS before moving on to
+    // the next, looping. The `banner` command can pin a frame temporarily or step manually.
     // If data/Banners is not a directory, the legacy single data/Banners.json (or .tsj/.tsv) file
-    // is used exactly as before.
+    // is used exactly as before (rotation == null).
+    // All rotation state is guarded by this GachaSystem's monitor (same lock as load()/doPulls()).
     private final List<Path> rotationFrames = new ArrayList<>();
-    private int rotationIndex = -1;
+    private BannerRotationState rotation;
     private ScheduledExecutorService rotationExecutor;
+
+    // Parsed summaries of frame files for `banner list/find` (guarded by frameCache itself, never
+    // parsed while holding the GachaSystem monitor).
+    private final Map<Path, CachedFrame> frameCache = new HashMap<>();
+
+    private record CachedFrame(long lastModified, BannerFrames.Frame frame) {}
+
+    // SB-06: rotation frames reuse scheduleIds (1/2/3/4/803...), so after a swap the same id can
+    // point at a different banner. Remember, per player uid, which banner object each scheduleId
+    // meant in the last GetGachaInfoRsp we sent, and refuse a pull whose scheduleId now resolves
+    // to a banner with different content. Guarded by this GachaSystem's monitor (createProto and
+    // doPulls are synchronized). Not persisted; no entry -> no check (old behaviour).
+    private final Int2ObjectMap<Int2ObjectMap<GachaBanner>> shownBanners =
+            new Int2ObjectOpenHashMap<>();
+
+    /** Snapshot of the rotation state for the `banner status` command. */
+    public record RotationStatus(
+            boolean enabled,
+            int frameCount,
+            int index,
+            String path,
+            boolean pinned,
+            long pinUntil,
+            int resumeIndex,
+            long nextChangeAt,
+            long intervalMs) {}
 
     public GachaSystem(GameServer server) {
         super(server);
@@ -71,20 +100,20 @@ public class GachaSystem extends BaseGameSystem {
     }
 
     public synchronized void load() {
-        getGachaBanners().clear();
         int autoScheduleId = 1000;
         int autoSortId = 9000;
-        // When rotating, stamp non-permanent banners with the real rotation deadline so the
-        // client's "time left" countdown matches when this set actually gets swapped out, instead
-        // of showing whatever far-future endTime is baked into the JSON.
-        boolean rotationActive = !rotationFrames.isEmpty();
-        int rotationEndTime = (int) ((System.currentTimeMillis() + BANNER_ROTATION_INTERVAL_MS) / 1000L);
+        // When rotating, stamp non-permanent banners with the real deadline (next rotation, or pin
+        // expiry) so the client's "time left" countdown matches when this set actually gets swapped
+        // out. An indefinite pin keeps whatever endTime is in the JSON.
+        long deadline = rotation != null ? rotation.getCurrentDeadline() : -1;
+        int rotationEndTime = (int) (deadline / 1000L);
         try {
             var banners = loadCurrentBannerSet();
             if (!banners.isEmpty()) {
+                var loaded = new Int2ObjectOpenHashMap<GachaBanner>();
                 for (var banner : banners) {
                     banner.onLoad();
-                    if (rotationActive
+                    if (deadline > 0
                             && banner.getBannerType() != BannerType.STANDARD
                             && banner.getBannerType() != BannerType.BEGINNER) {
                         banner.setEndTime(rotationEndTime);
@@ -98,16 +127,18 @@ public class GachaSystem extends BaseGameSystem {
                     } else {
                         if (banner.scheduleId < 0) banner.scheduleId = autoScheduleId++;
                         if (banner.sortId < 0) banner.sortId = autoSortId--;
-                        getGachaBanners().put(banner.scheduleId, banner);
+                        loaded.put(banner.scheduleId, banner);
                     }
                 }
+                // Swap in one go so readers never see a half-filled map for long.
+                getGachaBanners().clear();
+                getGachaBanners().putAll(loaded);
                 Grasscutter.getLogger().debug("Banners successfully loaded.");
             } else {
                 Grasscutter.getLogger().error("Unable to load banners. Banners size is 0.");
             }
         } catch (Exception e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
+            Grasscutter.getLogger().error("Unable to load banners.", e);
         }
     }
 
@@ -131,9 +162,9 @@ public class GachaSystem extends BaseGameSystem {
      */
     private synchronized void discoverBannerRotation() {
         rotationFrames.clear();
-        rotationIndex = -1;
+        rotation = null;
 
-        Path bannersDir = FileUtils.getDataUserPath("Banners");
+        Path bannersDir = getBannersDir();
         if (!Files.isDirectory(bannersDir)) {
             return; // No folder present -> legacy single-file mode.
         }
@@ -157,7 +188,9 @@ public class GachaSystem extends BaseGameSystem {
         }
 
         rotationFrames.addAll(frames);
-        rotationIndex = 0;
+        rotation =
+                new BannerRotationState(
+                        frames.size(), BANNER_ROTATION_INTERVAL_MS, System.currentTimeMillis());
         Grasscutter.getLogger()
                 .info(
                         "Gacha banner rotation enabled: found {} banner set(s) in data/Banners, {}"
@@ -166,10 +199,13 @@ public class GachaSystem extends BaseGameSystem {
                         BANNER_ROTATION_INTERVAL_MS / 1000L);
     }
 
-    /** Starts the background task that advances the rotation every BANNER_ROTATION_INTERVAL_MS. */
+    /**
+     * Starts the background task that checks every BANNER_ROTATION_TICK_MS whether the rotation
+     * should advance or a pin has expired.
+     */
     private synchronized void startBannerRotation() {
-        if (rotationFrames.size() <= 1) {
-            return; // Nothing to rotate through.
+        if (rotation == null || this.rotationExecutor != null) {
+            return; // Legacy single-file mode, or already running.
         }
         this.rotationExecutor =
                 Executors.newSingleThreadScheduledExecutor(
@@ -179,37 +215,175 @@ public class GachaSystem extends BaseGameSystem {
                             return thread;
                         });
         this.rotationExecutor.scheduleAtFixedRate(
-                this::advanceRotation,
-                BANNER_ROTATION_INTERVAL_MS,
-                BANNER_ROTATION_INTERVAL_MS,
+                this::rotationTick,
+                BANNER_ROTATION_TICK_MS,
+                BANNER_ROTATION_TICK_MS,
                 TimeUnit.MILLISECONDS);
     }
 
-    private synchronized void advanceRotation() {
-        if (rotationFrames.isEmpty()) return;
-        rotationIndex = (rotationIndex + 1) % rotationFrames.size();
+    private void rotationTick() {
+        // Never let an exception escape: it would silently cancel all future runs of this task.
         try {
-            this.load();
-        } catch (Exception e) {
-            Grasscutter.getLogger().error("Failed to rotate gacha banners.", e);
+            synchronized (this) {
+                if (rotation == null) return;
+                switch (rotation.tick(System.currentTimeMillis())) {
+                    case ROTATED -> this.load();
+                    case PIN_EXPIRED -> {
+                        Grasscutter.getLogger()
+                                .info(
+                                        "[Gacha] Banner pin expired, rotation resumes at set {}/{}: {}",
+                                        rotation.getIndex() + 1,
+                                        rotationFrames.size(),
+                                        relativeFramePath(rotationFrames.get(rotation.getIndex())));
+                        this.load();
+                    }
+                    case NONE -> {}
+                }
+            }
+        } catch (Throwable t) {
+            Grasscutter.getLogger().error("Failed to rotate gacha banners.", t);
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Banner control API (used by the `banner` command). All of it is synchronized on this
+    // GachaSystem, like load() and the rotation task.
+    // ---------------------------------------------------------------------------------------------
+
+    public static Path getBannersDir() {
+        return FileUtils.getDataUserPath("Banners");
+    }
+
+    public static String relativeFramePath(Path frame) {
+        return getBannersDir().relativize(frame).toString().replace('\\', '/');
+    }
+
+    public synchronized boolean isRotationEnabled() {
+        return rotation != null;
+    }
+
+    public synchronized RotationStatus getRotationStatus() {
+        if (rotation == null) return new RotationStatus(false, 0, -1, null, false, 0, -1, -1, 0);
+        int idx = rotation.getIndex();
+        return new RotationStatus(
+                true,
+                rotationFrames.size(),
+                idx,
+                relativeFramePath(rotationFrames.get(idx)),
+                rotation.isPinned(),
+                rotation.getPinUntil(),
+                rotation.getResumeIndex(),
+                rotation.getCurrentDeadline(),
+                rotation.getIntervalMs());
+    }
+
+    /** Snapshot of the currently loaded banners, sorted by gachaType then scheduleId. */
+    public synchronized List<GachaBanner> getActiveBanners() {
+        var list = new ArrayList<>(gachaBanners.values());
+        list.sort(
+                Comparator.comparingInt(GachaBanner::getGachaType)
+                        .thenComparingInt(GachaBanner::getScheduleId));
+        return list;
+    }
+
+    /**
+     * Summaries of every rotation frame (empty in legacy single-file mode). Files are parsed outside
+     * the GachaSystem lock and cached by modification time.
+     */
+    public List<BannerFrames.Frame> getFrameSummaries() {
+        List<Path> frames;
+        synchronized (this) {
+            frames = new ArrayList<>(rotationFrames);
+        }
+        var out = new ArrayList<BannerFrames.Frame>(frames.size());
+        synchronized (frameCache) {
+            for (int i = 0; i < frames.size(); i++) out.add(summarizeFrame(i, frames.get(i)));
+        }
+        return out;
+    }
+
+    private BannerFrames.Frame summarizeFrame(int index, Path path) {
+        long mtime;
+        try {
+            mtime = Files.getLastModifiedTime(path).toMillis();
+        } catch (IOException e) {
+            mtime = -1;
+        }
+        var cached = frameCache.get(path);
+        if (cached != null && cached.lastModified() == mtime && cached.frame().index() == index)
+            return cached.frame();
+        BannerFrames.Frame frame;
+        try {
+            var infos = new ArrayList<BannerFrames.BannerInfo>();
+            for (var b : loadBannersFromFile(path)) {
+                int type = b.getGachaType() > 0 ? b.getGachaType() : b.getBannerType().gachaType;
+                infos.add(
+                        new BannerFrames.BannerInfo(
+                                type, b.getComment(), b.getRateUpItems5(), b.getRateUpItems4()));
+            }
+            frame = new BannerFrames.Frame(index, relativeFramePath(path), infos, null);
+        } catch (Exception e) {
+            frame =
+                    new BannerFrames.Frame(
+                            index, relativeFramePath(path), List.of(), e.getClass().getSimpleName());
+        }
+        frameCache.put(path, new CachedFrame(mtime, frame));
+        return frame;
+    }
+
+    /**
+     * Pins rotation frame {@code index} (0-based) for {@code durationMs} ({@code <= 0}: until unpin
+     * or restart) and loads it immediately.
+     */
+    public synchronized void pinFrame(int index, long durationMs) {
+        if (rotation == null) throw new IllegalStateException("Banner rotation is not enabled.");
+        rotation.pin(index, durationMs, System.currentTimeMillis());
+        Grasscutter.getLogger()
+                .info(
+                        "[Gacha] Pinned banner set {}/{}: {} ({})",
+                        index + 1,
+                        rotationFrames.size(),
+                        relativeFramePath(rotationFrames.get(index)),
+                        durationMs > 0 ? (durationMs / 60_000L) + " min" : "until unpin/restart");
+        this.load();
+    }
+
+    /** Ends a pin and resumes rotation on the frame that was active before. False if not pinned. */
+    public synchronized boolean unpinFrame() {
+        if (rotation == null || !rotation.unpin(System.currentTimeMillis())) return false;
+        Grasscutter.getLogger()
+                .info(
+                        "[Gacha] Banner pin removed, rotation resumes at set {}/{}: {}",
+                        rotation.getIndex() + 1,
+                        rotationFrames.size(),
+                        relativeFramePath(rotationFrames.get(rotation.getIndex())));
+        this.load();
+        return true;
+    }
+
+    /** Steps the rotation by {@code delta} frames (unpinning first) and loads the new frame. */
+    public synchronized void stepFrame(int delta) {
+        if (rotation == null) throw new IllegalStateException("Banner rotation is not enabled.");
+        rotation.step(delta, System.currentTimeMillis());
+        this.load();
     }
 
     /** Returns the banner list that should currently be active (rotation frame, or legacy file). */
     private List<GachaBanner> loadCurrentBannerSet() throws IOException {
-        if (rotationFrames.isEmpty()) {
+        if (rotation == null) {
             return DataLoader.loadTableToList("Banners", GachaBanner.class);
         }
 
-        Path frame = rotationFrames.get(Math.floorMod(rotationIndex, rotationFrames.size()));
+        Path frame = rotationFrames.get(rotation.getIndex());
         List<GachaBanner> banners = loadBannersFromFile(frame);
 
         Grasscutter.getLogger()
                 .info(
-                        "[Gacha] Rotated to banner set {}/{}: {}",
-                        rotationIndex + 1,
+                        "[Gacha] Active banner set {}/{}: {}{}",
+                        rotation.getIndex() + 1,
                         rotationFrames.size(),
-                        FileUtils.getDataUserPath("Banners").relativize(frame));
+                        relativeFramePath(frame),
+                        rotation.isPinned() ? " (pinned)" : "");
         return banners;
     }
 
@@ -430,6 +604,26 @@ public class GachaSystem extends BaseGameSystem {
         GachaBanner banner = this.getGachaBanners().get(scheduleId);
         if (banner == null) {
             player.sendPacket(new PacketDoGachaRsp());
+            return;
+        }
+
+        // SB-06: refuse a pull on a banner that rotated away while the wish screen was open,
+        // instead of silently pulling on whatever banner now uses this scheduleId.
+        var shown = this.shownBanners.get(player.getUid());
+        if (shown != null && !isSameBanner(shown.get(scheduleId), banner)) {
+            Grasscutter.getLogger()
+                    .info(
+                            "[Gacha] Refused pull by {} on scheduleId {}: the banners rotated since the"
+                                    + " wish screen was opened.",
+                            player.getUid(),
+                            scheduleId);
+            player.sendPacket(new PacketDoGachaRsp(Retcode.RET_GACHA_SCHEDULE_NOT_MATCH));
+            player.dropMessage(
+                    "The banners have just changed, so this wish was cancelled and nothing was"
+                            + " spent. Reopen the wish screen to see the new banners.");
+            // Refuse only once per change: the player has now been told, so a repeated wish
+            // goes to the current banner (no lock-out if the client does not refresh).
+            shown.put(scheduleId, banner);
             return;
         }
 
@@ -654,6 +848,10 @@ public class GachaSystem extends BaseGameSystem {
         Grasscutter.getLogger().info("[Gacha] Building GetGachaInfoRsp — {} total banners configured, currentTime={}",
             getGachaBanners().size(), currentTime);
 
+        // SB-06: what this player is being shown (see shownBanners).
+        var shown = new Int2ObjectOpenHashMap<GachaBanner>();
+        this.shownBanners.put(player.getUid(), shown);
+
         for (GachaBanner banner : getGachaBanners().values()) {
             boolean timeOk = banner.getEndTime() >= currentTime && banner.getBeginTime() <= currentTime;
             boolean isStandard = banner.getBannerType() == BannerType.STANDARD;
@@ -664,6 +862,7 @@ public class GachaSystem extends BaseGameSystem {
                     info.getGachaPrefabPath(), info.getGachaPreviewPrefabPath(),
                     banner.getEndTime(), isStandard);
                 proto.addGachaInfoList(info);
+                shown.put(banner.getScheduleId(), banner);
             } else {
                 Grasscutter.getLogger().info("[Gacha]   SKIPPED gachaType={} scheduleId={} (beginTime={} endTime={} — outside window)",
                     banner.getGachaType(), banner.getScheduleId(),
@@ -678,6 +877,22 @@ public class GachaSystem extends BaseGameSystem {
         }
 
         return proto.build();
+    }
+
+    /**
+     * SB-06: true if {@code current} is the banner the client was shown as {@code seen}: the same
+     * object, or an identical reload of it (rotation re-creates the banner objects every swap, e.g.
+     * the standard banner, which must not be refused just because the event banners rotated).
+     */
+    private static boolean isSameBanner(GachaBanner seen, GachaBanner current) {
+        if (seen == current) return true;
+        if (seen == null || current == null) return false;
+        return seen.getGachaType() == current.getGachaType()
+                && seen.getBannerType() == current.getBannerType()
+                && Objects.equals(seen.getPrefabPath(), current.getPrefabPath())
+                && Objects.equals(seen.getPreviewPrefabPath(), current.getPreviewPrefabPath())
+                && Arrays.equals(seen.getRateUpItems5(), current.getRateUpItems5())
+                && Arrays.equals(seen.getRateUpItems4(), current.getRateUpItems4());
     }
 
     public GetGachaInfoRsp toProto(Player player) {

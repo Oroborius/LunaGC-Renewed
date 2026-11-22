@@ -7,7 +7,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
 
-@Command(label = "RemoveCensorship", usage = "RemoveCensorship", aliases = { "cancer", "rc" }, permission = "player.windy", permissionTargeted = "player.windy.others")
+@Command(label = "RemoveCensorship", usage = "", aliases = { "cancer", "rc" }, permission = "player.windy", permissionTargeted = "player.windy.others")
 public class RemoveCensorshipCommand implements CommandHandler
 {
     @Override
