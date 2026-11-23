@@ -1163,6 +1163,7 @@ public class Player implements PlayerHook, FieldFetch {
                             .setAvatarId(avatarId)
                             .setLevel(getAvatars().getAvatarById(avatarId).getLevel())
                             .setCostumeId(getAvatars().getAvatarById(avatarId).getCostume())
+                            .setTalentLevel(getAvatars().getAvatarById(avatarId).getTalentIdList().size())
                             .build()
                     );
                 }
@@ -1179,6 +1180,7 @@ public class Player implements PlayerHook, FieldFetch {
                             .setAvatarId(avatarId)
                             .setLevel(avatars.getAvatarById(avatarId).getLevel())
                             .setCostumeId(avatars.getAvatarById(avatarId).getCostume())
+                            .setTalentLevel(avatars.getAvatarById(avatarId).getTalentIdList().size())
                             .build()
                     );
                 }
