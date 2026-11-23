@@ -6,13 +6,56 @@ import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.entity.Rebornable;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.world.Scene;
+import emu.grasscutter.net.proto.OtherPlayerEnterHomeNotifyOuterClass.OtherPlayerEnterHomeNotify;
 import emu.grasscutter.net.proto.VisionTypeOuterClass;
-import emu.grasscutter.server.packet.send.PacketSceneTimeNotify;
+import emu.grasscutter.server.packet.send.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class HomeScene extends Scene {
     public HomeScene(HomeWorld world, SceneData sceneData) {
         super(world, sceneData);
         this.setDontDestroyWhenEmpty(true);
+    }
+
+    public void sendHomeState(Player player) {
+        var world = getWorld();
+        if (!player.isHasSentInitPacketInHome()) {
+            player.setHasSentInitPacketInHome(true);
+
+            if (world.getHost().isOnline()
+                    && !world.getHost().equals(player)) {
+                world
+                        .getHost()
+                        .sendPacket(
+                                new PacketOtherPlayerEnterOrLeaveHomeNotify(
+                                        player,
+                                        OtherPlayerEnterHomeNotify.Reason.ENTER));
+            }
+        }
+
+        List<Integer> arrangementSceneIds = new ArrayList<>();
+        arrangementSceneIds.add(player.getSceneId());
+
+        int indoorSceneId = world.getActiveIndoorSceneId();
+        if (indoorSceneId > 0 && indoorSceneId != player.getSceneId()) {
+            arrangementSceneIds.add(indoorSceneId);
+        }
+
+        player.sendPacket(new PacketHomeGetArrangementInfoRsp(player, arrangementSceneIds));
+
+        player.sendPacket(new PacketHomeBasicInfoNotify(player, false));
+        player.sendPacket(new PacketPlayerHomeCompInfoNotify(player));
+        player.sendPacket(new PacketHomeComfortInfoNotify(player));
+        player.sendPacket(new PacketHomeResourceNotify(player));
+        player.sendPacket(new PacketHomeMarkPointNotify(player));
+
+        world.ifHost(
+                player,
+                owner -> {
+                    owner.sendPacket(new PacketHomeAvatarRewardEventNotify(owner));
+                    owner.sendPacket(new PacketHomeAvatarSummonAllEventNotify(owner));
+                });
     }
 
     @Override

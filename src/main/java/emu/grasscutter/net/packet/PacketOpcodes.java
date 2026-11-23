@@ -661,11 +661,11 @@ public final class PacketOpcodes {
     public static final int HomeModuleSeenRsp = 25425;
     public static final int HomeModuleUnlockNotify = -88; // no 7.0 entry
     public static final int HomeMarkPointNotify = 25070;
-    public static final int HomePreChangeEditModeNotify = -89; // no 7.0 entry
-    public static final int HomeChangeEditModeReq = -90; // no 7.0 entry
+    public static final int HomePreChangeEditModeNotify = 7780;
+    public static final int HomeChangeEditModeReq = 9266;
     public static final int HomeChangeEditModeRsp = 24423;
-    public static final int HomeEnterEditModeFinishReq = -92; // no 7.0 entry
-    public static final int HomeEnterEditModeFinishRsp = -93; // no 7.0 entry
+    public static final int HomeEnterEditModeFinishReq = 29884;
+    public static final int HomeEnterEditModeFinishRsp = 3964;
     public static final int HomeChangeBgmNotify = 88;
     public static final int HomeChangeBgmReq = 29866;
     public static final int HomeChangeBgmRsp = 6979;
@@ -674,7 +674,7 @@ public final class PacketOpcodes {
     public static final int HomeGetArrangementInfoReq = 7727;
     public static final int HomeGetArrangementInfoRsp = 24225;
     public static final int HomeUpdateArrangementInfoReq = 6208;
-    public static final int HomeUpdateArrangementInfoRsp = -96; // no 7.0 entry
+    public static final int HomeUpdateArrangementInfoRsp = 26126;
     public static final int HomeSceneJumpReq = 1332;
     public static final int HomeSceneJumpRsp = 3618;
     public static final int HomeGetOnlineStatusReq = -97; // no 7.0 entry
@@ -689,7 +689,7 @@ public final class PacketOpcodes {
     public static final int HomeResourceTakeHomeCoinRsp = 29567;
     public static final int HomeSaveArrangementNoChangeReq = 27352;
     public static final int HomeSaveArrangementNoChangeRsp = 3685;
-    public static final int HomeSceneInitFinishReq = -99; // no 7.0 entry
+    public static final int HomeSceneInitFinishReq = 26262;
     public static final int HomeSceneInitFinishRsp = -100; // no 7.0 entry
     public static final int HomeTransferReq = 27150;
     public static final int HomeTransferRsp = 5343;

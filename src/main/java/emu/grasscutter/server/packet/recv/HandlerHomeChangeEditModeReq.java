@@ -19,20 +19,28 @@ public class HandlerHomeChangeEditModeReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         var req = HomeChangeEditModeReqOuterClass.HomeChangeEditModeReq.parseFrom(payload);
 
-        if (req.getIsEnterEditMode() && !session.getPlayer().getCurHomeWorld().getGuests().isEmpty()) {
+        var player = session.getPlayer();
+        var world = player.getCurHomeWorld();
+        if (!(player.getScene() instanceof HomeScene scene) || world == null
+                || scene.getWorld() != world || world.getHost() != player) {
+            session.send(new PacketHomeChangeEditModeRsp(
+                    RetcodeOuterClass.Retcode.RET_HOME_PLAYER_NOT_IN_SELF_HOME_WORLD_VALUE));
+            return;
+        }
+
+        if (req.getIsEnterEditMode() && !world.getGuests().isEmpty()) {
             session.send(
                     new PacketHomeChangeEditModeRsp(RetcodeOuterClass.Retcode.RET_HOME_HAS_GUEST_VALUE));
             return;
         }
 
-        session.getPlayer().setInEditMode(req.getIsEnterEditMode());
-        session.getPlayer().getCurHomeWorld().getHome().save();
+        player.setInEditMode(req.getIsEnterEditMode());
+        world.getHome().save();
         session.send(new PacketHomePreChangeEditModeNotify(req.getIsEnterEditMode()));
         session.send(new PacketHomeBasicInfoNotify(session.getPlayer(), req.getIsEnterEditMode()));
         session.send(new PacketHomeComfortInfoNotify(session.getPlayer()));
 
         if (!req.getIsEnterEditMode()) {
-            var scene = (HomeScene) session.getPlayer().getScene();
             scene.onLeaveEditMode();
         }
 

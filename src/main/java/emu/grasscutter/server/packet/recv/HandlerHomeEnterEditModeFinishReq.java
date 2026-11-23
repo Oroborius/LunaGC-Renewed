@@ -12,12 +12,11 @@ public class HandlerHomeEnterEditModeFinishReq extends PacketHandler {
 
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        /*
-         * This packet is about the edit mode
-         */
-
-        var scene = (HomeScene) session.getPlayer().getScene();
-        scene.onEnterEditModeFinish();
+        var player = session.getPlayer();
+        if (player.getScene() instanceof HomeScene scene && scene.getWorld().getHost() == player
+                && player.isInEditMode()) {
+            scene.onEnterEditModeFinish();
+        }
 
         session.send(new PacketHomeEnterEditModeFinishRsp());
     }
