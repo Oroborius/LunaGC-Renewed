@@ -11,6 +11,7 @@ import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.quest.enums.QuestContent;
 import emu.grasscutter.net.proto.ChangeHpReasonOuterClass.ChangeHpReason;
 import emu.grasscutter.net.proto.PropChangeReasonOuterClass.PropChangeReason;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.event.player.PlayerLevelStatueEvent;
 import emu.grasscutter.server.packet.send.*;
 import java.util.*;
@@ -239,7 +240,7 @@ public class SotSManager extends BasePlayerManager {
         player.getCityInfoData().put(cityInfoData.getCityId(), cityInfoData);
     }
 
-    public void levelUpSotS(int areaId, int sceneId, int itemNum) {
+    public synchronized void levelUpSotS(int areaId, int sceneId, int itemNum) {
         if (itemNum <= 0) return;
 
         // search city by areaId
@@ -251,13 +252,16 @@ public class SotSManager extends BasePlayerManager {
         var cityInfo = this.getCityInfo(cityId);
         var nextStatuePromoteData = GameData.getStatuePromoteData(cityId, cityInfo.getLevel() + 1);
         if (nextStatuePromoteData == null) return;
-        var nextLevelCrystal = nextStatuePromoteData.getCostItems()[0].getCount();
-
-        // delete item from inventory
+        var cost = nextStatuePromoteData.getCostItems()[0];
+        var nextLevelCrystal = cost.getCount();
         var itemNumrequired = Math.min(itemNum, nextLevelCrystal - cityInfo.getNumCrystal());
-        player
-                .getInventory()
-                .removeItemById(nextStatuePromoteData.getCostItems()[0].getId(), itemNumrequired);
+        if (itemNumrequired <= 0 || !player.getInventory().payItem(cost.getId(), itemNumrequired)) {
+            player.sendPacket(
+                    new PacketLevelupCityRsp(
+                            sceneId, cityInfo.getLevel(), cityId, cityInfo.getNumCrystal(), areaId,
+                            Retcode.RET_ITEM_COUNT_NOT_ENOUGH_VALUE));
+            return;
+        }
 
         // update number oculi
         cityInfo.setNumCrystal(cityInfo.getNumCrystal() + itemNumrequired);
