@@ -1031,12 +1031,11 @@ public class SceneScriptManager {
                             .get(0);
             this.getScene().getPlayers().forEach(p -> p.onEnterRegion(region.getMetaRegion()));
         } else if (trigger.getEvent() == EventType.EVENT_LEAVE_REGION) {
-            var region =
-                    this.regions.values().stream()
-                            .filter(p -> p.getConfigId() == params.param1)
-                            .toList()
-                            .get(0);
-            this.getScene().getPlayers().forEach(p -> p.onLeaveRegion(region.getMetaRegion()));
+            // The trigger action or challenge cleanup may have removed the source region.
+            var region = this.getRegionById(params.source_eid);
+            if (region != null) {
+                this.getScene().getPlayers().forEach(p -> p.onLeaveRegion(region.getMetaRegion()));
+            }
         }
 
         if (trigger.getEvent() == EVENT_TIMER_EVENT) {
