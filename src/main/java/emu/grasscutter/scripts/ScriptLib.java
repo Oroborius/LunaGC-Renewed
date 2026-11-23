@@ -1492,9 +1492,18 @@ public class ScriptLib {
         return 0;
     }
 
-    public int ShowReminderRadius(int var1, LuaTable var2, int var3) {
-        logger.debug("[LUA] Call unimplemented ShowReminderRadius with {} {} {}", var1, printTable(var2), var3);
+    public int ShowReminderRadius(int reminderId, LuaTable center, int radius) {
+        if (center == null || radius < 0) {
+            return 1;
+        }
 
+        var position = luaTableToPositionOrNull(center);
+        var packet = new PacketDungeonShowReminderNotify(reminderId);
+        for (var player : getSceneScriptManager().getScene().getPlayers()) {
+            if (player.getPosition().computeDistance(position) <= radius) {
+                player.sendPacket(packet);
+            }
+        }
         return 0;
     }
 
