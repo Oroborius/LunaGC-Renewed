@@ -17,8 +17,6 @@ public class HandlerHomeChooseModuleReq extends PacketHandler {
 
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
-        // Read through the generated proto: module_id = 15. The REL6.6 number this handler used (3) is
-        // a different field, so the realm picker only worked through its payload scan fallback.
         var req = HomeChooseModuleReqOuterClass.HomeChooseModuleReq.parseFrom(payload);
         int moduleId = req.getModuleId();
 

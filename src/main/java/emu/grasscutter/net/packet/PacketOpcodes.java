@@ -654,7 +654,7 @@ public final class PacketOpcodes {
     public static final int HomeAvatarTalkRsp = 2053;
     public static final int HomeGetBasicInfoReq = -86; // no 7.0 entry
     public static final int HomeBasicInfoNotify = 24763;
-    public static final int HomeChooseModuleReq = -87; // no 7.0 entry
+    public static final int HomeChooseModuleReq = 862;
     public static final int HomeChooseModuleRsp = 25206;
     public static final int HomeComfortInfoNotify = 3291;
     public static final int HomeModuleSeenReq = 28580;
