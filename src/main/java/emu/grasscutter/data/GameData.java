@@ -1,6 +1,5 @@
 package emu.grasscutter.data;
 
-import emu.grasscutter.data.excels.hunting.*;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.binout.*;
 import emu.grasscutter.data.binout.config.*;
@@ -35,6 +34,7 @@ import emu.grasscutter.data.excels.scene.*;
 import emu.grasscutter.data.excels.tower.TowerBuffData;
 import emu.grasscutter.data.excels.tower.TowerFloorData;
 import emu.grasscutter.data.excels.tower.TowerLevelData;
+import emu.grasscutter.data.excels.hunting.*;
 import emu.grasscutter.data.excels.tower.TowerRewardData;
 import emu.grasscutter.data.excels.tower.TowerScheduleData;
 import emu.grasscutter.data.excels.trial.*;
@@ -222,6 +222,10 @@ public final class GameData {
 
     @Getter
     private static final Int2ObjectMap<HuntingClueMonsterData> huntingClueMonsterDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<ReputationCityData> reputationCityDataMap =
             new Int2ObjectOpenHashMap<>();
 
     @Getter private static final Int2ObjectMap<GalleryData> galleryDataMap = new Int2ObjectOpenHashMap<>();

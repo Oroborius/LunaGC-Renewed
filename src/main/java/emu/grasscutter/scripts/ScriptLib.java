@@ -1179,7 +1179,11 @@ public class ScriptLib {
     }
 
     public int RefreshHuntingClueGroup() {
-        logger.debug("[LUA] Call unimplemented RefreshHuntingClueGroup");
+        var scene = getSceneScriptManager().getScene();
+        var host = scene.getWorld().getHost();
+        if (host != null) {
+            getCurrentGroup().ifPresent(group -> host.getHuntingManager().refresh(scene, group));
+        }
 
         return 0;
     }

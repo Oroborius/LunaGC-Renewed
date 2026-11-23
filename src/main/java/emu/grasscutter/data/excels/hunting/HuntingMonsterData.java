@@ -7,6 +7,7 @@ import lombok.Getter;
 @Getter
 @ResourceType(name = "HuntingMonsterExcelConfigData.json")
 public class HuntingMonsterData extends GameResource {
+    private String difficulty;
     private int configId;
     private int limitTime;
     private int monsterId;

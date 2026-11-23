@@ -1179,6 +1179,10 @@ public class Scene {
 
 			Player host = this.getWorld().getHost();
 
+			if (host != null) {
+                host.getHuntingManager().onEntityFinished(monster);
+            }
+
 			if (host != null && host.getDailyTaskManager() != null) {
 				host.getDailyTaskManager().onMonsterDeath(this, monster.getGroupId(), monster.getConfigId(), attackerId);
 			}

@@ -14,6 +14,8 @@ import emu.grasscutter.game.avatar.*;
 import emu.grasscutter.game.battlepass.BattlePassManager;
 import emu.grasscutter.game.dailytask.DailyTaskManager;
 import emu.grasscutter.game.city.CityInfoData;
+import emu.grasscutter.game.hunting.HuntingManager;
+import emu.grasscutter.game.hunting.HuntingProgress;
 import emu.grasscutter.game.entity.GameEntity;
 import emu.grasscutter.game.expedition.ExpeditionInfo;
 import emu.grasscutter.game.friends.*;
@@ -228,6 +230,9 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter @Setter private ElementType mainCharacterElement = ElementType.None;
 
     @Getter @Setter private Map<Integer, CityInfoData> cityInfoData;
+    private Map<Integer, Integer> cityReputationExp = new HashMap<>();
+    @Getter private HuntingProgress huntingProgress = new HuntingProgress();
+    @Transient @Getter private HuntingManager huntingManager = new HuntingManager(this);
     @Getter @Setter private float phlogistonValue;
 
     @Deprecated
@@ -1084,6 +1089,21 @@ public class Player implements PlayerHook, FieldFetch {
                         this.getPosition(),
                         this.getSceneId());
 
+        var host = this.getScene().getWorld().getHost();
+        if (host != null && host.getHuntingManager().isClueGadget(target)) {
+            if (host == this && this.getPosition().computeDistance(target.getPosition()) <= 8) {
+                target.onInteract(this, interactReq);
+                if (this.getScene().getEntityById(gadgetEntityId) == null) {
+                    this.getHuntingManager().onEntityFinished(target);
+                }
+            } else {
+                this.sendPacket(new PacketGadgetInteractRsp(gadgetEntityId, interactReq.getGadgetId(),
+                        emu.grasscutter.net.proto.InteractTypeOuterClass.InteractType.InteractType_INTERACT_NONE,
+                        emu.grasscutter.net.proto.RetcodeOuterClass.Retcode.RET_FAIL_VALUE));
+            }
+            return;
+        }
+
         target.onInteract(this, interactReq);
     }
 
@@ -1302,6 +1322,7 @@ public class Player implements PlayerHook, FieldFetch {
         this.getEnterHomeRequests().values().removeIf(this::expireEnterHomeRequest);
 
         this.getBuffManager().onTick();
+        this.getHuntingManager().tick();
 
         if (this.getWorld() != null) {
 
@@ -1406,7 +1427,24 @@ public class Player implements PlayerHook, FieldFetch {
         DatabaseHelper.savePlayer(this);
     }
 
+    public int getCityReputationExp(int cityId) {
+        return this.cityReputationExp.getOrDefault(cityId, 0);
+    }
+
+    public void addCityReputationExp(int cityId, int amount) {
+        this.cityReputationExp.merge(cityId, amount, Integer::sum);
+    }
+
     public void loadFromDatabase() {
+        if (this.cityReputationExp == null) {
+            this.cityReputationExp = new HashMap<>();
+        }
+        if (this.huntingProgress == null) {
+            this.huntingProgress = new HuntingProgress();
+        }
+        if (this.huntingManager == null) {
+            this.huntingManager = new HuntingManager(this);
+        }
 
         if (this.getTeamManager() == null) {
             this.teamManager = new TeamManager(this);

@@ -414,6 +414,10 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
             this.player.setCrystals(this.player.getCrystals() + count);
             case 204 -> // Home Coin
             this.player.setHomeCoin(this.player.getHomeCoin() + count);
+            default -> GameData.getReputationCityDataMap().values().stream()
+                    .filter(city -> city.getVirtualItemId() == itemId)
+                    .findFirst()
+                    .ifPresent(city -> player.addCityReputationExp(city.getCityId(), count));
         }
     }
 
