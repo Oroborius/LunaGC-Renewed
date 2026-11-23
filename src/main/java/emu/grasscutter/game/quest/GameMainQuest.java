@@ -189,6 +189,8 @@ public class GameMainQuest {
             }
         }
 
+        this.getOwner().onAscensionQuestFinished(this.getParentQuestId());
+
         // handoff main quest
         // if (mainQuestData.getSuggestTrackMainQuestList() != null) {
         //     Arrays.stream(mainQuestData.getSuggestTrackMainQuestList())

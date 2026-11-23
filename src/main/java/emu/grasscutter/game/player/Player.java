@@ -4,6 +4,7 @@ import dev.morphia.annotations.*;
 import emu.grasscutter.*;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.PlayerLevelData;
+import emu.grasscutter.data.excels.PlayerLevelLockData;
 import emu.grasscutter.data.excels.world.WeatherData;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.*;
@@ -686,14 +687,14 @@ public class Player implements PlayerHook, FieldFetch {
 
     public void addExpDirectly(int gain) {
         int currentExp = getExp();
-        int exp = currentExp + gain;
+        int exp = (int) Math.min((long) currentExp + gain, Integer.MAX_VALUE);
         int level = getLevel();
         int reqExp = getExpRequired(level);
 
         var changeReason =
             PropChangeReason.PropChangeReason_PROP_CHANGE_PLAYER_ADD_EXP;
 
-        while (exp >= reqExp && reqExp > 0) {
+        while (exp >= reqExp && reqExp > 0 && level < this.getAdventureRankLimit()) {
             exp -= reqExp;
             level += 1;
             reqExp = getExpRequired(level);
@@ -730,21 +731,72 @@ public class Player implements PlayerHook, FieldFetch {
         int currentWorldLevel = this.getWorldLevel();
         int currentLevel = this.getLevel();
 
-        int newWorldLevel =
-            (currentLevel >= 58) ? 9 :
-                (currentLevel >= 55) ? 8 :
-                    (currentLevel >= 50) ? 7 :
-                        (currentLevel >= 45) ? 6 :
-                            (currentLevel >= 40) ? 5 :
-                                (currentLevel >= 35) ? 4 :
-                                    (currentLevel >= 30) ? 3 :
-                                        (currentLevel >= 25) ? 2 :
-                                            (currentLevel >= 20) ? 1 :
-                                                0;
+        var lock = this.getUnlockedPlayerLevelLock();
+        int newWorldLevel = lock == null ? getWorldLevelByRank(currentLevel) : lock.getWorldLevel();
 
         if (newWorldLevel != currentWorldLevel) {
             this.setWorldLevel(newWorldLevel);
         }
+    }
+
+    private static int getWorldLevelByRank(int level) {
+        return (level >= 58) ? 9 :
+                (level >= 55) ? 8 :
+                    (level >= 50) ? 7 :
+                        (level >= 45) ? 6 :
+                            (level >= 40) ? 5 :
+                                (level >= 35) ? 4 :
+                                    (level >= 30) ? 3 :
+                                        (level >= 25) ? 2 :
+                                            (level >= 20) ? 1 :
+                                                0;
+
+    }
+
+    private PlayerLevelLockData getUnlockedPlayerLevelLock() {
+        var locks = GameData.getPlayerLevelLockDataMap();
+        var unlocked = locks.get(0);
+        if (unlocked == null) {
+            return null;
+        }
+
+        int rank = this.getLevel();
+        for (int worldLevel = 1; worldLevel <= PlayerProperty.PROP_PLAYER_WORLD_LEVEL.getMax(); worldLevel++) {
+            var next = locks.get(worldLevel);
+            if (next == null || rank < next.getUnlockPlayerLevel()) {
+                break;
+            }
+            if (next.getUnlockMainQuestId() != 0) {
+                int questRank = next.getUnlockPlayerLevel() > 0
+                        ? next.getUnlockPlayerLevel()
+                        : unlocked.getPlayerLevelUpperLimit();
+                var quest = this.getQuestManager().getMainQuestById(next.getUnlockMainQuestId());
+                // Preserve ranks that already exceeded a previously unenforced rank cap.
+                boolean passedLegacyCap = next.getUnlockPlayerLevel() == 0 && rank > questRank;
+                if (rank < questRank || (!passedLegacyCap && (quest == null || !quest.isFinished()))) {
+                    break;
+                }
+            }
+            unlocked = next;
+        }
+        return unlocked;
+    }
+
+    private int getAdventureRankLimit() {
+        var lock = this.getUnlockedPlayerLevelLock();
+        return lock == null || lock.getPlayerLevelUpperLimit() <= 0
+                ? PlayerProperty.PROP_PLAYER_LEVEL.getMax()
+                : lock.getPlayerLevelUpperLimit();
+    }
+
+    public void onAscensionQuestFinished(int questId) {
+        if (GameData.getPlayerLevelLockDataMap().values().stream()
+                .noneMatch(lock -> lock.getUnlockMainQuestId() == questId)) {
+            return;
+        }
+        this.updateWorldLevel();
+        this.addExpDirectly(0);
+        this.save();
     }
 
     private void updateProfile() {
