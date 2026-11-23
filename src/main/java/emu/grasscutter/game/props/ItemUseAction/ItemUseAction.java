@@ -33,6 +33,7 @@ public class ItemUseAction {
                 // parallel streams?
             case ITEM_USE_ADD_CUR_HP -> new ItemUseAddCurHp(useParam);
             case ITEM_USE_ADD_CUR_STAMINA -> new ItemUseAddCurStamina(useParam);
+            case ITEM_USE_ADD_PHLOGISTON -> new ItemUseAddPhlogiston(useParam);
             case ITEM_USE_ADD_SERVER_BUFF -> new ItemUseAddServerBuff(useParam);
             case ITEM_USE_MAKE_GADGET -> new ItemUseMakeGadget(useParam);
                 // Unlock recipes - TODO: allow scheduling packets for after recipe is removed

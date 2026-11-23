@@ -363,10 +363,14 @@ public class Player implements PlayerHook, FieldFetch {
     public Player getPlayer() {
         return this;
     }
-    public float addPhlogistonValue(float amount) {
-        setPhlogistonValue(getPhlogistonValue() + amount);
-        return getPhlogistonValue();
-
+    public synchronized float addPhlogistonValue(float amount) {
+        float updated = Math.max(0f, Math.min(100f, this.phlogistonValue + amount));
+        if (updated != this.phlogistonValue) {
+            this.phlogistonValue = updated;
+            this.sendPacket(new PacketServerGlobalValueChangeNotify(this.getTeamManager().getEntity(),
+                    "SGV_PlayerTeam_Phlogiston", updated));
+        }
+        return updated;
     }
 
     public void updatePlayerGameTime(long gameTime) {
