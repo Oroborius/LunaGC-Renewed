@@ -9,19 +9,7 @@ import java.util.*;
 public class PacketDungeonEntryInfoRsp extends BasePacket {
 
     public PacketDungeonEntryInfoRsp(PointData pointData) {
-        super(PacketOpcodes.DungeonEntryInfoRsp);
-
-        DungeonEntryInfoRsp.Builder proto =
-                DungeonEntryInfoRsp.newBuilder().setPointId(pointData.getId());
-
-        if (pointData.getDungeonIds() != null) {
-            for (int dungeonId : pointData.getDungeonIds()) {
-                DungeonEntryInfo info = DungeonEntryInfo.newBuilder().setDungeonId(dungeonId).build();
-                proto.addDungeonEntryList(info);
-            }
-        }
-
-        this.setData(proto);
+        this(pointData, List.of());
     }
 
     /**
@@ -35,16 +23,17 @@ public class PacketDungeonEntryInfoRsp extends BasePacket {
 
         var packet = DungeonEntryInfoRsp.newBuilder().setPointId(pointData.getId());
 
-        // Add dungeon IDs from the point data.
+        var dungeonIds = new LinkedHashSet<Integer>();
         if (pointData.getDungeonIds() != null) {
-            Arrays.stream(pointData.getDungeonIds())
-                    .forEach(
-                            id -> packet.addDungeonEntryList(DungeonEntryInfo.newBuilder().setDungeonId(id)));
+            for (int id : pointData.getDungeonIds()) {
+                dungeonIds.add(id);
+            }
         }
+        dungeonIds.addAll(additional);
 
-        // Add additional dungeon IDs.
-        additional.forEach(
-                id -> packet.addDungeonEntryList(DungeonEntryInfo.newBuilder().setDungeonId(id)));
+        for (int id : dungeonIds) {
+            packet.addDungeonEntryList(DungeonEntryInfo.newBuilder().setDungeonId(id));
+        }
 
         this.setData(packet);
     }
