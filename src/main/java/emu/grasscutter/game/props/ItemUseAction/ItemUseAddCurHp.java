@@ -17,6 +17,15 @@ public class ItemUseAddCurHp extends ItemUseInt {
 
     @Override
     public boolean useItem(UseItemParams params) {
-        return (params.targetAvatar.getAsEntity().heal(params.count * this.i) > 0.01);
+        if (params.targetAvatar == null || this.i <= 0 || params.count <= 0) {
+            return false;
+        }
+        var target = params.targetAvatar.getAsEntity();
+        if (!target.isAlive()) {
+            return false;
+        }
+
+        target.heal((float) params.count * this.i);
+        return true;
     }
 }
