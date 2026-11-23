@@ -19,10 +19,10 @@ public final class ElectroherculesStartParamOuterClass {
       com.google.protobuf.MessageOrBuilder {
 
     /**
-     * <code>uint32 LOHAJIABHDJ = 2;</code>
-     * @return The lOHAJIABHDJ.
+     * <code>uint32 difficulty = 9;</code>
+     * @return The difficulty.
      */
-    int getLOHAJIABHDJ();
+    int getDifficulty();
   }
   /**
    * Protobuf type {@code ElectroherculesStartParam}
@@ -69,9 +69,9 @@ public final class ElectroherculesStartParamOuterClass {
             case 0:
               done = true;
               break;
-            case 16: {
+            case 72: {
 
-              lOHAJIABHDJ_ = input.readUInt32();
+              difficulty_ = input.readUInt32();
               break;
             }
             default: {
@@ -106,15 +106,15 @@ public final class ElectroherculesStartParamOuterClass {
               emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.class, emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.Builder.class);
     }
 
-    public static final int LOHAJIABHDJ_FIELD_NUMBER = 2;
-    private int lOHAJIABHDJ_;
+    public static final int DIFFICULTY_FIELD_NUMBER = 9;
+    private int difficulty_;
     /**
-     * <code>uint32 LOHAJIABHDJ = 2;</code>
-     * @return The lOHAJIABHDJ.
+     * <code>uint32 difficulty = 9;</code>
+     * @return The difficulty.
      */
     @java.lang.Override
-    public int getLOHAJIABHDJ() {
-      return lOHAJIABHDJ_;
+    public int getDifficulty() {
+      return difficulty_;
     }
 
     private byte memoizedIsInitialized = -1;
@@ -131,8 +131,8 @@ public final class ElectroherculesStartParamOuterClass {
     @java.lang.Override
     public void writeTo(com.google.protobuf.CodedOutputStream output)
                         throws java.io.IOException {
-      if (lOHAJIABHDJ_ != 0) {
-        output.writeUInt32(2, lOHAJIABHDJ_);
+      if (difficulty_ != 0) {
+        output.writeUInt32(9, difficulty_);
       }
       unknownFields.writeTo(output);
     }
@@ -143,9 +143,9 @@ public final class ElectroherculesStartParamOuterClass {
       if (size != -1) return size;
 
       size = 0;
-      if (lOHAJIABHDJ_ != 0) {
+      if (difficulty_ != 0) {
         size += com.google.protobuf.CodedOutputStream
-          .computeUInt32Size(2, lOHAJIABHDJ_);
+          .computeUInt32Size(9, difficulty_);
       }
       size += unknownFields.getSerializedSize();
       memoizedSize = size;
@@ -162,8 +162,8 @@ public final class ElectroherculesStartParamOuterClass {
       }
       emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam other = (emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam) obj;
 
-      if (getLOHAJIABHDJ()
-          != other.getLOHAJIABHDJ()) return false;
+      if (getDifficulty()
+          != other.getDifficulty()) return false;
       if (!unknownFields.equals(other.unknownFields)) return false;
       return true;
     }
@@ -175,8 +175,8 @@ public final class ElectroherculesStartParamOuterClass {
       }
       int hash = 41;
       hash = (19 * hash) + getDescriptor().hashCode();
-      hash = (37 * hash) + LOHAJIABHDJ_FIELD_NUMBER;
-      hash = (53 * hash) + getLOHAJIABHDJ();
+      hash = (37 * hash) + DIFFICULTY_FIELD_NUMBER;
+      hash = (53 * hash) + getDifficulty();
       hash = (29 * hash) + unknownFields.hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -310,7 +310,7 @@ public final class ElectroherculesStartParamOuterClass {
       @java.lang.Override
       public Builder clear() {
         super.clear();
-        lOHAJIABHDJ_ = 0;
+        difficulty_ = 0;
 
         return this;
       }
@@ -338,7 +338,7 @@ public final class ElectroherculesStartParamOuterClass {
       @java.lang.Override
       public emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam buildPartial() {
         emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam result = new emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam(this);
-        result.lOHAJIABHDJ_ = lOHAJIABHDJ_;
+        result.difficulty_ = difficulty_;
         onBuilt();
         return result;
       }
@@ -387,8 +387,8 @@ public final class ElectroherculesStartParamOuterClass {
 
       public Builder mergeFrom(emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam other) {
         if (other == emu.grasscutter.net.proto.ElectroherculesStartParamOuterClass.ElectroherculesStartParam.getDefaultInstance()) return this;
-        if (other.getLOHAJIABHDJ() != 0) {
-          setLOHAJIABHDJ(other.getLOHAJIABHDJ());
+        if (other.getDifficulty() != 0) {
+          setDifficulty(other.getDifficulty());
         }
         this.mergeUnknownFields(other.unknownFields);
         onChanged();
@@ -419,33 +419,33 @@ public final class ElectroherculesStartParamOuterClass {
         return this;
       }
 
-      private int lOHAJIABHDJ_ ;
+      private int difficulty_ ;
       /**
-       * <code>uint32 LOHAJIABHDJ = 2;</code>
-       * @return The lOHAJIABHDJ.
+       * <code>uint32 difficulty = 9;</code>
+       * @return The difficulty.
        */
       @java.lang.Override
-      public int getLOHAJIABHDJ() {
-        return lOHAJIABHDJ_;
+      public int getDifficulty() {
+        return difficulty_;
       }
       /**
-       * <code>uint32 LOHAJIABHDJ = 2;</code>
-       * @param value The lOHAJIABHDJ to set.
+       * <code>uint32 difficulty = 9;</code>
+       * @param value The difficulty to set.
        * @return This builder for chaining.
        */
-      public Builder setLOHAJIABHDJ(int value) {
-        
-        lOHAJIABHDJ_ = value;
+      public Builder setDifficulty(int value) {
+
+        difficulty_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>uint32 LOHAJIABHDJ = 2;</code>
+       * <code>uint32 difficulty = 9;</code>
        * @return This builder for chaining.
        */
-      public Builder clearLOHAJIABHDJ() {
-        
-        lOHAJIABHDJ_ = 0;
+      public Builder clearDifficulty() {
+
+        difficulty_ = 0;
         onChanged();
         return this;
       }
@@ -504,7 +504,7 @@ public final class ElectroherculesStartParamOuterClass {
 
   private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_ElectroherculesStartParam_descriptor;
-  private static final 
+  private static final
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_ElectroherculesStartParam_fieldAccessorTable;
 
@@ -516,9 +516,9 @@ public final class ElectroherculesStartParamOuterClass {
       descriptor;
   static {
     java.lang.String[] descriptorData = {
-      "\n\037ElectroherculesStartParam.proto\"0\n\031Ele" +
-      "ctroherculesStartParam\022\023\n\013LOHAJIABHDJ\030\002 " +
-      "\001(\rB\033\n\031emu.grasscutter.net.protob\006proto3"
+      "\n\037ElectroherculesStartParam.proto\"/\n\031Ele" +
+      "ctroherculesStartParam\022\022\n\ndifficulty\030\t \001" +
+      "(\rB\033\n\031emu.grasscutter.net.protob\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -529,7 +529,7 @@ public final class ElectroherculesStartParamOuterClass {
     internal_static_ElectroherculesStartParam_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_ElectroherculesStartParam_descriptor,
-        new java.lang.String[] { "LOHAJIABHDJ", });
+        new java.lang.String[] { "Difficulty", });
   }
 
   // @@protoc_insertion_point(outer_class_scope)

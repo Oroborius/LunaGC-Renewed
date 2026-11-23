@@ -1592,9 +1592,7 @@ public class ScriptLib {
     }
 
     public int StartGallery(int galleryId) {
-        logger.debug("[LUA] Call unimplemented StartGallery with {}", galleryId);
-
-        return 0;
+        return sceneScriptManager.get().getScene().getGalleryManager().start(galleryId) ? 0 : 1;
     }
 
     public int StartHomeGallery(int galleryId, int uid) {
@@ -1636,10 +1634,8 @@ public class ScriptLib {
         return 0;
     }
 
-    public int StopGallery(int galleryId, boolean var2) {
-        logger.debug("[LUA] Call unimplemented StopGallery with {} {}", galleryId, var2);
-
-        return 0;
+    public int StopGallery(int galleryId, boolean failed) {
+        return sceneScriptManager.get().getScene().getGalleryManager().stop(galleryId, failed) ? 0 : 1;
     }
 
     public int StopPlatform(int configId) {

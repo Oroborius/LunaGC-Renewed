@@ -32,6 +32,7 @@ import emu.grasscutter.game.world.data.TeleportProperties;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.proto.*;
 import emu.grasscutter.net.proto.AttackResultOuterClass.AttackResult;
+import emu.grasscutter.game.gallery.SceneGalleryManager;
 import emu.grasscutter.net.proto.ChangeHpDebtsReasonOuterClass;
 import emu.grasscutter.net.proto.ChangeHpReasonOuterClass.ChangeHpReason;
 import emu.grasscutter.net.proto.PropChangeReasonOuterClass.PropChangeReason;
@@ -88,6 +89,7 @@ public class Scene {
     // Overworld father/child challenges (ScriptLib CreateFatherChallenge/AttachChildChallenge/...),
     // keyed by (groupId, challengeIndex). Kept SEPARATE from the legacy single `challenge` above so
     // domains / Spiral Abyss / tower, which use getChallenge()/setChallenge(), are never affected.
+    @Getter private final SceneGalleryManager galleryManager = new SceneGalleryManager(this);
     @Getter private final Map<Long, FatherChallenge> fatherChallenges = new ConcurrentHashMap<>();
 
     public static long fatherChallengeKey(int groupId, int index) {
@@ -698,6 +700,7 @@ public class Scene {
         }
 
         getPlayers().remove(player);
+        this.galleryManager.onPlayerLeave(player);
 		if (getPlayers().isEmpty()) {
 			this.goldenWolflordWeatherActive = false;
 		}
@@ -1241,6 +1244,7 @@ public class Scene {
 	}
 
     public void onTick() {
+        this.galleryManager.onTick();
 
         if (this.getSceneType() == SceneType.SCENE_HOME_WORLD
                 || this.getSceneType() == SceneType.SCENE_HOME_ROOM) {
