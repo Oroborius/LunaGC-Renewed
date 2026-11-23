@@ -28,14 +28,11 @@ public class HandlerClientSetGameTimeReq extends PacketHandler {
         var world = player.getWorld();
 
         int targetDayMinutes = targetGameTime % 1440;
-        int currentDayMinutes = world.getGameTime();
-        
-        int extraDays = 0;
-        if (targetGameTime >= 1440) {
-            extraDays = targetGameTime / 1440;
-        } else if (targetDayMinutes < currentDayMinutes) {
-            extraDays = 1;
-        }
+        int requestedDays = targetGameTime / 1440;
+        long startingDay = world.getTotalGameTimeDays();
+        // World.changeTime already rolls an earlier time of day into tomorrow.
+        int rollover = targetDayMinutes < world.getGameTime() ? 1 : 0;
+        int extraDays = Math.max(0, requestedDays - rollover);
 
         Grasscutter.getLogger()
                 .info(
@@ -64,9 +61,10 @@ public class HandlerClientSetGameTimeReq extends PacketHandler {
 
         Grasscutter.getLogger()
                 .info(
-                        "[ClientSetGameTimeReq] completed uid={}, clientSeq={}, serverGameTime={}",
+                        "[ClientSetGameTimeReq] completed uid={}, clientSeq={}, serverGameTime={}, daysAdvanced={}",
                         player.getUid(),
                         clientSequence,
-                        world.getGameTime());
+                        world.getGameTime(),
+                        world.getTotalGameTimeDays() - startingDay);
     }
 }
