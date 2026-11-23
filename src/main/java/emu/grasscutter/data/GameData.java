@@ -1,5 +1,6 @@
 package emu.grasscutter.data;
 
+import emu.grasscutter.data.excels.hunting.*;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.binout.*;
 import emu.grasscutter.data.binout.config.*;
@@ -198,6 +199,30 @@ public final class GameData {
 
     @Getter
     private static final Int2ObjectMap<ChapterData> chapterDataMap = new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<HuntingRegionData> huntingRegionDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<HuntingGroupInfoData> huntingGroupInfoDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<HuntingRefreshData> huntingRefreshDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<HuntingMonsterData> huntingMonsterDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<HuntingClueGatherData> huntingClueGatherDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<HuntingClueMonsterData> huntingClueMonsterDataMap =
+            new Int2ObjectOpenHashMap<>();
 
     @Getter private static final Int2ObjectMap<GalleryData> galleryDataMap = new Int2ObjectOpenHashMap<>();
     @Getter private static final Int2ObjectMap<CityData> cityDataMap = new Int2ObjectOpenHashMap<>();
