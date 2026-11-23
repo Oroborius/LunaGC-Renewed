@@ -23,6 +23,8 @@ public class ShopGoodsData extends GameResource {
     private int maxPlayerLevel;
 
     private int buyLimit;
+    private String precondition;
+    private int preconditionParam;
 
     @SerializedName(
             value = "subTabId",
@@ -91,6 +93,10 @@ public class ShopGoodsData extends GameResource {
 
     public int getMaxPlayerLevel() {
         return maxPlayerLevel;
+    }
+
+    public int getRequiredHomeLevel() {
+        return "SHOP_PRECONDITION_HOME_LEVEL".equals(precondition) ? preconditionParam : 0;
     }
 
     public int getBuyLimit() {

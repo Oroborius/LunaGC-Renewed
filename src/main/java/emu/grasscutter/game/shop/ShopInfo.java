@@ -15,6 +15,7 @@ public class ShopInfo {
     @Getter @Setter private int beginTime = 0;
     @Getter @Setter private int endTime = 1924992000;
     @Getter @Setter private int minLevel = 0;
+    @Getter @Setter private int requiredHomeLevel;
     @Getter @Setter private int maxLevel = 61;
     @Getter @Setter private List<Integer> preGoodsIdList = new ArrayList<>();
     @Getter @Setter private int mcoin = 0;
@@ -35,6 +36,7 @@ public class ShopInfo {
         this.buyLimit = sgd.getBuyLimit();
 
         this.minLevel = sgd.getMinPlayerLevel();
+        this.requiredHomeLevel = sgd.getRequiredHomeLevel();
         this.maxLevel = sgd.getMaxPlayerLevel();
         this.costItemList =
                 sgd.getCostItems().stream()
@@ -47,7 +49,9 @@ public class ShopInfo {
     }
 
     public ShopRefreshType getShopRefreshType() {
-        if (refreshType == null) return ShopRefreshType.NONE;
+        if (refreshType == null) {
+            return shopRefreshType == null ? ShopRefreshType.NONE : shopRefreshType;
+        }
         return switch (refreshType) {
             case "SHOP_REFRESH_DAILY" -> ShopInfo.ShopRefreshType.SHOP_REFRESH_DAILY;
             case "SHOP_REFRESH_WEEKLY" -> ShopInfo.ShopRefreshType.SHOP_REFRESH_WEEKLY;
