@@ -368,12 +368,34 @@ public final class QuestManager extends BasePlayerManager {
         this.player.sendPacket(new PacketGivingRecordNotify(this.getGivingRecords()));
     }
 
+    private static final int MONDSTADT_EXPLORATION_QUEST = 35001;
+    private static final int TEMPLE_DEBRIEF = 30904;
+    private static final int HIDDEN_TEARS_START = 38101;
+
+    private void reconcileMondstadtExploration() {
+        if (!this.isQuestingEnabled()) {
+            return;
+        }
+        var exploration = this.getQuestById(MONDSTADT_EXPLORATION_QUEST);
+        if (exploration != null && exploration.getState() == QuestState.QUEST_STATE_FINISHED) {
+            return;
+        }
+        var debrief = this.getQuestById(TEMPLE_DEBRIEF);
+        var hiddenTears = this.getQuestById(HIDDEN_TEARS_START);
+        if ((debrief != null && debrief.getState() == QuestState.QUEST_STATE_FINISHED)
+                || (hiddenTears != null && (hiddenTears.getState() == QuestState.QUEST_STATE_UNFINISHED
+                        || hiddenTears.getState() == QuestState.QUEST_STATE_FINISHED))) {
+            this.finishQuest(MONDSTADT_EXPLORATION_QUEST, false);
+        }
+    }
+
     public void onLogin() {
         if (this.isQuestingEnabled()) {
             // If this is a brand new account with no quests, initialize the prologue
             if (this.getMainQuests().isEmpty()) {
                 this.startMainQuest(PROLOGUE_MAIN_QUEST_ID);
             }
+            this.reconcileMondstadtExploration();
             this.sendGivingRecords();
         }
 
@@ -601,6 +623,9 @@ public final class QuestManager extends BasePlayerManager {
         quest.start();
         // Check conditions.
         this.checkQuestAlreadyFulfilled(quest);
+        if (questConfig.getSubId() == HIDDEN_TEARS_START) {
+            this.reconcileMondstadtExploration();
+        }
 
         return quest;
     }
@@ -743,6 +768,15 @@ public final class QuestManager extends BasePlayerManager {
     }
 
     public void triggerEvent(QuestContent condType, String paramStr, int... params) {
+        if (params.length > 0 && this.isQuestingEnabled()) {
+            if (condType == QuestContent.QUEST_CONTENT_COMPLETE_TALK
+                    && (params[0] == 30902 || params[0] == TEMPLE_DEBRIEF)
+                    && this.getQuestById(MONDSTADT_EXPLORATION_QUEST) == null) {
+                this.addQuest(MONDSTADT_EXPLORATION_QUEST);
+            } else if (condType == QuestContent.QUEST_CONTENT_FINISH_PLOT && params[0] == TEMPLE_DEBRIEF) {
+                this.reconcileMondstadtExploration();
+            }
+        }
         Grasscutter.getLogger().trace("Trigger Event {}, {}, {}", condType, paramStr, params);
 
         List<GameMainQuest> checkMainQuests =

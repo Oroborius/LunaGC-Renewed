@@ -25,6 +25,9 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
      ******************************************************************************************************************
      *****************************************************************************************************************/
 
+    private static final int MAP_GUIDE = 24;
+    private static final int MONDSTADT_EXPLORATION = 47;
+
     // Set of open states that are never unlocked, whether they fulfill the conditions or not.
     // (Previously blocked 48 = OPEN_STATE_LIMIT_REGION_GLOBAL, which also gates the co-op UI — so
     // co-op could never unlock client-side for a real player. Un-blacklisted so co-op is reachable.)
@@ -216,6 +219,9 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
                     && !IGNORED_OPEN_STATES.contains(state.getId())) {
                 this.setOpenState(state.getId(), 1, sendNotify);
             }
+        }
+        if (this.getOpenState(MONDSTADT_EXPLORATION) != 0 && this.getOpenState(MAP_GUIDE) == 0) {
+            this.setOpenState(MAP_GUIDE, 1, sendNotify);
         }
     }
 
