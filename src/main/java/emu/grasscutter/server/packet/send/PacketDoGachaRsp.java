@@ -41,6 +41,12 @@ public class PacketDoGachaRsp extends BasePacket {
             rsp.setWishProgress(gachaInfo.getFailedChosenItemPulls());
         }
 
+        if (banner.getBannerType() == GachaBanner.BannerType.CHRONICLE) {
+            rsp.setWishItemId(gachaInfo.getWishItemId())
+                    .setWishMaxProgress(banner.getWishMaxProgress())
+                    .setIsEpitomized(true);
+        }
+
         this.setData(rsp.build());
     }
 

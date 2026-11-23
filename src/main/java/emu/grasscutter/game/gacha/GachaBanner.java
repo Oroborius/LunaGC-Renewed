@@ -245,9 +245,11 @@ public class GachaBanner {
                         .setGachaSortId(this.getSortId())
                         ;
 
-        if (hasEpitomized()) {
-            // GachaInfo in 7.0 has no wish_* fields under any recoverable name.
-            info.setLeftGachaTimes(leftGachaTimes);
+        if (bannerType == BannerType.CHRONICLE) {
+            gachaInfo.useWishSchedule(scheduleId);
+            info.setWishItemId(gachaInfo.getWishItemId())
+                    .setWishProgress(gachaInfo.getFailedChosenItemPulls())
+                    .setWishMaxProgress(wishMaxProgress);
         }
 
         if (this.getTitlePath() != null) {

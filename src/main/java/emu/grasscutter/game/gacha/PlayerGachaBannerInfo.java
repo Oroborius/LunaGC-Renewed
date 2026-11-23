@@ -18,6 +18,16 @@ public class PlayerGachaBannerInfo {
     @Getter @Setter private int failedChosenItemPulls = 0;
     @Getter @Setter private int wishItemId = 0;
 
+    private int wishScheduleId;
+
+    void useWishSchedule(int scheduleId) {
+        if (wishScheduleId != scheduleId) {
+            wishScheduleId = scheduleId;
+            wishItemId = 0;
+            failedChosenItemPulls = 0;
+        }
+    }
+
     public void addTotalPulls(int amount) {
         this.totalPulls += amount;
     }

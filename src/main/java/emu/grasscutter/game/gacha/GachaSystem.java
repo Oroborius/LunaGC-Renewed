@@ -21,6 +21,7 @@ import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.event.player.PlayerWishEvent;
 import emu.grasscutter.server.game.*;
 import emu.grasscutter.server.packet.send.PacketDoGachaRsp;
+import emu.grasscutter.server.packet.send.PacketGachaWishRsp;
 import emu.grasscutter.utils.*;
 import it.unimi.dsi.fastutil.ints.*;
 import java.io.IOException;
@@ -553,6 +554,50 @@ public class GachaSystem extends BaseGameSystem {
         return itemId;
     }
 
+    private int doChronicledFiveStarPull(GachaBanner banner, PlayerGachaBannerInfo state) {
+        int target = state.getWishItemId();
+        if (state.getFailedChosenItemPulls() >= banner.getWishMaxProgress()
+                || randomRange(1, 100) <= banner.getEventChance(5)) {
+            state.setFailedChosenItemPulls(0);
+            return target;
+        }
+
+        int[] pool = Arrays.stream(banner.getFallbackItems5Pool1())
+                .anyMatch(id -> id == target)
+                ? banner.getFallbackItems5Pool1()
+                : banner.getFallbackItems5Pool2();
+        int[] alternatives = Arrays.stream(pool).filter(id -> id != target).toArray();
+        state.setFailedChosenItemPulls(alternatives.length == 0 ? 0 : 1);
+        return alternatives.length == 0 ? target : getRandom(alternatives);
+    }
+
+    public synchronized void selectWishItem(Player player, int type, int schedule, int target) {
+        var banner = getGachaBanners().get(schedule);
+        var shown = shownBanners.get(player.getUid());
+        long now = System.currentTimeMillis() / 1000L;
+        if (banner == null || banner.getGachaType() != type || !banner.hasEpitomized()
+                || now < banner.getBeginTime() || now > banner.getEndTime()
+                || (shown != null && !isSameBanner(shown.get(schedule), banner))) {
+            player.sendPacket(new PacketGachaWishRsp(type, schedule, 0, 0, 0,
+                    Retcode.RET_GACHA_SCHEDULE_NOT_MATCH));
+            return;
+        }
+
+        var state = player.getGachaInfo().getBannerInfo(banner);
+        if (banner.getBannerType() == BannerType.CHRONICLE) state.useWishSchedule(schedule);
+        Retcode result = Retcode.RET_SUCC;
+        if (target != 0 && Arrays.stream(banner.getRateUpItems5()).noneMatch(id -> id == target)) {
+            result = Retcode.RET_GACHA_WISH_INVALID_ITEM;
+        } else if (target == state.getWishItemId() && target != 0) {
+            result = Retcode.RET_GACHA_WISH_SAME_ITEM;
+        } else {
+            state.setWishItemId(target);
+            state.setFailedChosenItemPulls(0);
+        }
+        player.sendPacket(new PacketGachaWishRsp(type, schedule, state.getWishItemId(),
+                state.getFailedChosenItemPulls(), banner.getWishMaxProgress(), result));
+    }
+
     private synchronized int doPull(
             GachaBanner banner, PlayerGachaBannerInfo gachaInfo, BannerPools pools) {
         // Pre-increment all pity pools (yes this makes all calculations assume 1-indexed pity)
@@ -566,6 +611,10 @@ public class GachaSystem extends BaseGameSystem {
         return switch (levelWon) {
             case 5:
                 gachaInfo.setPity5(0);
+                if (banner.getBannerType() == BannerType.CHRONICLE) {
+                    gachaInfo.setPity4(0);
+                    yield doChronicledFiveStarPull(banner, gachaInfo);
+                }
                 yield doRarePull(
                         pools.rateUpItems5,
                         pools.fallbackItems5Pool1,
@@ -629,6 +678,19 @@ public class GachaSystem extends BaseGameSystem {
 
         // Check against total limit
         PlayerGachaBannerInfo gachaInfo = player.getGachaInfo().getBannerInfo(banner);
+        if (banner.getBannerType() == BannerType.CHRONICLE) {
+            long now = System.currentTimeMillis() / 1000L;
+            if (now < banner.getBeginTime() || now > banner.getEndTime()) {
+                player.sendPacket(new PacketDoGachaRsp(Retcode.RET_GACHA_INAVAILABLE));
+                return;
+            }
+            gachaInfo.useWishSchedule(scheduleId);
+            int target = gachaInfo.getWishItemId();
+            if (target == 0 || Arrays.stream(banner.getRateUpItems5()).noneMatch(id -> id == target)) {
+                player.sendPacket(new PacketDoGachaRsp(Retcode.RET_GACHA_WISH_IS_NEEDED_BEFORE_GACHA));
+                return;
+            }
+        }
         // Call pre-PlayerWishEvent.
         var event =
                 new PlayerWishEvent(
@@ -640,7 +702,7 @@ public class GachaSystem extends BaseGameSystem {
                                 gachaInfo.getPity4(),
                                 gachaInfo.getFailedFeaturedItemPulls(4) > 0,
                                 banner.hasEpitomized()
-                                        ? gachaInfo.getFailedChosenItemPulls() >= 2
+                                        ? gachaInfo.getFailedChosenItemPulls() >= banner.getWishMaxProgress()
                                         : gachaInfo.getFailedFeaturedItemPulls(5) > 0));
         if (!event.call()) {
             player.sendPacket(new PacketDoGachaRsp(Retcode.RET_SVR_ERROR));
