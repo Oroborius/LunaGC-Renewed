@@ -14,6 +14,7 @@ import emu.grasscutter.game.entity.gadget.platform.*;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.quest.enums.*;
 import emu.grasscutter.game.world.*;
+import emu.grasscutter.net.proto.BeginCameraSceneLookNotifyOuterClass.BeginCameraSceneLookNotify;
 import emu.grasscutter.net.proto.CutSceneExtraParamOuterClass.CutSceneExtraParam;
 import emu.grasscutter.net.proto.EnterTypeOuterClass;
 import emu.grasscutter.net.proto.VisionTypeOuterClass.VisionType;
@@ -26,7 +27,9 @@ import org.luaj.vm2.*;
 import org.slf4j.*;
 
 import javax.annotation.Nullable;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.*;
 
 import static emu.grasscutter.GameConstants.ENTITY_ID_BIT_SHIFT;
@@ -364,9 +367,53 @@ public class ScriptLib {
         return 0;
     }
 
-    public int BeginCameraSceneLook(LuaTable sceneLookParams) {
-        logger.debug("[LUA] Call unimplemented BeginCameraSceneLook with {}", printTable(sceneLookParams));
+    public int BeginCameraSceneLook(LuaTable parameters) {
+        if (parameters == null || !parameters.get("look_pos").istable()) {
+            return 1;
+        }
 
+        var lookPosition = luaTableToPositionOrNull(parameters.get("look_pos").checktable());
+        var followPosition = parameters.get("follow_pos");
+        var notify = BeginCameraSceneLookNotify.newBuilder()
+                .setLookPos(lookPosition.toProto())
+                .setDuration((float) parameters.get("duration").optdouble(0))
+                .setIsForce(parameters.get("is_force").optboolean(false))
+                .setIsAllowInput(parameters.get("is_allow_input").optboolean(true))
+                .setIsForceWalk(parameters.get("is_force_walk").optboolean(false))
+                .setIsRecoverKeepCurrent(parameters.get("is_recover_keep_current").optboolean(true))
+                .setIsSetFollowPos(parameters.get("is_set_follow_pos").optboolean(false))
+                .setIsAbsFollowPos(parameters.get("is_abs_follow_pos").optboolean(false))
+                .setIsSetScreenXy(parameters.get("is_set_screen_XY").optboolean(false))
+                .setScreenX((float) parameters.get("screen_x").optdouble(0))
+                .setScreenY((float) parameters.get("screen_y").optdouble(0))
+                .setIsChangePlayMode(parameters.get("is_change_play_mode").optboolean(false))
+                .setKeepRotTypeValue(parameters.get("keep_rot_type").optint(0))
+                .setCustomRadius((float) parameters.get("custom_radius").optdouble(0))
+                .setDisableProtect(parameters.get("disable_protect").optint(0))
+                .setBlendType(parameters.get("blend_type").optint(0))
+                .setBlendDuration((float) parameters.get("blend_duration").optdouble(0));
+        if (followPosition.istable()) {
+            notify.setFollowPos(luaTableToPositionOrNull(followPosition.checktable()).toProto());
+        }
+
+        var scene = getSceneScriptManager().getScene();
+        var event = callParams.getIfExists();
+        var source = event == null ? null : scene.getEntityById(event.source_eid);
+        var target = source instanceof EntityAvatar avatar ? avatar.getPlayer() : scene.getHost();
+        var packet = new PacketBeginCameraSceneLookNotify(notify.build());
+        Runnable sendCamera = parameters.get("is_broadcast").optboolean(false)
+                ? () -> scene.broadcastPacket(packet)
+                : () -> {
+                    if (target != null && target.getScene() == scene) {
+                        target.sendPacket(packet);
+                    }
+                };
+        long delayMs = Math.round(parameters.get("delay").optdouble(0) * 1000);
+        if (delayMs > 0) {
+            CompletableFuture.delayedExecutor(delayMs, TimeUnit.MILLISECONDS).execute(sendCamera);
+        } else {
+            sendCamera.run();
+        }
         return 0;
     }
 

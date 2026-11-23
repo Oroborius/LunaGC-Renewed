@@ -19,160 +19,137 @@ public final class BeginCameraSceneLookNotifyOuterClass {
       com.google.protobuf.MessageOrBuilder {
 
     /**
-     * <code>.Vector PKONLLGKBAI = 1;</code>
-     * @return Whether the pKONLLGKBAI field is set.
+     * <code>bool is_force_walk = 2;</code>
+     * @return The isForceWalk.
      */
-    boolean hasPKONLLGKBAI();
-    /**
-     * <code>.Vector PKONLLGKBAI = 1;</code>
-     * @return The pKONLLGKBAI.
-     */
-    emu.grasscutter.net.proto.VectorOuterClass.Vector getPKONLLGKBAI();
-    /**
-     * <code>.Vector PKONLLGKBAI = 1;</code>
-     */
-    emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getPKONLLGKBAIOrBuilder();
+    boolean getIsForceWalk();
 
     /**
-     * <code>repeated string LEMJKJIPEED = 7;</code>
-     * @return A list containing the lEMJKJIPEED.
+     * <code>bool is_allow_input = 3;</code>
+     * @return The isAllowInput.
      */
-    java.util.List<java.lang.String>
-        getLEMJKJIPEEDList();
-    /**
-     * <code>repeated string LEMJKJIPEED = 7;</code>
-     * @return The count of lEMJKJIPEED.
-     */
-    int getLEMJKJIPEEDCount();
-    /**
-     * <code>repeated string LEMJKJIPEED = 7;</code>
-     * @param index The index of the element to return.
-     * @return The lEMJKJIPEED at the given index.
-     */
-    java.lang.String getLEMJKJIPEED(int index);
-    /**
-     * <code>repeated string LEMJKJIPEED = 7;</code>
-     * @param index The index of the value to return.
-     * @return The bytes of the lEMJKJIPEED at the given index.
-     */
-    com.google.protobuf.ByteString
-        getLEMJKJIPEEDBytes(int index);
+    boolean getIsAllowInput();
 
     /**
-     * <code>.Vector OCJINDALGCH = 16;</code>
-     * @return Whether the oCJINDALGCH field is set.
+     * <code>.KeepRotType keep_rot_type = 4;</code>
+     * @return The enum numeric value on the wire for keepRotType.
      */
-    boolean hasOCJINDALGCH();
+    int getKeepRotTypeValue();
     /**
-     * <code>.Vector OCJINDALGCH = 16;</code>
-     * @return The oCJINDALGCH.
+     * <code>.KeepRotType keep_rot_type = 4;</code>
+     * @return The keepRotType.
      */
-    emu.grasscutter.net.proto.VectorOuterClass.Vector getOCJINDALGCH();
-    /**
-     * <code>.Vector OCJINDALGCH = 16;</code>
-     */
-    emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getOCJINDALGCHOrBuilder();
+    emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType getKeepRotType();
 
     /**
-     * <code>uint32 entity_id = 534;</code>
-     * @return The entityId.
+     * <code>bool is_set_screen_xy = 5;</code>
+     * @return The isSetScreenXy.
      */
-    int getEntityId();
+    boolean getIsSetScreenXy();
 
     /**
-     * <code>float EFPNBOJMHOF = 506;</code>
-     * @return The eFPNBOJMHOF.
+     * <code>.Vector look_pos = 6;</code>
+     * @return Whether the lookPos field is set.
      */
-    float getEFPNBOJMHOF();
+    boolean hasLookPos();
+    /**
+     * <code>.Vector look_pos = 6;</code>
+     * @return The lookPos.
+     */
+    emu.grasscutter.net.proto.VectorOuterClass.Vector getLookPos();
+    /**
+     * <code>.Vector look_pos = 6;</code>
+     */
+    emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getLookPosOrBuilder();
 
     /**
-     * <code>float FBJIPNLHIJM = 9;</code>
-     * @return The fBJIPNLHIJM.
+     * <code>float screen_y = 7;</code>
+     * @return The screenY.
      */
-    float getFBJIPNLHIJM();
+    float getScreenY();
 
     /**
-     * <code>float duration = 2;</code>
+     * <code>float screen_x = 8;</code>
+     * @return The screenX.
+     */
+    float getScreenX();
+
+    /**
+     * <code>bool is_recover_keep_current = 9;</code>
+     * @return The isRecoverKeepCurrent.
+     */
+    boolean getIsRecoverKeepCurrent();
+
+    /**
+     * <code>float duration = 10;</code>
      * @return The duration.
      */
     float getDuration();
 
     /**
-     * <code>bool IEFJNLANJNI = 8;</code>
-     * @return The iEFJNLANJNI.
+     * <code>bool is_change_play_mode = 11;</code>
+     * @return The isChangePlayMode.
      */
-    boolean getIEFJNLANJNI();
+    boolean getIsChangePlayMode();
 
     /**
-     * <code>bool EFJMAKKIMCP = 4;</code>
-     * @return The eFJMAKKIMCP.
+     * <code>bool is_set_follow_pos = 12;</code>
+     * @return The isSetFollowPos.
      */
-    boolean getEFJMAKKIMCP();
+    boolean getIsSetFollowPos();
 
     /**
-     * <code>bool KONBEJGAKGH = 10;</code>
-     * @return The kONBEJGAKGH.
+     * <code>.Vector follow_pos = 13;</code>
+     * @return Whether the followPos field is set.
      */
-    boolean getKONBEJGAKGH();
+    boolean hasFollowPos();
+    /**
+     * <code>.Vector follow_pos = 13;</code>
+     * @return The followPos.
+     */
+    emu.grasscutter.net.proto.VectorOuterClass.Vector getFollowPos();
+    /**
+     * <code>.Vector follow_pos = 13;</code>
+     */
+    emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getFollowPosOrBuilder();
 
     /**
-     * <code>bool LDFLPMKJHEE = 5;</code>
-     * @return The lDFLPMKJHEE.
+     * <code>bool is_force = 14;</code>
+     * @return The isForce.
      */
-    boolean getLDFLPMKJHEE();
+    boolean getIsForce();
 
     /**
-     * <code>.KeepRotType AGIIGOAJHHO = 3;</code>
-     * @return The enum numeric value on the wire for aGIIGOAJHHO.
+     * <code>float custom_radius = 15;</code>
+     * @return The customRadius.
      */
-    int getAGIIGOAJHHOValue();
-    /**
-     * <code>.KeepRotType AGIIGOAJHHO = 3;</code>
-     * @return The aGIIGOAJHHO.
-     */
-    emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType getAGIIGOAJHHO();
+    float getCustomRadius();
 
     /**
-     * <code>float DKCCJKNOKLA = 6;</code>
-     * @return The dKCCJKNOKLA.
+     * <code>bool is_abs_follow_pos = 350;</code>
+     * @return The isAbsFollowPos.
      */
-    float getDKCCJKNOKLA();
+    boolean getIsAbsFollowPos();
 
     /**
-     * <code>bool BPANEHAKPBC = 12;</code>
-     * @return The bPANEHAKPBC.
+     * <code>uint32 disable_protect = 474;</code>
+     * @return The disableProtect.
      */
-    boolean getBPANEHAKPBC();
+    int getDisableProtect();
 
     /**
-     * <code>bool OEOFPGNKOPB = 485;</code>
-     * @return The oEOFPGNKOPB.
+     * <code>float blend_duration = 630;</code>
+     * @return The blendDuration.
      */
-    boolean getOEOFPGNKOPB();
+    float getBlendDuration();
 
     /**
-     * <code>bool DEGBPOEAHHC = 11;</code>
-     * @return The dEGBPOEAHHC.
+     * <code>uint32 blend_type = 737;</code>
+     * @return The blendType.
      */
-    boolean getDEGBPOEAHHC();
-
-    /**
-     * <code>uint32 OOFJPNJIAGG = 1399;</code>
-     * @return The oOFJPNJIAGG.
-     */
-    int getOOFJPNJIAGG();
-
-    /**
-     * <code>uint32 HEKPMBICIPF = 911;</code>
-     * @return The hEKPMBICIPF.
-     */
-    int getHEKPMBICIPF();
+    int getBlendType();
   }
   /**
-   * <pre>
-   * CmdId: 2745
-   * </pre>
-   *
    * Protobuf type {@code BeginCameraSceneLookNotify}
    */
   public static final class BeginCameraSceneLookNotify extends
@@ -185,8 +162,7 @@ public final class BeginCameraSceneLookNotifyOuterClass {
       super(builder);
     }
     private BeginCameraSceneLookNotify() {
-      lEMJKJIPEED_ = com.google.protobuf.LazyStringArrayList.EMPTY;
-      aGIIGOAJHHO_ = 0;
+      keepRotType_ = 0;
     }
 
     @java.lang.Override
@@ -209,7 +185,6 @@ public final class BeginCameraSceneLookNotifyOuterClass {
       if (extensionRegistry == null) {
         throw new java.lang.NullPointerException();
       }
-      int mutable_bitField0_ = 0;
       com.google.protobuf.UnknownFieldSet.Builder unknownFields =
           com.google.protobuf.UnknownFieldSet.newBuilder();
       try {
@@ -220,115 +195,111 @@ public final class BeginCameraSceneLookNotifyOuterClass {
             case 0:
               done = true;
               break;
-            case 10: {
-              emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder subBuilder = null;
-              if (pKONLLGKBAI_ != null) {
-                subBuilder = pKONLLGKBAI_.toBuilder();
-              }
-              pKONLLGKBAI_ = input.readMessage(emu.grasscutter.net.proto.VectorOuterClass.Vector.parser(), extensionRegistry);
-              if (subBuilder != null) {
-                subBuilder.mergeFrom(pKONLLGKBAI_);
-                pKONLLGKBAI_ = subBuilder.buildPartial();
-              }
+            case 16: {
 
-              break;
-            }
-            case 69: {
-
-              duration_ = input.readFloat();
+              isForceWalk_ = input.readBool();
               break;
             }
             case 24: {
-              int rawValue = input.readEnum();
 
-              aGIIGOAJHHO_ = rawValue;
+              isAllowInput_ = input.readBool();
               break;
             }
             case 32: {
+              int rawValue = input.readEnum();
 
-              eFJMAKKIMCP_ = input.readBool();
+              keepRotType_ = rawValue;
               break;
             }
             case 40: {
 
-              lDFLPMKJHEE_ = input.readBool();
+              isSetScreenXy_ = input.readBool();
               break;
             }
-            case 53: {
-
-              dKCCJKNOKLA_ = input.readFloat();
-              break;
-            }
-            case 58: {
-              java.lang.String s = input.readStringRequireUtf8();
-              if (!((mutable_bitField0_ & 0x00000001) != 0)) {
-                lEMJKJIPEED_ = new com.google.protobuf.LazyStringArrayList();
-                mutable_bitField0_ |= 0x00000001;
+            case 50: {
+              emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder subBuilder = null;
+              if (lookPos_ != null) {
+                subBuilder = lookPos_.toBuilder();
               }
-              lEMJKJIPEED_.add(s);
+              lookPos_ = input.readMessage(emu.grasscutter.net.proto.VectorOuterClass.Vector.parser(), extensionRegistry);
+              if (subBuilder != null) {
+                subBuilder.mergeFrom(lookPos_);
+                lookPos_ = subBuilder.buildPartial();
+              }
+
               break;
             }
-            case 128000: {
+            case 61: {
 
-              iEFJNLANJNI_ = input.readBool();
+              screenY_ = input.readFloat();
               break;
             }
-            case 77: {
+            case 69: {
 
-              fBJIPNLHIJM_ = input.readFloat();
+              screenX_ = input.readFloat();
               break;
             }
-            case 80: {
+            case 72: {
 
-              kONBEJGAKGH_ = input.readBool();
+              isRecoverKeepCurrent_ = input.readBool();
+              break;
+            }
+            case 85: {
+
+              duration_ = input.readFloat();
               break;
             }
             case 88: {
 
-              dEGBPOEAHHC_ = input.readBool();
+              isChangePlayMode_ = input.readBool();
               break;
             }
             case 96: {
 
-              bPANEHAKPBC_ = input.readBool();
+              isSetFollowPos_ = input.readBool();
               break;
             }
-            case 130: {
+            case 106: {
               emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder subBuilder = null;
-              if (oCJINDALGCH_ != null) {
-                subBuilder = oCJINDALGCH_.toBuilder();
+              if (followPos_ != null) {
+                subBuilder = followPos_.toBuilder();
               }
-              oCJINDALGCH_ = input.readMessage(emu.grasscutter.net.proto.VectorOuterClass.Vector.parser(), extensionRegistry);
+              followPos_ = input.readMessage(emu.grasscutter.net.proto.VectorOuterClass.Vector.parser(), extensionRegistry);
               if (subBuilder != null) {
-                subBuilder.mergeFrom(oCJINDALGCH_);
-                oCJINDALGCH_ = subBuilder.buildPartial();
+                subBuilder.mergeFrom(followPos_);
+                followPos_ = subBuilder.buildPartial();
               }
 
               break;
             }
-            case 3880: {
+            case 112: {
 
-              oEOFPGNKOPB_ = input.readBool();
+              isForce_ = input.readBool();
               break;
             }
-            case 4053: {
+            case 125: {
 
-              eFPNBOJMHOF_ = input.readFloat();
+              customRadius_ = input.readFloat();
               break;
             }
-            case 3760: {
+            case 2800: {
 
-              entityId_ = input.readUInt32();
+              isAbsFollowPos_ = input.readBool();
               break;
             }
-            case 7288: {
+            case 3792: {
 
-              hEKPMBICIPF_ = input.readUInt32();
+              disableProtect_ = input.readUInt32();
               break;
             }
-            case 11192: {
+            case 5045: {
 
-              oOFJPNJIAGG_ = input.readUInt32();
+              blendDuration_ = input.readFloat();
+              break;
+            }
+            case 5896: {
+
+              blendType_ = input.readUInt32();
               break;
             }
             default: {
@@ -346,9 +317,6 @@ public final class BeginCameraSceneLookNotifyOuterClass {
         throw new com.google.protobuf.InvalidProtocolBufferException(
             e).setUnfinishedMessage(this);
       } finally {
-        if (((mutable_bitField0_ & 0x00000001) != 0)) {
-          lEMJKJIPEED_ = lEMJKJIPEED_.getUnmodifiableView();
-        }
         this.unknownFields = unknownFields.build();
         makeExtensionsImmutable();
       }
@@ -366,130 +334,121 @@ public final class BeginCameraSceneLookNotifyOuterClass {
               emu.grasscutter.net.proto.BeginCameraSceneLookNotifyOuterClass.BeginCameraSceneLookNotify.class, emu.grasscutter.net.proto.BeginCameraSceneLookNotifyOuterClass.BeginCameraSceneLookNotify.Builder.class);
     }
 
-    public static final int PKONLLGKBAI_FIELD_NUMBER = 1;
-    private emu.grasscutter.net.proto.VectorOuterClass.Vector pKONLLGKBAI_;
+    public static final int IS_FORCE_WALK_FIELD_NUMBER = 2;
+    private boolean isForceWalk_;
     /**
-     * <code>.Vector PKONLLGKBAI = 1;</code>
-     * @return Whether the pKONLLGKBAI field is set.
+     * <code>bool is_force_walk = 2;</code>
+     * @return The isForceWalk.
      */
     @java.lang.Override
-    public boolean hasPKONLLGKBAI() {
-      return pKONLLGKBAI_ != null;
-    }
-    /**
-     * <code>.Vector PKONLLGKBAI = 1;</code>
-     * @return The pKONLLGKBAI.
-     */
-    @java.lang.Override
-    public emu.grasscutter.net.proto.VectorOuterClass.Vector getPKONLLGKBAI() {
-      return pKONLLGKBAI_ == null ? emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : pKONLLGKBAI_;
-    }
-    /**
-     * <code>.Vector PKONLLGKBAI = 1;</code>
-     */
-    @java.lang.Override
-    public emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getPKONLLGKBAIOrBuilder() {
-      return getPKONLLGKBAI();
+    public boolean getIsForceWalk() {
+      return isForceWalk_;
     }
 
-    public static final int LEMJKJIPEED_FIELD_NUMBER = 7;
-    private com.google.protobuf.LazyStringList lEMJKJIPEED_;
+    public static final int IS_ALLOW_INPUT_FIELD_NUMBER = 3;
+    private boolean isAllowInput_;
     /**
-     * <code>repeated string LEMJKJIPEED = 7;</code>
-     * @return A list containing the lEMJKJIPEED.
+     * <code>bool is_allow_input = 3;</code>
+     * @return The isAllowInput.
      */
-    public com.google.protobuf.ProtocolStringList
-        getLEMJKJIPEEDList() {
-      return lEMJKJIPEED_;
-    }
-    /**
-     * <code>repeated string LEMJKJIPEED = 7;</code>
-     * @return The count of lEMJKJIPEED.
-     */
-    public int getLEMJKJIPEEDCount() {
-      return lEMJKJIPEED_.size();
-    }
-    /**
-     * <code>repeated string LEMJKJIPEED = 7;</code>
-     * @param index The index of the element to return.
-     * @return The lEMJKJIPEED at the given index.
-     */
-    public java.lang.String getLEMJKJIPEED(int index) {
-      return lEMJKJIPEED_.get(index);
-    }
-    /**
-     * <code>repeated string LEMJKJIPEED = 7;</code>
-     * @param index The index of the value to return.
-     * @return The bytes of the lEMJKJIPEED at the given index.
-     */
-    public com.google.protobuf.ByteString
-        getLEMJKJIPEEDBytes(int index) {
-      return lEMJKJIPEED_.getByteString(index);
+    @java.lang.Override
+    public boolean getIsAllowInput() {
+      return isAllowInput_;
     }
 
-    public static final int OCJINDALGCH_FIELD_NUMBER = 16;
-    private emu.grasscutter.net.proto.VectorOuterClass.Vector oCJINDALGCH_;
+    public static final int KEEP_ROT_TYPE_FIELD_NUMBER = 4;
+    private int keepRotType_;
     /**
-     * <code>.Vector OCJINDALGCH = 16;</code>
-     * @return Whether the oCJINDALGCH field is set.
+     * <code>.KeepRotType keep_rot_type = 4;</code>
+     * @return The enum numeric value on the wire for keepRotType.
      */
-    @java.lang.Override
-    public boolean hasOCJINDALGCH() {
-      return oCJINDALGCH_ != null;
+    @java.lang.Override public int getKeepRotTypeValue() {
+      return keepRotType_;
     }
     /**
-     * <code>.Vector OCJINDALGCH = 16;</code>
-     * @return The oCJINDALGCH.
+     * <code>.KeepRotType keep_rot_type = 4;</code>
+     * @return The keepRotType.
      */
-    @java.lang.Override
-    public emu.grasscutter.net.proto.VectorOuterClass.Vector getOCJINDALGCH() {
-      return oCJINDALGCH_ == null ? emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : oCJINDALGCH_;
-    }
-    /**
-     * <code>.Vector OCJINDALGCH = 16;</code>
-     */
-    @java.lang.Override
-    public emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getOCJINDALGCHOrBuilder() {
-      return getOCJINDALGCH();
+    @java.lang.Override public emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType getKeepRotType() {
+      @SuppressWarnings("deprecation")
+      emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType result = emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.valueOf(keepRotType_);
+      return result == null ? emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.UNRECOGNIZED : result;
     }
 
-    public static final int ENTITY_ID_FIELD_NUMBER = 470;
-    private int entityId_;
+    public static final int IS_SET_SCREEN_XY_FIELD_NUMBER = 5;
+    private boolean isSetScreenXy_;
     /**
-     * <code>uint32 entity_id = 534;</code>
-     * @return The entityId.
+     * <code>bool is_set_screen_xy = 5;</code>
+     * @return The isSetScreenXy.
      */
     @java.lang.Override
-    public int getEntityId() {
-      return entityId_;
+    public boolean getIsSetScreenXy() {
+      return isSetScreenXy_;
     }
 
-    public static final int EFPNBOJMHOF_FIELD_NUMBER = 506;
-    private float eFPNBOJMHOF_;
+    public static final int LOOK_POS_FIELD_NUMBER = 6;
+    private emu.grasscutter.net.proto.VectorOuterClass.Vector lookPos_;
     /**
-     * <code>float EFPNBOJMHOF = 506;</code>
-     * @return The eFPNBOJMHOF.
+     * <code>.Vector look_pos = 6;</code>
+     * @return Whether the lookPos field is set.
      */
     @java.lang.Override
-    public float getEFPNBOJMHOF() {
-      return eFPNBOJMHOF_;
+    public boolean hasLookPos() {
+      return lookPos_ != null;
     }
-
-    public static final int FBJIPNLHIJM_FIELD_NUMBER = 9;
-    private float fBJIPNLHIJM_;
     /**
-     * <code>float FBJIPNLHIJM = 9;</code>
-     * @return The fBJIPNLHIJM.
+     * <code>.Vector look_pos = 6;</code>
+     * @return The lookPos.
      */
     @java.lang.Override
-    public float getFBJIPNLHIJM() {
-      return fBJIPNLHIJM_;
+    public emu.grasscutter.net.proto.VectorOuterClass.Vector getLookPos() {
+      return lookPos_ == null ? emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : lookPos_;
+    }
+    /**
+     * <code>.Vector look_pos = 6;</code>
+     */
+    @java.lang.Override
+    public emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getLookPosOrBuilder() {
+      return getLookPos();
     }
 
-    public static final int DURATION_FIELD_NUMBER = 8;
+    public static final int SCREEN_Y_FIELD_NUMBER = 7;
+    private float screenY_;
+    /**
+     * <code>float screen_y = 7;</code>
+     * @return The screenY.
+     */
+    @java.lang.Override
+    public float getScreenY() {
+      return screenY_;
+    }
+
+    public static final int SCREEN_X_FIELD_NUMBER = 8;
+    private float screenX_;
+    /**
+     * <code>float screen_x = 8;</code>
+     * @return The screenX.
+     */
+    @java.lang.Override
+    public float getScreenX() {
+      return screenX_;
+    }
+
+    public static final int IS_RECOVER_KEEP_CURRENT_FIELD_NUMBER = 9;
+    private boolean isRecoverKeepCurrent_;
+    /**
+     * <code>bool is_recover_keep_current = 9;</code>
+     * @return The isRecoverKeepCurrent.
+     */
+    @java.lang.Override
+    public boolean getIsRecoverKeepCurrent() {
+      return isRecoverKeepCurrent_;
+    }
+
+    public static final int DURATION_FIELD_NUMBER = 10;
     private float duration_;
     /**
-     * <code>float duration = 2;</code>
+     * <code>float duration = 10;</code>
      * @return The duration.
      */
     @java.lang.Override
@@ -497,133 +456,118 @@ public final class BeginCameraSceneLookNotifyOuterClass {
       return duration_;
     }
 
-    public static final int IEFJNLANJNI_FIELD_NUMBER = 16000;
-    private boolean iEFJNLANJNI_;
+    public static final int IS_CHANGE_PLAY_MODE_FIELD_NUMBER = 11;
+    private boolean isChangePlayMode_;
     /**
-     * <code>bool IEFJNLANJNI = 8;</code>
-     * @return The iEFJNLANJNI.
+     * <code>bool is_change_play_mode = 11;</code>
+     * @return The isChangePlayMode.
      */
     @java.lang.Override
-    public boolean getIEFJNLANJNI() {
-      return iEFJNLANJNI_;
+    public boolean getIsChangePlayMode() {
+      return isChangePlayMode_;
     }
 
-    public static final int EFJMAKKIMCP_FIELD_NUMBER = 4;
-    private boolean eFJMAKKIMCP_;
+    public static final int IS_SET_FOLLOW_POS_FIELD_NUMBER = 12;
+    private boolean isSetFollowPos_;
     /**
-     * <code>bool EFJMAKKIMCP = 4;</code>
-     * @return The eFJMAKKIMCP.
+     * <code>bool is_set_follow_pos = 12;</code>
+     * @return The isSetFollowPos.
      */
     @java.lang.Override
-    public boolean getEFJMAKKIMCP() {
-      return eFJMAKKIMCP_;
+    public boolean getIsSetFollowPos() {
+      return isSetFollowPos_;
     }
 
-    public static final int KONBEJGAKGH_FIELD_NUMBER = 10;
-    private boolean kONBEJGAKGH_;
+    public static final int FOLLOW_POS_FIELD_NUMBER = 13;
+    private emu.grasscutter.net.proto.VectorOuterClass.Vector followPos_;
     /**
-     * <code>bool KONBEJGAKGH = 10;</code>
-     * @return The kONBEJGAKGH.
+     * <code>.Vector follow_pos = 13;</code>
+     * @return Whether the followPos field is set.
      */
     @java.lang.Override
-    public boolean getKONBEJGAKGH() {
-      return kONBEJGAKGH_;
+    public boolean hasFollowPos() {
+      return followPos_ != null;
     }
-
-    public static final int LDFLPMKJHEE_FIELD_NUMBER = 5;
-    private boolean lDFLPMKJHEE_;
     /**
-     * <code>bool LDFLPMKJHEE = 5;</code>
-     * @return The lDFLPMKJHEE.
+     * <code>.Vector follow_pos = 13;</code>
+     * @return The followPos.
      */
     @java.lang.Override
-    public boolean getLDFLPMKJHEE() {
-      return lDFLPMKJHEE_;
-    }
-
-    public static final int AGIIGOAJHHO_FIELD_NUMBER = 3;
-    private int aGIIGOAJHHO_;
-    /**
-     * <code>.KeepRotType AGIIGOAJHHO = 3;</code>
-     * @return The enum numeric value on the wire for aGIIGOAJHHO.
-     */
-    @java.lang.Override public int getAGIIGOAJHHOValue() {
-      return aGIIGOAJHHO_;
+    public emu.grasscutter.net.proto.VectorOuterClass.Vector getFollowPos() {
+      return followPos_ == null ? emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : followPos_;
     }
     /**
-     * <code>.KeepRotType AGIIGOAJHHO = 3;</code>
-     * @return The aGIIGOAJHHO.
-     */
-    @java.lang.Override public emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType getAGIIGOAJHHO() {
-      @SuppressWarnings("deprecation")
-      emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType result = emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.valueOf(aGIIGOAJHHO_);
-      return result == null ? emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.UNRECOGNIZED : result;
-    }
-
-    public static final int DKCCJKNOKLA_FIELD_NUMBER = 6;
-    private float dKCCJKNOKLA_;
-    /**
-     * <code>float DKCCJKNOKLA = 6;</code>
-     * @return The dKCCJKNOKLA.
+     * <code>.Vector follow_pos = 13;</code>
      */
     @java.lang.Override
-    public float getDKCCJKNOKLA() {
-      return dKCCJKNOKLA_;
+    public emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getFollowPosOrBuilder() {
+      return getFollowPos();
     }
 
-    public static final int BPANEHAKPBC_FIELD_NUMBER = 12;
-    private boolean bPANEHAKPBC_;
+    public static final int IS_FORCE_FIELD_NUMBER = 14;
+    private boolean isForce_;
     /**
-     * <code>bool BPANEHAKPBC = 12;</code>
-     * @return The bPANEHAKPBC.
+     * <code>bool is_force = 14;</code>
+     * @return The isForce.
      */
     @java.lang.Override
-    public boolean getBPANEHAKPBC() {
-      return bPANEHAKPBC_;
+    public boolean getIsForce() {
+      return isForce_;
     }
 
-    public static final int OEOFPGNKOPB_FIELD_NUMBER = 485;
-    private boolean oEOFPGNKOPB_;
+    public static final int CUSTOM_RADIUS_FIELD_NUMBER = 15;
+    private float customRadius_;
     /**
-     * <code>bool OEOFPGNKOPB = 485;</code>
-     * @return The oEOFPGNKOPB.
+     * <code>float custom_radius = 15;</code>
+     * @return The customRadius.
      */
     @java.lang.Override
-    public boolean getOEOFPGNKOPB() {
-      return oEOFPGNKOPB_;
+    public float getCustomRadius() {
+      return customRadius_;
     }
 
-    public static final int DEGBPOEAHHC_FIELD_NUMBER = 11;
-    private boolean dEGBPOEAHHC_;
+    public static final int IS_ABS_FOLLOW_POS_FIELD_NUMBER = 350;
+    private boolean isAbsFollowPos_;
     /**
-     * <code>bool DEGBPOEAHHC = 11;</code>
-     * @return The dEGBPOEAHHC.
+     * <code>bool is_abs_follow_pos = 350;</code>
+     * @return The isAbsFollowPos.
      */
     @java.lang.Override
-    public boolean getDEGBPOEAHHC() {
-      return dEGBPOEAHHC_;
+    public boolean getIsAbsFollowPos() {
+      return isAbsFollowPos_;
     }
 
-    public static final int OOFJPNJIAGG_FIELD_NUMBER = 1399;
-    private int oOFJPNJIAGG_;
+    public static final int DISABLE_PROTECT_FIELD_NUMBER = 474;
+    private int disableProtect_;
     /**
-     * <code>uint32 OOFJPNJIAGG = 1399;</code>
-     * @return The oOFJPNJIAGG.
+     * <code>uint32 disable_protect = 474;</code>
+     * @return The disableProtect.
      */
     @java.lang.Override
-    public int getOOFJPNJIAGG() {
-      return oOFJPNJIAGG_;
+    public int getDisableProtect() {
+      return disableProtect_;
     }
 
-    public static final int HEKPMBICIPF_FIELD_NUMBER = 911;
-    private int hEKPMBICIPF_;
+    public static final int BLEND_DURATION_FIELD_NUMBER = 630;
+    private float blendDuration_;
     /**
-     * <code>uint32 HEKPMBICIPF = 911;</code>
-     * @return The hEKPMBICIPF.
+     * <code>float blend_duration = 630;</code>
+     * @return The blendDuration.
      */
     @java.lang.Override
-    public int getHEKPMBICIPF() {
-      return hEKPMBICIPF_;
+    public float getBlendDuration() {
+      return blendDuration_;
+    }
+
+    public static final int BLEND_TYPE_FIELD_NUMBER = 737;
+    private int blendType_;
+    /**
+     * <code>uint32 blend_type = 737;</code>
+     * @return The blendType.
+     */
+    @java.lang.Override
+    public int getBlendType() {
+      return blendType_;
     }
 
     private byte memoizedIsInitialized = -1;
@@ -640,59 +584,59 @@ public final class BeginCameraSceneLookNotifyOuterClass {
     @java.lang.Override
     public void writeTo(com.google.protobuf.CodedOutputStream output)
                         throws java.io.IOException {
-      if (pKONLLGKBAI_ != null) {
-        output.writeMessage(1, getPKONLLGKBAI());
+      if (isForceWalk_ != false) {
+        output.writeBool(2, isForceWalk_);
+      }
+      if (isAllowInput_ != false) {
+        output.writeBool(3, isAllowInput_);
+      }
+      if (keepRotType_ != emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.KeepRotType_KEEP_ROT_X.getNumber()) {
+        output.writeEnum(4, keepRotType_);
+      }
+      if (isSetScreenXy_ != false) {
+        output.writeBool(5, isSetScreenXy_);
+      }
+      if (lookPos_ != null) {
+        output.writeMessage(6, getLookPos());
+      }
+      if (screenY_ != 0F) {
+        output.writeFloat(7, screenY_);
+      }
+      if (screenX_ != 0F) {
+        output.writeFloat(8, screenX_);
+      }
+      if (isRecoverKeepCurrent_ != false) {
+        output.writeBool(9, isRecoverKeepCurrent_);
       }
       if (duration_ != 0F) {
-        output.writeFloat(8, duration_);
+        output.writeFloat(10, duration_);
       }
-      if (aGIIGOAJHHO_ != emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.KeepRotType_KEEP_ROT_X.getNumber()) {
-        output.writeEnum(3, aGIIGOAJHHO_);
+      if (isChangePlayMode_ != false) {
+        output.writeBool(11, isChangePlayMode_);
       }
-      if (eFJMAKKIMCP_ != false) {
-        output.writeBool(4, eFJMAKKIMCP_);
+      if (isSetFollowPos_ != false) {
+        output.writeBool(12, isSetFollowPos_);
       }
-      if (lDFLPMKJHEE_ != false) {
-        output.writeBool(5, lDFLPMKJHEE_);
+      if (followPos_ != null) {
+        output.writeMessage(13, getFollowPos());
       }
-      if (dKCCJKNOKLA_ != 0F) {
-        output.writeFloat(6, dKCCJKNOKLA_);
+      if (isForce_ != false) {
+        output.writeBool(14, isForce_);
       }
-      for (int i = 0; i < lEMJKJIPEED_.size(); i++) {
-        com.google.protobuf.GeneratedMessageV3.writeString(output, 7, lEMJKJIPEED_.getRaw(i));
+      if (customRadius_ != 0F) {
+        output.writeFloat(15, customRadius_);
       }
-      if (iEFJNLANJNI_ != false) {
-        output.writeBool(16000, iEFJNLANJNI_);
+      if (isAbsFollowPos_ != false) {
+        output.writeBool(350, isAbsFollowPos_);
       }
-      if (fBJIPNLHIJM_ != 0F) {
-        output.writeFloat(9, fBJIPNLHIJM_);
+      if (disableProtect_ != 0) {
+        output.writeUInt32(474, disableProtect_);
       }
-      if (kONBEJGAKGH_ != false) {
-        output.writeBool(10, kONBEJGAKGH_);
+      if (blendDuration_ != 0F) {
+        output.writeFloat(630, blendDuration_);
       }
-      if (dEGBPOEAHHC_ != false) {
-        output.writeBool(11, dEGBPOEAHHC_);
-      }
-      if (bPANEHAKPBC_ != false) {
-        output.writeBool(12, bPANEHAKPBC_);
-      }
-      if (oCJINDALGCH_ != null) {
-        output.writeMessage(16, getOCJINDALGCH());
-      }
-      if (oEOFPGNKOPB_ != false) {
-        output.writeBool(485, oEOFPGNKOPB_);
-      }
-      if (eFPNBOJMHOF_ != 0F) {
-        output.writeFloat(506, eFPNBOJMHOF_);
-      }
-      if (entityId_ != 0) {
-        output.writeUInt32(470, entityId_);
-      }
-      if (hEKPMBICIPF_ != 0) {
-        output.writeUInt32(911, hEKPMBICIPF_);
-      }
-      if (oOFJPNJIAGG_ != 0) {
-        output.writeUInt32(1399, oOFJPNJIAGG_);
+      if (blendType_ != 0) {
+        output.writeUInt32(737, blendType_);
       }
       unknownFields.writeTo(output);
     }
@@ -703,81 +647,77 @@ public final class BeginCameraSceneLookNotifyOuterClass {
       if (size != -1) return size;
 
       size = 0;
-      if (pKONLLGKBAI_ != null) {
+      if (isForceWalk_ != false) {
         size += com.google.protobuf.CodedOutputStream
-          .computeMessageSize(1, getPKONLLGKBAI());
+          .computeBoolSize(2, isForceWalk_);
+      }
+      if (isAllowInput_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(3, isAllowInput_);
+      }
+      if (keepRotType_ != emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.KeepRotType_KEEP_ROT_X.getNumber()) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeEnumSize(4, keepRotType_);
+      }
+      if (isSetScreenXy_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(5, isSetScreenXy_);
+      }
+      if (lookPos_ != null) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeMessageSize(6, getLookPos());
+      }
+      if (screenY_ != 0F) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeFloatSize(7, screenY_);
+      }
+      if (screenX_ != 0F) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeFloatSize(8, screenX_);
+      }
+      if (isRecoverKeepCurrent_ != false) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeBoolSize(9, isRecoverKeepCurrent_);
       }
       if (duration_ != 0F) {
         size += com.google.protobuf.CodedOutputStream
-          .computeFloatSize(8, duration_);
+          .computeFloatSize(10, duration_);
       }
-      if (aGIIGOAJHHO_ != emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.KeepRotType_KEEP_ROT_X.getNumber()) {
+      if (isChangePlayMode_ != false) {
         size += com.google.protobuf.CodedOutputStream
-          .computeEnumSize(3, aGIIGOAJHHO_);
+          .computeBoolSize(11, isChangePlayMode_);
       }
-      if (eFJMAKKIMCP_ != false) {
+      if (isSetFollowPos_ != false) {
         size += com.google.protobuf.CodedOutputStream
-          .computeBoolSize(4, eFJMAKKIMCP_);
+          .computeBoolSize(12, isSetFollowPos_);
       }
-      if (lDFLPMKJHEE_ != false) {
+      if (followPos_ != null) {
         size += com.google.protobuf.CodedOutputStream
-          .computeBoolSize(5, lDFLPMKJHEE_);
+          .computeMessageSize(13, getFollowPos());
       }
-      if (dKCCJKNOKLA_ != 0F) {
+      if (isForce_ != false) {
         size += com.google.protobuf.CodedOutputStream
-          .computeFloatSize(6, dKCCJKNOKLA_);
+          .computeBoolSize(14, isForce_);
       }
-      {
-        int dataSize = 0;
-        for (int i = 0; i < lEMJKJIPEED_.size(); i++) {
-          dataSize += computeStringSizeNoTag(lEMJKJIPEED_.getRaw(i));
-        }
-        size += dataSize;
-        size += 1 * getLEMJKJIPEEDList().size();
-      }
-      if (iEFJNLANJNI_ != false) {
+      if (customRadius_ != 0F) {
         size += com.google.protobuf.CodedOutputStream
-          .computeBoolSize(16000, iEFJNLANJNI_);
+          .computeFloatSize(15, customRadius_);
       }
-      if (fBJIPNLHIJM_ != 0F) {
+      if (isAbsFollowPos_ != false) {
         size += com.google.protobuf.CodedOutputStream
-          .computeFloatSize(9, fBJIPNLHIJM_);
+          .computeBoolSize(350, isAbsFollowPos_);
       }
-      if (kONBEJGAKGH_ != false) {
+      if (disableProtect_ != 0) {
         size += com.google.protobuf.CodedOutputStream
-          .computeBoolSize(10, kONBEJGAKGH_);
+          .computeUInt32Size(474, disableProtect_);
       }
-      if (dEGBPOEAHHC_ != false) {
+      if (blendDuration_ != 0F) {
         size += com.google.protobuf.CodedOutputStream
-          .computeBoolSize(11, dEGBPOEAHHC_);
+          .computeFloatSize(630, blendDuration_);
       }
-      if (bPANEHAKPBC_ != false) {
+      if (blendType_ != 0) {
         size += com.google.protobuf.CodedOutputStream
-          .computeBoolSize(12, bPANEHAKPBC_);
-      }
-      if (oCJINDALGCH_ != null) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeMessageSize(16, getOCJINDALGCH());
-      }
-      if (oEOFPGNKOPB_ != false) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeBoolSize(485, oEOFPGNKOPB_);
-      }
-      if (eFPNBOJMHOF_ != 0F) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeFloatSize(506, eFPNBOJMHOF_);
-      }
-      if (entityId_ != 0) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeUInt32Size(470, entityId_);
-      }
-      if (hEKPMBICIPF_ != 0) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeUInt32Size(911, hEKPMBICIPF_);
-      }
-      if (oOFJPNJIAGG_ != 0) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeUInt32Size(1399, oOFJPNJIAGG_);
+          .computeUInt32Size(737, blendType_);
       }
       size += unknownFields.getSerializedSize();
       memoizedSize = size;
@@ -794,51 +734,52 @@ public final class BeginCameraSceneLookNotifyOuterClass {
       }
       emu.grasscutter.net.proto.BeginCameraSceneLookNotifyOuterClass.BeginCameraSceneLookNotify other = (emu.grasscutter.net.proto.BeginCameraSceneLookNotifyOuterClass.BeginCameraSceneLookNotify) obj;
 
-      if (hasPKONLLGKBAI() != other.hasPKONLLGKBAI()) return false;
-      if (hasPKONLLGKBAI()) {
-        if (!getPKONLLGKBAI()
-            .equals(other.getPKONLLGKBAI())) return false;
+      if (getIsForceWalk()
+          != other.getIsForceWalk()) return false;
+      if (getIsAllowInput()
+          != other.getIsAllowInput()) return false;
+      if (keepRotType_ != other.keepRotType_) return false;
+      if (getIsSetScreenXy()
+          != other.getIsSetScreenXy()) return false;
+      if (hasLookPos() != other.hasLookPos()) return false;
+      if (hasLookPos()) {
+        if (!getLookPos()
+            .equals(other.getLookPos())) return false;
       }
-      if (!getLEMJKJIPEEDList()
-          .equals(other.getLEMJKJIPEEDList())) return false;
-      if (hasOCJINDALGCH() != other.hasOCJINDALGCH()) return false;
-      if (hasOCJINDALGCH()) {
-        if (!getOCJINDALGCH()
-            .equals(other.getOCJINDALGCH())) return false;
-      }
-      if (getEntityId()
-          != other.getEntityId()) return false;
-      if (java.lang.Float.floatToIntBits(getEFPNBOJMHOF())
+      if (java.lang.Float.floatToIntBits(getScreenY())
           != java.lang.Float.floatToIntBits(
-              other.getEFPNBOJMHOF())) return false;
-      if (java.lang.Float.floatToIntBits(getFBJIPNLHIJM())
+              other.getScreenY())) return false;
+      if (java.lang.Float.floatToIntBits(getScreenX())
           != java.lang.Float.floatToIntBits(
-              other.getFBJIPNLHIJM())) return false;
+              other.getScreenX())) return false;
+      if (getIsRecoverKeepCurrent()
+          != other.getIsRecoverKeepCurrent()) return false;
       if (java.lang.Float.floatToIntBits(getDuration())
           != java.lang.Float.floatToIntBits(
               other.getDuration())) return false;
-      if (getIEFJNLANJNI()
-          != other.getIEFJNLANJNI()) return false;
-      if (getEFJMAKKIMCP()
-          != other.getEFJMAKKIMCP()) return false;
-      if (getKONBEJGAKGH()
-          != other.getKONBEJGAKGH()) return false;
-      if (getLDFLPMKJHEE()
-          != other.getLDFLPMKJHEE()) return false;
-      if (aGIIGOAJHHO_ != other.aGIIGOAJHHO_) return false;
-      if (java.lang.Float.floatToIntBits(getDKCCJKNOKLA())
+      if (getIsChangePlayMode()
+          != other.getIsChangePlayMode()) return false;
+      if (getIsSetFollowPos()
+          != other.getIsSetFollowPos()) return false;
+      if (hasFollowPos() != other.hasFollowPos()) return false;
+      if (hasFollowPos()) {
+        if (!getFollowPos()
+            .equals(other.getFollowPos())) return false;
+      }
+      if (getIsForce()
+          != other.getIsForce()) return false;
+      if (java.lang.Float.floatToIntBits(getCustomRadius())
           != java.lang.Float.floatToIntBits(
-              other.getDKCCJKNOKLA())) return false;
-      if (getBPANEHAKPBC()
-          != other.getBPANEHAKPBC()) return false;
-      if (getOEOFPGNKOPB()
-          != other.getOEOFPGNKOPB()) return false;
-      if (getDEGBPOEAHHC()
-          != other.getDEGBPOEAHHC()) return false;
-      if (getOOFJPNJIAGG()
-          != other.getOOFJPNJIAGG()) return false;
-      if (getHEKPMBICIPF()
-          != other.getHEKPMBICIPF()) return false;
+              other.getCustomRadius())) return false;
+      if (getIsAbsFollowPos()
+          != other.getIsAbsFollowPos()) return false;
+      if (getDisableProtect()
+          != other.getDisableProtect()) return false;
+      if (java.lang.Float.floatToIntBits(getBlendDuration())
+          != java.lang.Float.floatToIntBits(
+              other.getBlendDuration())) return false;
+      if (getBlendType()
+          != other.getBlendType()) return false;
       if (!unknownFields.equals(other.unknownFields)) return false;
       return true;
     }
@@ -850,59 +791,59 @@ public final class BeginCameraSceneLookNotifyOuterClass {
       }
       int hash = 41;
       hash = (19 * hash) + getDescriptor().hashCode();
-      if (hasPKONLLGKBAI()) {
-        hash = (37 * hash) + PKONLLGKBAI_FIELD_NUMBER;
-        hash = (53 * hash) + getPKONLLGKBAI().hashCode();
+      hash = (37 * hash) + IS_FORCE_WALK_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getIsForceWalk());
+      hash = (37 * hash) + IS_ALLOW_INPUT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getIsAllowInput());
+      hash = (37 * hash) + KEEP_ROT_TYPE_FIELD_NUMBER;
+      hash = (53 * hash) + keepRotType_;
+      hash = (37 * hash) + IS_SET_SCREEN_XY_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getIsSetScreenXy());
+      if (hasLookPos()) {
+        hash = (37 * hash) + LOOK_POS_FIELD_NUMBER;
+        hash = (53 * hash) + getLookPos().hashCode();
       }
-      if (getLEMJKJIPEEDCount() > 0) {
-        hash = (37 * hash) + LEMJKJIPEED_FIELD_NUMBER;
-        hash = (53 * hash) + getLEMJKJIPEEDList().hashCode();
-      }
-      if (hasOCJINDALGCH()) {
-        hash = (37 * hash) + OCJINDALGCH_FIELD_NUMBER;
-        hash = (53 * hash) + getOCJINDALGCH().hashCode();
-      }
-      hash = (37 * hash) + ENTITY_ID_FIELD_NUMBER;
-      hash = (53 * hash) + getEntityId();
-      hash = (37 * hash) + EFPNBOJMHOF_FIELD_NUMBER;
+      hash = (37 * hash) + SCREEN_Y_FIELD_NUMBER;
       hash = (53 * hash) + java.lang.Float.floatToIntBits(
-          getEFPNBOJMHOF());
-      hash = (37 * hash) + FBJIPNLHIJM_FIELD_NUMBER;
+          getScreenY());
+      hash = (37 * hash) + SCREEN_X_FIELD_NUMBER;
       hash = (53 * hash) + java.lang.Float.floatToIntBits(
-          getFBJIPNLHIJM());
+          getScreenX());
+      hash = (37 * hash) + IS_RECOVER_KEEP_CURRENT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getIsRecoverKeepCurrent());
       hash = (37 * hash) + DURATION_FIELD_NUMBER;
       hash = (53 * hash) + java.lang.Float.floatToIntBits(
           getDuration());
-      hash = (37 * hash) + IEFJNLANJNI_FIELD_NUMBER;
+      hash = (37 * hash) + IS_CHANGE_PLAY_MODE_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-          getIEFJNLANJNI());
-      hash = (37 * hash) + EFJMAKKIMCP_FIELD_NUMBER;
+          getIsChangePlayMode());
+      hash = (37 * hash) + IS_SET_FOLLOW_POS_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-          getEFJMAKKIMCP());
-      hash = (37 * hash) + KONBEJGAKGH_FIELD_NUMBER;
+          getIsSetFollowPos());
+      if (hasFollowPos()) {
+        hash = (37 * hash) + FOLLOW_POS_FIELD_NUMBER;
+        hash = (53 * hash) + getFollowPos().hashCode();
+      }
+      hash = (37 * hash) + IS_FORCE_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-          getKONBEJGAKGH());
-      hash = (37 * hash) + LDFLPMKJHEE_FIELD_NUMBER;
-      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-          getLDFLPMKJHEE());
-      hash = (37 * hash) + AGIIGOAJHHO_FIELD_NUMBER;
-      hash = (53 * hash) + aGIIGOAJHHO_;
-      hash = (37 * hash) + DKCCJKNOKLA_FIELD_NUMBER;
+          getIsForce());
+      hash = (37 * hash) + CUSTOM_RADIUS_FIELD_NUMBER;
       hash = (53 * hash) + java.lang.Float.floatToIntBits(
-          getDKCCJKNOKLA());
-      hash = (37 * hash) + BPANEHAKPBC_FIELD_NUMBER;
+          getCustomRadius());
+      hash = (37 * hash) + IS_ABS_FOLLOW_POS_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-          getBPANEHAKPBC());
-      hash = (37 * hash) + OEOFPGNKOPB_FIELD_NUMBER;
-      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-          getOEOFPGNKOPB());
-      hash = (37 * hash) + DEGBPOEAHHC_FIELD_NUMBER;
-      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-          getDEGBPOEAHHC());
-      hash = (37 * hash) + OOFJPNJIAGG_FIELD_NUMBER;
-      hash = (53 * hash) + getOOFJPNJIAGG();
-      hash = (37 * hash) + HEKPMBICIPF_FIELD_NUMBER;
-      hash = (53 * hash) + getHEKPMBICIPF();
+          getIsAbsFollowPos());
+      hash = (37 * hash) + DISABLE_PROTECT_FIELD_NUMBER;
+      hash = (53 * hash) + getDisableProtect();
+      hash = (37 * hash) + BLEND_DURATION_FIELD_NUMBER;
+      hash = (53 * hash) + java.lang.Float.floatToIntBits(
+          getBlendDuration());
+      hash = (37 * hash) + BLEND_TYPE_FIELD_NUMBER;
+      hash = (53 * hash) + getBlendType();
       hash = (29 * hash) + unknownFields.hashCode();
       memoizedHashCode = hash;
       return hash;
@@ -999,10 +940,6 @@ public final class BeginCameraSceneLookNotifyOuterClass {
       return builder;
     }
     /**
-     * <pre>
-     * CmdId: 2745
-     * </pre>
-     *
      * Protobuf type {@code BeginCameraSceneLookNotify}
      */
     public static final class Builder extends
@@ -1040,49 +977,49 @@ public final class BeginCameraSceneLookNotifyOuterClass {
       @java.lang.Override
       public Builder clear() {
         super.clear();
-        if (pKONLLGKBAIBuilder_ == null) {
-          pKONLLGKBAI_ = null;
-        } else {
-          pKONLLGKBAI_ = null;
-          pKONLLGKBAIBuilder_ = null;
-        }
-        lEMJKJIPEED_ = com.google.protobuf.LazyStringArrayList.EMPTY;
-        bitField0_ = (bitField0_ & ~0x00000001);
-        if (oCJINDALGCHBuilder_ == null) {
-          oCJINDALGCH_ = null;
-        } else {
-          oCJINDALGCH_ = null;
-          oCJINDALGCHBuilder_ = null;
-        }
-        entityId_ = 0;
+        isForceWalk_ = false;
 
-        eFPNBOJMHOF_ = 0F;
+        isAllowInput_ = false;
 
-        fBJIPNLHIJM_ = 0F;
+        keepRotType_ = 0;
+
+        isSetScreenXy_ = false;
+
+        if (lookPosBuilder_ == null) {
+          lookPos_ = null;
+        } else {
+          lookPos_ = null;
+          lookPosBuilder_ = null;
+        }
+        screenY_ = 0F;
+
+        screenX_ = 0F;
+
+        isRecoverKeepCurrent_ = false;
 
         duration_ = 0F;
 
-        iEFJNLANJNI_ = false;
+        isChangePlayMode_ = false;
 
-        eFJMAKKIMCP_ = false;
+        isSetFollowPos_ = false;
 
-        kONBEJGAKGH_ = false;
+        if (followPosBuilder_ == null) {
+          followPos_ = null;
+        } else {
+          followPos_ = null;
+          followPosBuilder_ = null;
+        }
+        isForce_ = false;
 
-        lDFLPMKJHEE_ = false;
+        customRadius_ = 0F;
 
-        aGIIGOAJHHO_ = 0;
+        isAbsFollowPos_ = false;
 
-        dKCCJKNOKLA_ = 0F;
+        disableProtect_ = 0;
 
-        bPANEHAKPBC_ = false;
+        blendDuration_ = 0F;
 
-        oEOFPGNKOPB_ = false;
-
-        dEGBPOEAHHC_ = false;
-
-        oOFJPNJIAGG_ = 0;
-
-        hEKPMBICIPF_ = 0;
+        blendType_ = 0;
 
         return this;
       }
@@ -1110,37 +1047,32 @@ public final class BeginCameraSceneLookNotifyOuterClass {
       @java.lang.Override
       public emu.grasscutter.net.proto.BeginCameraSceneLookNotifyOuterClass.BeginCameraSceneLookNotify buildPartial() {
         emu.grasscutter.net.proto.BeginCameraSceneLookNotifyOuterClass.BeginCameraSceneLookNotify result = new emu.grasscutter.net.proto.BeginCameraSceneLookNotifyOuterClass.BeginCameraSceneLookNotify(this);
-        int from_bitField0_ = bitField0_;
-        if (pKONLLGKBAIBuilder_ == null) {
-          result.pKONLLGKBAI_ = pKONLLGKBAI_;
+        result.isForceWalk_ = isForceWalk_;
+        result.isAllowInput_ = isAllowInput_;
+        result.keepRotType_ = keepRotType_;
+        result.isSetScreenXy_ = isSetScreenXy_;
+        if (lookPosBuilder_ == null) {
+          result.lookPos_ = lookPos_;
         } else {
-          result.pKONLLGKBAI_ = pKONLLGKBAIBuilder_.build();
+          result.lookPos_ = lookPosBuilder_.build();
         }
-        if (((bitField0_ & 0x00000001) != 0)) {
-          lEMJKJIPEED_ = lEMJKJIPEED_.getUnmodifiableView();
-          bitField0_ = (bitField0_ & ~0x00000001);
-        }
-        result.lEMJKJIPEED_ = lEMJKJIPEED_;
-        if (oCJINDALGCHBuilder_ == null) {
-          result.oCJINDALGCH_ = oCJINDALGCH_;
-        } else {
-          result.oCJINDALGCH_ = oCJINDALGCHBuilder_.build();
-        }
-        result.entityId_ = entityId_;
-        result.eFPNBOJMHOF_ = eFPNBOJMHOF_;
-        result.fBJIPNLHIJM_ = fBJIPNLHIJM_;
+        result.screenY_ = screenY_;
+        result.screenX_ = screenX_;
+        result.isRecoverKeepCurrent_ = isRecoverKeepCurrent_;
         result.duration_ = duration_;
-        result.iEFJNLANJNI_ = iEFJNLANJNI_;
-        result.eFJMAKKIMCP_ = eFJMAKKIMCP_;
-        result.kONBEJGAKGH_ = kONBEJGAKGH_;
-        result.lDFLPMKJHEE_ = lDFLPMKJHEE_;
-        result.aGIIGOAJHHO_ = aGIIGOAJHHO_;
-        result.dKCCJKNOKLA_ = dKCCJKNOKLA_;
-        result.bPANEHAKPBC_ = bPANEHAKPBC_;
-        result.oEOFPGNKOPB_ = oEOFPGNKOPB_;
-        result.dEGBPOEAHHC_ = dEGBPOEAHHC_;
-        result.oOFJPNJIAGG_ = oOFJPNJIAGG_;
-        result.hEKPMBICIPF_ = hEKPMBICIPF_;
+        result.isChangePlayMode_ = isChangePlayMode_;
+        result.isSetFollowPos_ = isSetFollowPos_;
+        if (followPosBuilder_ == null) {
+          result.followPos_ = followPos_;
+        } else {
+          result.followPos_ = followPosBuilder_.build();
+        }
+        result.isForce_ = isForce_;
+        result.customRadius_ = customRadius_;
+        result.isAbsFollowPos_ = isAbsFollowPos_;
+        result.disableProtect_ = disableProtect_;
+        result.blendDuration_ = blendDuration_;
+        result.blendType_ = blendType_;
         onBuilt();
         return result;
       }
@@ -1189,66 +1121,59 @@ public final class BeginCameraSceneLookNotifyOuterClass {
 
       public Builder mergeFrom(emu.grasscutter.net.proto.BeginCameraSceneLookNotifyOuterClass.BeginCameraSceneLookNotify other) {
         if (other == emu.grasscutter.net.proto.BeginCameraSceneLookNotifyOuterClass.BeginCameraSceneLookNotify.getDefaultInstance()) return this;
-        if (other.hasPKONLLGKBAI()) {
-          mergePKONLLGKBAI(other.getPKONLLGKBAI());
+        if (other.getIsForceWalk() != false) {
+          setIsForceWalk(other.getIsForceWalk());
         }
-        if (!other.lEMJKJIPEED_.isEmpty()) {
-          if (lEMJKJIPEED_.isEmpty()) {
-            lEMJKJIPEED_ = other.lEMJKJIPEED_;
-            bitField0_ = (bitField0_ & ~0x00000001);
-          } else {
-            ensureLEMJKJIPEEDIsMutable();
-            lEMJKJIPEED_.addAll(other.lEMJKJIPEED_);
-          }
-          onChanged();
+        if (other.getIsAllowInput() != false) {
+          setIsAllowInput(other.getIsAllowInput());
         }
-        if (other.hasOCJINDALGCH()) {
-          mergeOCJINDALGCH(other.getOCJINDALGCH());
+        if (other.keepRotType_ != 0) {
+          setKeepRotTypeValue(other.getKeepRotTypeValue());
         }
-        if (other.getEntityId() != 0) {
-          setEntityId(other.getEntityId());
+        if (other.getIsSetScreenXy() != false) {
+          setIsSetScreenXy(other.getIsSetScreenXy());
         }
-        if (other.getEFPNBOJMHOF() != 0F) {
-          setEFPNBOJMHOF(other.getEFPNBOJMHOF());
+        if (other.hasLookPos()) {
+          mergeLookPos(other.getLookPos());
         }
-        if (other.getFBJIPNLHIJM() != 0F) {
-          setFBJIPNLHIJM(other.getFBJIPNLHIJM());
+        if (other.getScreenY() != 0F) {
+          setScreenY(other.getScreenY());
+        }
+        if (other.getScreenX() != 0F) {
+          setScreenX(other.getScreenX());
+        }
+        if (other.getIsRecoverKeepCurrent() != false) {
+          setIsRecoverKeepCurrent(other.getIsRecoverKeepCurrent());
         }
         if (other.getDuration() != 0F) {
           setDuration(other.getDuration());
         }
-        if (other.getIEFJNLANJNI() != false) {
-          setIEFJNLANJNI(other.getIEFJNLANJNI());
+        if (other.getIsChangePlayMode() != false) {
+          setIsChangePlayMode(other.getIsChangePlayMode());
         }
-        if (other.getEFJMAKKIMCP() != false) {
-          setEFJMAKKIMCP(other.getEFJMAKKIMCP());
+        if (other.getIsSetFollowPos() != false) {
+          setIsSetFollowPos(other.getIsSetFollowPos());
         }
-        if (other.getKONBEJGAKGH() != false) {
-          setKONBEJGAKGH(other.getKONBEJGAKGH());
+        if (other.hasFollowPos()) {
+          mergeFollowPos(other.getFollowPos());
         }
-        if (other.getLDFLPMKJHEE() != false) {
-          setLDFLPMKJHEE(other.getLDFLPMKJHEE());
+        if (other.getIsForce() != false) {
+          setIsForce(other.getIsForce());
         }
-        if (other.aGIIGOAJHHO_ != 0) {
-          setAGIIGOAJHHOValue(other.getAGIIGOAJHHOValue());
+        if (other.getCustomRadius() != 0F) {
+          setCustomRadius(other.getCustomRadius());
         }
-        if (other.getDKCCJKNOKLA() != 0F) {
-          setDKCCJKNOKLA(other.getDKCCJKNOKLA());
+        if (other.getIsAbsFollowPos() != false) {
+          setIsAbsFollowPos(other.getIsAbsFollowPos());
         }
-        if (other.getBPANEHAKPBC() != false) {
-          setBPANEHAKPBC(other.getBPANEHAKPBC());
+        if (other.getDisableProtect() != 0) {
+          setDisableProtect(other.getDisableProtect());
         }
-        if (other.getOEOFPGNKOPB() != false) {
-          setOEOFPGNKOPB(other.getOEOFPGNKOPB());
+        if (other.getBlendDuration() != 0F) {
+          setBlendDuration(other.getBlendDuration());
         }
-        if (other.getDEGBPOEAHHC() != false) {
-          setDEGBPOEAHHC(other.getDEGBPOEAHHC());
-        }
-        if (other.getOOFJPNJIAGG() != 0) {
-          setOOFJPNJIAGG(other.getOOFJPNJIAGG());
-        }
-        if (other.getHEKPMBICIPF() != 0) {
-          setHEKPMBICIPF(other.getHEKPMBICIPF());
+        if (other.getBlendType() != 0) {
+          setBlendType(other.getBlendType());
         }
         this.mergeUnknownFields(other.unknownFields);
         onChanged();
@@ -1278,452 +1203,369 @@ public final class BeginCameraSceneLookNotifyOuterClass {
         }
         return this;
       }
-      private int bitField0_;
 
-      private emu.grasscutter.net.proto.VectorOuterClass.Vector pKONLLGKBAI_;
-      private com.google.protobuf.SingleFieldBuilderV3<
-          emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder> pKONLLGKBAIBuilder_;
+      private boolean isForceWalk_ ;
       /**
-       * <code>.Vector PKONLLGKBAI = 1;</code>
-       * @return Whether the pKONLLGKBAI field is set.
+       * <code>bool is_force_walk = 2;</code>
+       * @return The isForceWalk.
        */
-      public boolean hasPKONLLGKBAI() {
-        return pKONLLGKBAIBuilder_ != null || pKONLLGKBAI_ != null;
+      @java.lang.Override
+      public boolean getIsForceWalk() {
+        return isForceWalk_;
       }
       /**
-       * <code>.Vector PKONLLGKBAI = 1;</code>
-       * @return The pKONLLGKBAI.
+       * <code>bool is_force_walk = 2;</code>
+       * @param value The isForceWalk to set.
+       * @return This builder for chaining.
        */
-      public emu.grasscutter.net.proto.VectorOuterClass.Vector getPKONLLGKBAI() {
-        if (pKONLLGKBAIBuilder_ == null) {
-          return pKONLLGKBAI_ == null ? emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : pKONLLGKBAI_;
+      public Builder setIsForceWalk(boolean value) {
+
+        isForceWalk_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>bool is_force_walk = 2;</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearIsForceWalk() {
+
+        isForceWalk_ = false;
+        onChanged();
+        return this;
+      }
+
+      private boolean isAllowInput_ ;
+      /**
+       * <code>bool is_allow_input = 3;</code>
+       * @return The isAllowInput.
+       */
+      @java.lang.Override
+      public boolean getIsAllowInput() {
+        return isAllowInput_;
+      }
+      /**
+       * <code>bool is_allow_input = 3;</code>
+       * @param value The isAllowInput to set.
+       * @return This builder for chaining.
+       */
+      public Builder setIsAllowInput(boolean value) {
+
+        isAllowInput_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>bool is_allow_input = 3;</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearIsAllowInput() {
+
+        isAllowInput_ = false;
+        onChanged();
+        return this;
+      }
+
+      private int keepRotType_ = 0;
+      /**
+       * <code>.KeepRotType keep_rot_type = 4;</code>
+       * @return The enum numeric value on the wire for keepRotType.
+       */
+      @java.lang.Override public int getKeepRotTypeValue() {
+        return keepRotType_;
+      }
+      /**
+       * <code>.KeepRotType keep_rot_type = 4;</code>
+       * @param value The enum numeric value on the wire for keepRotType to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKeepRotTypeValue(int value) {
+
+        keepRotType_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>.KeepRotType keep_rot_type = 4;</code>
+       * @return The keepRotType.
+       */
+      @java.lang.Override
+      public emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType getKeepRotType() {
+        @SuppressWarnings("deprecation")
+        emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType result = emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.valueOf(keepRotType_);
+        return result == null ? emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.UNRECOGNIZED : result;
+      }
+      /**
+       * <code>.KeepRotType keep_rot_type = 4;</code>
+       * @param value The keepRotType to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKeepRotType(emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType value) {
+        if (value == null) {
+          throw new NullPointerException();
+        }
+
+        keepRotType_ = value.getNumber();
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>.KeepRotType keep_rot_type = 4;</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKeepRotType() {
+
+        keepRotType_ = 0;
+        onChanged();
+        return this;
+      }
+
+      private boolean isSetScreenXy_ ;
+      /**
+       * <code>bool is_set_screen_xy = 5;</code>
+       * @return The isSetScreenXy.
+       */
+      @java.lang.Override
+      public boolean getIsSetScreenXy() {
+        return isSetScreenXy_;
+      }
+      /**
+       * <code>bool is_set_screen_xy = 5;</code>
+       * @param value The isSetScreenXy to set.
+       * @return This builder for chaining.
+       */
+      public Builder setIsSetScreenXy(boolean value) {
+
+        isSetScreenXy_ = value;
+        onChanged();
+        return this;
+      }
+      /**
+       * <code>bool is_set_screen_xy = 5;</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearIsSetScreenXy() {
+
+        isSetScreenXy_ = false;
+        onChanged();
+        return this;
+      }
+
+      private emu.grasscutter.net.proto.VectorOuterClass.Vector lookPos_;
+      private com.google.protobuf.SingleFieldBuilderV3<
+          emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder> lookPosBuilder_;
+      /**
+       * <code>.Vector look_pos = 6;</code>
+       * @return Whether the lookPos field is set.
+       */
+      public boolean hasLookPos() {
+        return lookPosBuilder_ != null || lookPos_ != null;
+      }
+      /**
+       * <code>.Vector look_pos = 6;</code>
+       * @return The lookPos.
+       */
+      public emu.grasscutter.net.proto.VectorOuterClass.Vector getLookPos() {
+        if (lookPosBuilder_ == null) {
+          return lookPos_ == null ? emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : lookPos_;
         } else {
-          return pKONLLGKBAIBuilder_.getMessage();
+          return lookPosBuilder_.getMessage();
         }
       }
       /**
-       * <code>.Vector PKONLLGKBAI = 1;</code>
+       * <code>.Vector look_pos = 6;</code>
        */
-      public Builder setPKONLLGKBAI(emu.grasscutter.net.proto.VectorOuterClass.Vector value) {
-        if (pKONLLGKBAIBuilder_ == null) {
+      public Builder setLookPos(emu.grasscutter.net.proto.VectorOuterClass.Vector value) {
+        if (lookPosBuilder_ == null) {
           if (value == null) {
             throw new NullPointerException();
           }
-          pKONLLGKBAI_ = value;
+          lookPos_ = value;
           onChanged();
         } else {
-          pKONLLGKBAIBuilder_.setMessage(value);
+          lookPosBuilder_.setMessage(value);
         }
 
         return this;
       }
       /**
-       * <code>.Vector PKONLLGKBAI = 1;</code>
+       * <code>.Vector look_pos = 6;</code>
        */
-      public Builder setPKONLLGKBAI(
+      public Builder setLookPos(
           emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder builderForValue) {
-        if (pKONLLGKBAIBuilder_ == null) {
-          pKONLLGKBAI_ = builderForValue.build();
+        if (lookPosBuilder_ == null) {
+          lookPos_ = builderForValue.build();
           onChanged();
         } else {
-          pKONLLGKBAIBuilder_.setMessage(builderForValue.build());
+          lookPosBuilder_.setMessage(builderForValue.build());
         }
 
         return this;
       }
       /**
-       * <code>.Vector PKONLLGKBAI = 1;</code>
+       * <code>.Vector look_pos = 6;</code>
        */
-      public Builder mergePKONLLGKBAI(emu.grasscutter.net.proto.VectorOuterClass.Vector value) {
-        if (pKONLLGKBAIBuilder_ == null) {
-          if (pKONLLGKBAI_ != null) {
-            pKONLLGKBAI_ =
-              emu.grasscutter.net.proto.VectorOuterClass.Vector.newBuilder(pKONLLGKBAI_).mergeFrom(value).buildPartial();
+      public Builder mergeLookPos(emu.grasscutter.net.proto.VectorOuterClass.Vector value) {
+        if (lookPosBuilder_ == null) {
+          if (lookPos_ != null) {
+            lookPos_ =
+              emu.grasscutter.net.proto.VectorOuterClass.Vector.newBuilder(lookPos_).mergeFrom(value).buildPartial();
           } else {
-            pKONLLGKBAI_ = value;
+            lookPos_ = value;
           }
           onChanged();
         } else {
-          pKONLLGKBAIBuilder_.mergeFrom(value);
+          lookPosBuilder_.mergeFrom(value);
         }
 
         return this;
       }
       /**
-       * <code>.Vector PKONLLGKBAI = 1;</code>
+       * <code>.Vector look_pos = 6;</code>
        */
-      public Builder clearPKONLLGKBAI() {
-        if (pKONLLGKBAIBuilder_ == null) {
-          pKONLLGKBAI_ = null;
+      public Builder clearLookPos() {
+        if (lookPosBuilder_ == null) {
+          lookPos_ = null;
           onChanged();
         } else {
-          pKONLLGKBAI_ = null;
-          pKONLLGKBAIBuilder_ = null;
+          lookPos_ = null;
+          lookPosBuilder_ = null;
         }
 
         return this;
       }
       /**
-       * <code>.Vector PKONLLGKBAI = 1;</code>
+       * <code>.Vector look_pos = 6;</code>
        */
-      public emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder getPKONLLGKBAIBuilder() {
-        
+      public emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder getLookPosBuilder() {
+
         onChanged();
-        return getPKONLLGKBAIFieldBuilder().getBuilder();
+        return getLookPosFieldBuilder().getBuilder();
       }
       /**
-       * <code>.Vector PKONLLGKBAI = 1;</code>
+       * <code>.Vector look_pos = 6;</code>
        */
-      public emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getPKONLLGKBAIOrBuilder() {
-        if (pKONLLGKBAIBuilder_ != null) {
-          return pKONLLGKBAIBuilder_.getMessageOrBuilder();
+      public emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getLookPosOrBuilder() {
+        if (lookPosBuilder_ != null) {
+          return lookPosBuilder_.getMessageOrBuilder();
         } else {
-          return pKONLLGKBAI_ == null ?
-              emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : pKONLLGKBAI_;
+          return lookPos_ == null ?
+              emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : lookPos_;
         }
       }
       /**
-       * <code>.Vector PKONLLGKBAI = 1;</code>
+       * <code>.Vector look_pos = 6;</code>
        */
       private com.google.protobuf.SingleFieldBuilderV3<
-          emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder> 
-          getPKONLLGKBAIFieldBuilder() {
-        if (pKONLLGKBAIBuilder_ == null) {
-          pKONLLGKBAIBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+          emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder>
+          getLookPosFieldBuilder() {
+        if (lookPosBuilder_ == null) {
+          lookPosBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
               emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder>(
-                  getPKONLLGKBAI(),
+                  getLookPos(),
                   getParentForChildren(),
                   isClean());
-          pKONLLGKBAI_ = null;
+          lookPos_ = null;
         }
-        return pKONLLGKBAIBuilder_;
+        return lookPosBuilder_;
       }
 
-      private com.google.protobuf.LazyStringList lEMJKJIPEED_ = com.google.protobuf.LazyStringArrayList.EMPTY;
-      private void ensureLEMJKJIPEEDIsMutable() {
-        if (!((bitField0_ & 0x00000001) != 0)) {
-          lEMJKJIPEED_ = new com.google.protobuf.LazyStringArrayList(lEMJKJIPEED_);
-          bitField0_ |= 0x00000001;
-         }
-      }
+      private float screenY_ ;
       /**
-       * <code>repeated string LEMJKJIPEED = 7;</code>
-       * @return A list containing the lEMJKJIPEED.
-       */
-      public com.google.protobuf.ProtocolStringList
-          getLEMJKJIPEEDList() {
-        return lEMJKJIPEED_.getUnmodifiableView();
-      }
-      /**
-       * <code>repeated string LEMJKJIPEED = 7;</code>
-       * @return The count of lEMJKJIPEED.
-       */
-      public int getLEMJKJIPEEDCount() {
-        return lEMJKJIPEED_.size();
-      }
-      /**
-       * <code>repeated string LEMJKJIPEED = 7;</code>
-       * @param index The index of the element to return.
-       * @return The lEMJKJIPEED at the given index.
-       */
-      public java.lang.String getLEMJKJIPEED(int index) {
-        return lEMJKJIPEED_.get(index);
-      }
-      /**
-       * <code>repeated string LEMJKJIPEED = 7;</code>
-       * @param index The index of the value to return.
-       * @return The bytes of the lEMJKJIPEED at the given index.
-       */
-      public com.google.protobuf.ByteString
-          getLEMJKJIPEEDBytes(int index) {
-        return lEMJKJIPEED_.getByteString(index);
-      }
-      /**
-       * <code>repeated string LEMJKJIPEED = 7;</code>
-       * @param index The index to set the value at.
-       * @param value The lEMJKJIPEED to set.
-       * @return This builder for chaining.
-       */
-      public Builder setLEMJKJIPEED(
-          int index, java.lang.String value) {
-        if (value == null) {
-    throw new NullPointerException();
-  }
-  ensureLEMJKJIPEEDIsMutable();
-        lEMJKJIPEED_.set(index, value);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>repeated string LEMJKJIPEED = 7;</code>
-       * @param value The lEMJKJIPEED to add.
-       * @return This builder for chaining.
-       */
-      public Builder addLEMJKJIPEED(
-          java.lang.String value) {
-        if (value == null) {
-    throw new NullPointerException();
-  }
-  ensureLEMJKJIPEEDIsMutable();
-        lEMJKJIPEED_.add(value);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>repeated string LEMJKJIPEED = 7;</code>
-       * @param values The lEMJKJIPEED to add.
-       * @return This builder for chaining.
-       */
-      public Builder addAllLEMJKJIPEED(
-          java.lang.Iterable<java.lang.String> values) {
-        ensureLEMJKJIPEEDIsMutable();
-        com.google.protobuf.AbstractMessageLite.Builder.addAll(
-            values, lEMJKJIPEED_);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>repeated string LEMJKJIPEED = 7;</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearLEMJKJIPEED() {
-        lEMJKJIPEED_ = com.google.protobuf.LazyStringArrayList.EMPTY;
-        bitField0_ = (bitField0_ & ~0x00000001);
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>repeated string LEMJKJIPEED = 7;</code>
-       * @param value The bytes of the lEMJKJIPEED to add.
-       * @return This builder for chaining.
-       */
-      public Builder addLEMJKJIPEEDBytes(
-          com.google.protobuf.ByteString value) {
-        if (value == null) {
-    throw new NullPointerException();
-  }
-  checkByteStringIsUtf8(value);
-        ensureLEMJKJIPEEDIsMutable();
-        lEMJKJIPEED_.add(value);
-        onChanged();
-        return this;
-      }
-
-      private emu.grasscutter.net.proto.VectorOuterClass.Vector oCJINDALGCH_;
-      private com.google.protobuf.SingleFieldBuilderV3<
-          emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder> oCJINDALGCHBuilder_;
-      /**
-       * <code>.Vector OCJINDALGCH = 16;</code>
-       * @return Whether the oCJINDALGCH field is set.
-       */
-      public boolean hasOCJINDALGCH() {
-        return oCJINDALGCHBuilder_ != null || oCJINDALGCH_ != null;
-      }
-      /**
-       * <code>.Vector OCJINDALGCH = 16;</code>
-       * @return The oCJINDALGCH.
-       */
-      public emu.grasscutter.net.proto.VectorOuterClass.Vector getOCJINDALGCH() {
-        if (oCJINDALGCHBuilder_ == null) {
-          return oCJINDALGCH_ == null ? emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : oCJINDALGCH_;
-        } else {
-          return oCJINDALGCHBuilder_.getMessage();
-        }
-      }
-      /**
-       * <code>.Vector OCJINDALGCH = 16;</code>
-       */
-      public Builder setOCJINDALGCH(emu.grasscutter.net.proto.VectorOuterClass.Vector value) {
-        if (oCJINDALGCHBuilder_ == null) {
-          if (value == null) {
-            throw new NullPointerException();
-          }
-          oCJINDALGCH_ = value;
-          onChanged();
-        } else {
-          oCJINDALGCHBuilder_.setMessage(value);
-        }
-
-        return this;
-      }
-      /**
-       * <code>.Vector OCJINDALGCH = 16;</code>
-       */
-      public Builder setOCJINDALGCH(
-          emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder builderForValue) {
-        if (oCJINDALGCHBuilder_ == null) {
-          oCJINDALGCH_ = builderForValue.build();
-          onChanged();
-        } else {
-          oCJINDALGCHBuilder_.setMessage(builderForValue.build());
-        }
-
-        return this;
-      }
-      /**
-       * <code>.Vector OCJINDALGCH = 16;</code>
-       */
-      public Builder mergeOCJINDALGCH(emu.grasscutter.net.proto.VectorOuterClass.Vector value) {
-        if (oCJINDALGCHBuilder_ == null) {
-          if (oCJINDALGCH_ != null) {
-            oCJINDALGCH_ =
-              emu.grasscutter.net.proto.VectorOuterClass.Vector.newBuilder(oCJINDALGCH_).mergeFrom(value).buildPartial();
-          } else {
-            oCJINDALGCH_ = value;
-          }
-          onChanged();
-        } else {
-          oCJINDALGCHBuilder_.mergeFrom(value);
-        }
-
-        return this;
-      }
-      /**
-       * <code>.Vector OCJINDALGCH = 16;</code>
-       */
-      public Builder clearOCJINDALGCH() {
-        if (oCJINDALGCHBuilder_ == null) {
-          oCJINDALGCH_ = null;
-          onChanged();
-        } else {
-          oCJINDALGCH_ = null;
-          oCJINDALGCHBuilder_ = null;
-        }
-
-        return this;
-      }
-      /**
-       * <code>.Vector OCJINDALGCH = 16;</code>
-       */
-      public emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder getOCJINDALGCHBuilder() {
-        
-        onChanged();
-        return getOCJINDALGCHFieldBuilder().getBuilder();
-      }
-      /**
-       * <code>.Vector OCJINDALGCH = 16;</code>
-       */
-      public emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getOCJINDALGCHOrBuilder() {
-        if (oCJINDALGCHBuilder_ != null) {
-          return oCJINDALGCHBuilder_.getMessageOrBuilder();
-        } else {
-          return oCJINDALGCH_ == null ?
-              emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : oCJINDALGCH_;
-        }
-      }
-      /**
-       * <code>.Vector OCJINDALGCH = 16;</code>
-       */
-      private com.google.protobuf.SingleFieldBuilderV3<
-          emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder> 
-          getOCJINDALGCHFieldBuilder() {
-        if (oCJINDALGCHBuilder_ == null) {
-          oCJINDALGCHBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
-              emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder>(
-                  getOCJINDALGCH(),
-                  getParentForChildren(),
-                  isClean());
-          oCJINDALGCH_ = null;
-        }
-        return oCJINDALGCHBuilder_;
-      }
-
-      private int entityId_ ;
-      /**
-       * <code>uint32 entity_id = 534;</code>
-       * @return The entityId.
+       * <code>float screen_y = 7;</code>
+       * @return The screenY.
        */
       @java.lang.Override
-      public int getEntityId() {
-        return entityId_;
+      public float getScreenY() {
+        return screenY_;
       }
       /**
-       * <code>uint32 entity_id = 534;</code>
-       * @param value The entityId to set.
+       * <code>float screen_y = 7;</code>
+       * @param value The screenY to set.
        * @return This builder for chaining.
        */
-      public Builder setEntityId(int value) {
-        
-        entityId_ = value;
+      public Builder setScreenY(float value) {
+
+        screenY_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>uint32 entity_id = 534;</code>
+       * <code>float screen_y = 7;</code>
        * @return This builder for chaining.
        */
-      public Builder clearEntityId() {
-        
-        entityId_ = 0;
+      public Builder clearScreenY() {
+
+        screenY_ = 0F;
         onChanged();
         return this;
       }
 
-      private float eFPNBOJMHOF_ ;
+      private float screenX_ ;
       /**
-       * <code>float EFPNBOJMHOF = 506;</code>
-       * @return The eFPNBOJMHOF.
+       * <code>float screen_x = 8;</code>
+       * @return The screenX.
        */
       @java.lang.Override
-      public float getEFPNBOJMHOF() {
-        return eFPNBOJMHOF_;
+      public float getScreenX() {
+        return screenX_;
       }
       /**
-       * <code>float EFPNBOJMHOF = 506;</code>
-       * @param value The eFPNBOJMHOF to set.
+       * <code>float screen_x = 8;</code>
+       * @param value The screenX to set.
        * @return This builder for chaining.
        */
-      public Builder setEFPNBOJMHOF(float value) {
-        
-        eFPNBOJMHOF_ = value;
+      public Builder setScreenX(float value) {
+
+        screenX_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>float EFPNBOJMHOF = 506;</code>
+       * <code>float screen_x = 8;</code>
        * @return This builder for chaining.
        */
-      public Builder clearEFPNBOJMHOF() {
-        
-        eFPNBOJMHOF_ = 0F;
+      public Builder clearScreenX() {
+
+        screenX_ = 0F;
         onChanged();
         return this;
       }
 
-      private float fBJIPNLHIJM_ ;
+      private boolean isRecoverKeepCurrent_ ;
       /**
-       * <code>float FBJIPNLHIJM = 9;</code>
-       * @return The fBJIPNLHIJM.
+       * <code>bool is_recover_keep_current = 9;</code>
+       * @return The isRecoverKeepCurrent.
        */
       @java.lang.Override
-      public float getFBJIPNLHIJM() {
-        return fBJIPNLHIJM_;
+      public boolean getIsRecoverKeepCurrent() {
+        return isRecoverKeepCurrent_;
       }
       /**
-       * <code>float FBJIPNLHIJM = 9;</code>
-       * @param value The fBJIPNLHIJM to set.
+       * <code>bool is_recover_keep_current = 9;</code>
+       * @param value The isRecoverKeepCurrent to set.
        * @return This builder for chaining.
        */
-      public Builder setFBJIPNLHIJM(float value) {
-        
-        fBJIPNLHIJM_ = value;
+      public Builder setIsRecoverKeepCurrent(boolean value) {
+
+        isRecoverKeepCurrent_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>float FBJIPNLHIJM = 9;</code>
+       * <code>bool is_recover_keep_current = 9;</code>
        * @return This builder for chaining.
        */
-      public Builder clearFBJIPNLHIJM() {
-        
-        fBJIPNLHIJM_ = 0F;
+      public Builder clearIsRecoverKeepCurrent() {
+
+        isRecoverKeepCurrent_ = false;
         onChanged();
         return this;
       }
 
       private float duration_ ;
       /**
-       * <code>float duration = 2;</code>
+       * <code>float duration = 10;</code>
        * @return The duration.
        */
       @java.lang.Override
@@ -1731,387 +1573,390 @@ public final class BeginCameraSceneLookNotifyOuterClass {
         return duration_;
       }
       /**
-       * <code>float duration = 2;</code>
+       * <code>float duration = 10;</code>
        * @param value The duration to set.
        * @return This builder for chaining.
        */
       public Builder setDuration(float value) {
-        
+
         duration_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>float duration = 2;</code>
+       * <code>float duration = 10;</code>
        * @return This builder for chaining.
        */
       public Builder clearDuration() {
-        
+
         duration_ = 0F;
         onChanged();
         return this;
       }
 
-      private boolean iEFJNLANJNI_ ;
+      private boolean isChangePlayMode_ ;
       /**
-       * <code>bool IEFJNLANJNI = 8;</code>
-       * @return The iEFJNLANJNI.
+       * <code>bool is_change_play_mode = 11;</code>
+       * @return The isChangePlayMode.
        */
       @java.lang.Override
-      public boolean getIEFJNLANJNI() {
-        return iEFJNLANJNI_;
+      public boolean getIsChangePlayMode() {
+        return isChangePlayMode_;
       }
       /**
-       * <code>bool IEFJNLANJNI = 8;</code>
-       * @param value The iEFJNLANJNI to set.
+       * <code>bool is_change_play_mode = 11;</code>
+       * @param value The isChangePlayMode to set.
        * @return This builder for chaining.
        */
-      public Builder setIEFJNLANJNI(boolean value) {
-        
-        iEFJNLANJNI_ = value;
+      public Builder setIsChangePlayMode(boolean value) {
+
+        isChangePlayMode_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>bool IEFJNLANJNI = 8;</code>
+       * <code>bool is_change_play_mode = 11;</code>
        * @return This builder for chaining.
        */
-      public Builder clearIEFJNLANJNI() {
-        
-        iEFJNLANJNI_ = false;
+      public Builder clearIsChangePlayMode() {
+
+        isChangePlayMode_ = false;
         onChanged();
         return this;
       }
 
-      private boolean eFJMAKKIMCP_ ;
+      private boolean isSetFollowPos_ ;
       /**
-       * <code>bool EFJMAKKIMCP = 4;</code>
-       * @return The eFJMAKKIMCP.
+       * <code>bool is_set_follow_pos = 12;</code>
+       * @return The isSetFollowPos.
        */
       @java.lang.Override
-      public boolean getEFJMAKKIMCP() {
-        return eFJMAKKIMCP_;
+      public boolean getIsSetFollowPos() {
+        return isSetFollowPos_;
       }
       /**
-       * <code>bool EFJMAKKIMCP = 4;</code>
-       * @param value The eFJMAKKIMCP to set.
+       * <code>bool is_set_follow_pos = 12;</code>
+       * @param value The isSetFollowPos to set.
        * @return This builder for chaining.
        */
-      public Builder setEFJMAKKIMCP(boolean value) {
-        
-        eFJMAKKIMCP_ = value;
+      public Builder setIsSetFollowPos(boolean value) {
+
+        isSetFollowPos_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>bool EFJMAKKIMCP = 4;</code>
+       * <code>bool is_set_follow_pos = 12;</code>
        * @return This builder for chaining.
        */
-      public Builder clearEFJMAKKIMCP() {
-        
-        eFJMAKKIMCP_ = false;
+      public Builder clearIsSetFollowPos() {
+
+        isSetFollowPos_ = false;
         onChanged();
         return this;
       }
 
-      private boolean kONBEJGAKGH_ ;
+      private emu.grasscutter.net.proto.VectorOuterClass.Vector followPos_;
+      private com.google.protobuf.SingleFieldBuilderV3<
+          emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder> followPosBuilder_;
       /**
-       * <code>bool KONBEJGAKGH = 10;</code>
-       * @return The kONBEJGAKGH.
+       * <code>.Vector follow_pos = 13;</code>
+       * @return Whether the followPos field is set.
        */
-      @java.lang.Override
-      public boolean getKONBEJGAKGH() {
-        return kONBEJGAKGH_;
+      public boolean hasFollowPos() {
+        return followPosBuilder_ != null || followPos_ != null;
       }
       /**
-       * <code>bool KONBEJGAKGH = 10;</code>
-       * @param value The kONBEJGAKGH to set.
-       * @return This builder for chaining.
+       * <code>.Vector follow_pos = 13;</code>
+       * @return The followPos.
        */
-      public Builder setKONBEJGAKGH(boolean value) {
-        
-        kONBEJGAKGH_ = value;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>bool KONBEJGAKGH = 10;</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearKONBEJGAKGH() {
-        
-        kONBEJGAKGH_ = false;
-        onChanged();
-        return this;
-      }
-
-      private boolean lDFLPMKJHEE_ ;
-      /**
-       * <code>bool LDFLPMKJHEE = 5;</code>
-       * @return The lDFLPMKJHEE.
-       */
-      @java.lang.Override
-      public boolean getLDFLPMKJHEE() {
-        return lDFLPMKJHEE_;
-      }
-      /**
-       * <code>bool LDFLPMKJHEE = 5;</code>
-       * @param value The lDFLPMKJHEE to set.
-       * @return This builder for chaining.
-       */
-      public Builder setLDFLPMKJHEE(boolean value) {
-        
-        lDFLPMKJHEE_ = value;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>bool LDFLPMKJHEE = 5;</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearLDFLPMKJHEE() {
-        
-        lDFLPMKJHEE_ = false;
-        onChanged();
-        return this;
-      }
-
-      private int aGIIGOAJHHO_ = 0;
-      /**
-       * <code>.KeepRotType AGIIGOAJHHO = 3;</code>
-       * @return The enum numeric value on the wire for aGIIGOAJHHO.
-       */
-      @java.lang.Override public int getAGIIGOAJHHOValue() {
-        return aGIIGOAJHHO_;
-      }
-      /**
-       * <code>.KeepRotType AGIIGOAJHHO = 3;</code>
-       * @param value The enum numeric value on the wire for aGIIGOAJHHO to set.
-       * @return This builder for chaining.
-       */
-      public Builder setAGIIGOAJHHOValue(int value) {
-        
-        aGIIGOAJHHO_ = value;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>.KeepRotType AGIIGOAJHHO = 3;</code>
-       * @return The aGIIGOAJHHO.
-       */
-      @java.lang.Override
-      public emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType getAGIIGOAJHHO() {
-        @SuppressWarnings("deprecation")
-        emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType result = emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.valueOf(aGIIGOAJHHO_);
-        return result == null ? emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType.UNRECOGNIZED : result;
-      }
-      /**
-       * <code>.KeepRotType AGIIGOAJHHO = 3;</code>
-       * @param value The aGIIGOAJHHO to set.
-       * @return This builder for chaining.
-       */
-      public Builder setAGIIGOAJHHO(emu.grasscutter.net.proto.KeepRotTypeOuterClass.KeepRotType value) {
-        if (value == null) {
-          throw new NullPointerException();
+      public emu.grasscutter.net.proto.VectorOuterClass.Vector getFollowPos() {
+        if (followPosBuilder_ == null) {
+          return followPos_ == null ? emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : followPos_;
+        } else {
+          return followPosBuilder_.getMessage();
         }
-        
-        aGIIGOAJHHO_ = value.getNumber();
+      }
+      /**
+       * <code>.Vector follow_pos = 13;</code>
+       */
+      public Builder setFollowPos(emu.grasscutter.net.proto.VectorOuterClass.Vector value) {
+        if (followPosBuilder_ == null) {
+          if (value == null) {
+            throw new NullPointerException();
+          }
+          followPos_ = value;
+          onChanged();
+        } else {
+          followPosBuilder_.setMessage(value);
+        }
+
+        return this;
+      }
+      /**
+       * <code>.Vector follow_pos = 13;</code>
+       */
+      public Builder setFollowPos(
+          emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder builderForValue) {
+        if (followPosBuilder_ == null) {
+          followPos_ = builderForValue.build();
+          onChanged();
+        } else {
+          followPosBuilder_.setMessage(builderForValue.build());
+        }
+
+        return this;
+      }
+      /**
+       * <code>.Vector follow_pos = 13;</code>
+       */
+      public Builder mergeFollowPos(emu.grasscutter.net.proto.VectorOuterClass.Vector value) {
+        if (followPosBuilder_ == null) {
+          if (followPos_ != null) {
+            followPos_ =
+              emu.grasscutter.net.proto.VectorOuterClass.Vector.newBuilder(followPos_).mergeFrom(value).buildPartial();
+          } else {
+            followPos_ = value;
+          }
+          onChanged();
+        } else {
+          followPosBuilder_.mergeFrom(value);
+        }
+
+        return this;
+      }
+      /**
+       * <code>.Vector follow_pos = 13;</code>
+       */
+      public Builder clearFollowPos() {
+        if (followPosBuilder_ == null) {
+          followPos_ = null;
+          onChanged();
+        } else {
+          followPos_ = null;
+          followPosBuilder_ = null;
+        }
+
+        return this;
+      }
+      /**
+       * <code>.Vector follow_pos = 13;</code>
+       */
+      public emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder getFollowPosBuilder() {
+
+        onChanged();
+        return getFollowPosFieldBuilder().getBuilder();
+      }
+      /**
+       * <code>.Vector follow_pos = 13;</code>
+       */
+      public emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder getFollowPosOrBuilder() {
+        if (followPosBuilder_ != null) {
+          return followPosBuilder_.getMessageOrBuilder();
+        } else {
+          return followPos_ == null ?
+              emu.grasscutter.net.proto.VectorOuterClass.Vector.getDefaultInstance() : followPos_;
+        }
+      }
+      /**
+       * <code>.Vector follow_pos = 13;</code>
+       */
+      private com.google.protobuf.SingleFieldBuilderV3<
+          emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder>
+          getFollowPosFieldBuilder() {
+        if (followPosBuilder_ == null) {
+          followPosBuilder_ = new com.google.protobuf.SingleFieldBuilderV3<
+              emu.grasscutter.net.proto.VectorOuterClass.Vector, emu.grasscutter.net.proto.VectorOuterClass.Vector.Builder, emu.grasscutter.net.proto.VectorOuterClass.VectorOrBuilder>(
+                  getFollowPos(),
+                  getParentForChildren(),
+                  isClean());
+          followPos_ = null;
+        }
+        return followPosBuilder_;
+      }
+
+      private boolean isForce_ ;
+      /**
+       * <code>bool is_force = 14;</code>
+       * @return The isForce.
+       */
+      @java.lang.Override
+      public boolean getIsForce() {
+        return isForce_;
+      }
+      /**
+       * <code>bool is_force = 14;</code>
+       * @param value The isForce to set.
+       * @return This builder for chaining.
+       */
+      public Builder setIsForce(boolean value) {
+
+        isForce_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>.KeepRotType AGIIGOAJHHO = 3;</code>
+       * <code>bool is_force = 14;</code>
        * @return This builder for chaining.
        */
-      public Builder clearAGIIGOAJHHO() {
-        
-        aGIIGOAJHHO_ = 0;
+      public Builder clearIsForce() {
+
+        isForce_ = false;
         onChanged();
         return this;
       }
 
-      private float dKCCJKNOKLA_ ;
+      private float customRadius_ ;
       /**
-       * <code>float DKCCJKNOKLA = 6;</code>
-       * @return The dKCCJKNOKLA.
+       * <code>float custom_radius = 15;</code>
+       * @return The customRadius.
        */
       @java.lang.Override
-      public float getDKCCJKNOKLA() {
-        return dKCCJKNOKLA_;
+      public float getCustomRadius() {
+        return customRadius_;
       }
       /**
-       * <code>float DKCCJKNOKLA = 6;</code>
-       * @param value The dKCCJKNOKLA to set.
+       * <code>float custom_radius = 15;</code>
+       * @param value The customRadius to set.
        * @return This builder for chaining.
        */
-      public Builder setDKCCJKNOKLA(float value) {
-        
-        dKCCJKNOKLA_ = value;
+      public Builder setCustomRadius(float value) {
+
+        customRadius_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>float DKCCJKNOKLA = 6;</code>
+       * <code>float custom_radius = 15;</code>
        * @return This builder for chaining.
        */
-      public Builder clearDKCCJKNOKLA() {
-        
-        dKCCJKNOKLA_ = 0F;
+      public Builder clearCustomRadius() {
+
+        customRadius_ = 0F;
         onChanged();
         return this;
       }
 
-      private boolean bPANEHAKPBC_ ;
+      private boolean isAbsFollowPos_ ;
       /**
-       * <code>bool BPANEHAKPBC = 12;</code>
-       * @return The bPANEHAKPBC.
+       * <code>bool is_abs_follow_pos = 350;</code>
+       * @return The isAbsFollowPos.
        */
       @java.lang.Override
-      public boolean getBPANEHAKPBC() {
-        return bPANEHAKPBC_;
+      public boolean getIsAbsFollowPos() {
+        return isAbsFollowPos_;
       }
       /**
-       * <code>bool BPANEHAKPBC = 12;</code>
-       * @param value The bPANEHAKPBC to set.
+       * <code>bool is_abs_follow_pos = 350;</code>
+       * @param value The isAbsFollowPos to set.
        * @return This builder for chaining.
        */
-      public Builder setBPANEHAKPBC(boolean value) {
-        
-        bPANEHAKPBC_ = value;
+      public Builder setIsAbsFollowPos(boolean value) {
+
+        isAbsFollowPos_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>bool BPANEHAKPBC = 12;</code>
+       * <code>bool is_abs_follow_pos = 350;</code>
        * @return This builder for chaining.
        */
-      public Builder clearBPANEHAKPBC() {
-        
-        bPANEHAKPBC_ = false;
+      public Builder clearIsAbsFollowPos() {
+
+        isAbsFollowPos_ = false;
         onChanged();
         return this;
       }
 
-      private boolean oEOFPGNKOPB_ ;
+      private int disableProtect_ ;
       /**
-       * <code>bool OEOFPGNKOPB = 485;</code>
-       * @return The oEOFPGNKOPB.
+       * <code>uint32 disable_protect = 474;</code>
+       * @return The disableProtect.
        */
       @java.lang.Override
-      public boolean getOEOFPGNKOPB() {
-        return oEOFPGNKOPB_;
+      public int getDisableProtect() {
+        return disableProtect_;
       }
       /**
-       * <code>bool OEOFPGNKOPB = 485;</code>
-       * @param value The oEOFPGNKOPB to set.
+       * <code>uint32 disable_protect = 474;</code>
+       * @param value The disableProtect to set.
        * @return This builder for chaining.
        */
-      public Builder setOEOFPGNKOPB(boolean value) {
-        
-        oEOFPGNKOPB_ = value;
+      public Builder setDisableProtect(int value) {
+
+        disableProtect_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>bool OEOFPGNKOPB = 485;</code>
+       * <code>uint32 disable_protect = 474;</code>
        * @return This builder for chaining.
        */
-      public Builder clearOEOFPGNKOPB() {
-        
-        oEOFPGNKOPB_ = false;
+      public Builder clearDisableProtect() {
+
+        disableProtect_ = 0;
         onChanged();
         return this;
       }
 
-      private boolean dEGBPOEAHHC_ ;
+      private float blendDuration_ ;
       /**
-       * <code>bool DEGBPOEAHHC = 11;</code>
-       * @return The dEGBPOEAHHC.
+       * <code>float blend_duration = 630;</code>
+       * @return The blendDuration.
        */
       @java.lang.Override
-      public boolean getDEGBPOEAHHC() {
-        return dEGBPOEAHHC_;
+      public float getBlendDuration() {
+        return blendDuration_;
       }
       /**
-       * <code>bool DEGBPOEAHHC = 11;</code>
-       * @param value The dEGBPOEAHHC to set.
+       * <code>float blend_duration = 630;</code>
+       * @param value The blendDuration to set.
        * @return This builder for chaining.
        */
-      public Builder setDEGBPOEAHHC(boolean value) {
-        
-        dEGBPOEAHHC_ = value;
+      public Builder setBlendDuration(float value) {
+
+        blendDuration_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>bool DEGBPOEAHHC = 11;</code>
+       * <code>float blend_duration = 630;</code>
        * @return This builder for chaining.
        */
-      public Builder clearDEGBPOEAHHC() {
-        
-        dEGBPOEAHHC_ = false;
+      public Builder clearBlendDuration() {
+
+        blendDuration_ = 0F;
         onChanged();
         return this;
       }
 
-      private int oOFJPNJIAGG_ ;
+      private int blendType_ ;
       /**
-       * <code>uint32 OOFJPNJIAGG = 1399;</code>
-       * @return The oOFJPNJIAGG.
+       * <code>uint32 blend_type = 737;</code>
+       * @return The blendType.
        */
       @java.lang.Override
-      public int getOOFJPNJIAGG() {
-        return oOFJPNJIAGG_;
+      public int getBlendType() {
+        return blendType_;
       }
       /**
-       * <code>uint32 OOFJPNJIAGG = 1399;</code>
-       * @param value The oOFJPNJIAGG to set.
+       * <code>uint32 blend_type = 737;</code>
+       * @param value The blendType to set.
        * @return This builder for chaining.
        */
-      public Builder setOOFJPNJIAGG(int value) {
-        
-        oOFJPNJIAGG_ = value;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>uint32 OOFJPNJIAGG = 1399;</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearOOFJPNJIAGG() {
-        
-        oOFJPNJIAGG_ = 0;
-        onChanged();
-        return this;
-      }
+      public Builder setBlendType(int value) {
 
-      private int hEKPMBICIPF_ ;
-      /**
-       * <code>uint32 HEKPMBICIPF = 911;</code>
-       * @return The hEKPMBICIPF.
-       */
-      @java.lang.Override
-      public int getHEKPMBICIPF() {
-        return hEKPMBICIPF_;
-      }
-      /**
-       * <code>uint32 HEKPMBICIPF = 911;</code>
-       * @param value The hEKPMBICIPF to set.
-       * @return This builder for chaining.
-       */
-      public Builder setHEKPMBICIPF(int value) {
-        
-        hEKPMBICIPF_ = value;
+        blendType_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>uint32 HEKPMBICIPF = 911;</code>
+       * <code>uint32 blend_type = 737;</code>
        * @return This builder for chaining.
        */
-      public Builder clearHEKPMBICIPF() {
-        
-        hEKPMBICIPF_ = 0;
+      public Builder clearBlendType() {
+
+        blendType_ = 0;
         onChanged();
         return this;
       }
@@ -2170,7 +2015,7 @@ public final class BeginCameraSceneLookNotifyOuterClass {
 
   private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_BeginCameraSceneLookNotify_descriptor;
-  private static final 
+  private static final
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_BeginCameraSceneLookNotify_fieldAccessorTable;
 
@@ -2183,18 +2028,19 @@ public final class BeginCameraSceneLookNotifyOuterClass {
   static {
     java.lang.String[] descriptorData = {
       "\n BeginCameraSceneLookNotify.proto\032\014Vect" +
-      "or.proto\032\021KeepRotType.proto\"\266\003\n\032BeginCam" +
-      "eraSceneLookNotify\022\034\n\013PKONLLGKBAI\030\001 \001(\0132" +
-      "\007.Vector\022\023\n\013LEMJKJIPEED\030\007 \003(\t\022\034\n\013OCJINDA" +
-      "LGCH\030\020 \001(\0132\007.Vector\022\022\n\tentity_id\030\226\004 \001(\r\022" +
-      "\024\n\013EFPNBOJMHOF\030\372\003 \001(\002\022\023\n\013FBJIPNLHIJM\030\t \001" +
-      "(\002\022\020\n\010duration\030\002 \001(\002\022\023\n\013IEFJNLANJNI\030\010 \001(" +
-      "\010\022\023\n\013EFJMAKKIMCP\030\004 \001(\010\022\023\n\013KONBEJGAKGH\030\n " +
-      "\001(\010\022\023\n\013LDFLPMKJHEE\030\005 \001(\010\022!\n\013AGIIGOAJHHO\030" +
-      "\003 \001(\0162\014.KeepRotType\022\023\n\013DKCCJKNOKLA\030\006 \001(\002" +
-      "\022\023\n\013BPANEHAKPBC\030\014 \001(\010\022\024\n\013OEOFPGNKOPB\030\345\003 " +
-      "\001(\010\022\023\n\013DEGBPOEAHHC\030\013 \001(\010\022\024\n\013OOFJPNJIAGG\030" +
-      "\367\n \001(\r\022\024\n\013HEKPMBICIPF\030\217\007 \001(\rB\033\n\031emu.gras" +
+      "or.proto\032\021KeepRotType.proto\"\336\003\n\032BeginCam" +
+      "eraSceneLookNotify\022\025\n\ris_force_walk\030\002 \001(" +
+      "\010\022\026\n\016is_allow_input\030\003 \001(\010\022#\n\rkeep_rot_ty" +
+      "pe\030\004 \001(\0162\014.KeepRotType\022\030\n\020is_set_screen_" +
+      "xy\030\005 \001(\010\022\031\n\010look_pos\030\006 \001(\0132\007.Vector\022\020\n\010s" +
+      "creen_y\030\007 \001(\002\022\020\n\010screen_x\030\010 \001(\002\022\037\n\027is_re" +
+      "cover_keep_current\030\t \001(\010\022\020\n\010duration\030\n \001" +
+      "(\002\022\033\n\023is_change_play_mode\030\013 \001(\010\022\031\n\021is_se" +
+      "t_follow_pos\030\014 \001(\010\022\033\n\nfollow_pos\030\r \001(\0132\007" +
+      ".Vector\022\020\n\010is_force\030\016 \001(\010\022\025\n\rcustom_radi" +
+      "us\030\017 \001(\002\022\032\n\021is_abs_follow_pos\030\336\002 \001(\010\022\030\n\017" +
+      "disable_protect\030\332\003 \001(\r\022\027\n\016blend_duration" +
+      "\030\366\004 \001(\002\022\023\n\nblend_type\030\341\005 \001(\rB\033\n\031emu.gras" +
       "scutter.net.protob\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
@@ -2208,7 +2054,7 @@ public final class BeginCameraSceneLookNotifyOuterClass {
     internal_static_BeginCameraSceneLookNotify_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_BeginCameraSceneLookNotify_descriptor,
-        new java.lang.String[] { "PKONLLGKBAI", "LEMJKJIPEED", "OCJINDALGCH", "EntityId", "EFPNBOJMHOF", "FBJIPNLHIJM", "Duration", "IEFJNLANJNI", "EFJMAKKIMCP", "KONBEJGAKGH", "LDFLPMKJHEE", "AGIIGOAJHHO", "DKCCJKNOKLA", "BPANEHAKPBC", "OEOFPGNKOPB", "DEGBPOEAHHC", "OOFJPNJIAGG", "HEKPMBICIPF", });
+        new java.lang.String[] { "IsForceWalk", "IsAllowInput", "KeepRotType", "IsSetScreenXy", "LookPos", "ScreenY", "ScreenX", "IsRecoverKeepCurrent", "Duration", "IsChangePlayMode", "IsSetFollowPos", "FollowPos", "IsForce", "CustomRadius", "IsAbsFollowPos", "DisableProtect", "BlendDuration", "BlendType", });
     emu.grasscutter.net.proto.VectorOuterClass.getDescriptor();
     emu.grasscutter.net.proto.KeepRotTypeOuterClass.getDescriptor();
   }
