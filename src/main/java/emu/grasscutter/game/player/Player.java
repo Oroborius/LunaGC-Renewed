@@ -579,12 +579,20 @@ public class Player implements PlayerHook, FieldFetch {
 
     public boolean setWorldLevel(int level) {
         if (this.setProperty(PlayerProperty.PROP_PLAYER_WORLD_LEVEL, level)) {
-            if (this.world.getHost() == this)
+            if (this.world != null && this.world.getHost() == this)
                 this.world.setWorldLevel(level);
             this.updateProfile();
             return true;
         }
         return false;
+    }
+
+    public int getWorldLevelLimit() {
+        return this.getProperty(PlayerProperty.PROP_PLAYER_WORLD_LEVEL_LIMIT);
+    }
+
+    public int getWorldLevelAdjustmentEndTime() {
+        return this.getProperty(PlayerProperty.PROP_PLAYER_WORLD_LEVEL_ADJUST_CD);
     }
 
     public int getForgePoints() {
@@ -734,8 +742,14 @@ public class Player implements PlayerHook, FieldFetch {
         var lock = this.getUnlockedPlayerLevelLock();
         int newWorldLevel = lock == null ? getWorldLevelByRank(currentLevel) : lock.getWorldLevel();
 
-        if (newWorldLevel != currentWorldLevel) {
-            this.setWorldLevel(newWorldLevel);
+        int previousLimit = this.getWorldLevelLimit();
+        boolean lowered = previousLimit >= 3 && currentWorldLevel == previousLimit - 1;
+        if (previousLimit != newWorldLevel) {
+            this.setProperty(PlayerProperty.PROP_PLAYER_WORLD_LEVEL_LIMIT, newWorldLevel);
+        }
+        int effectiveLevel = lowered && newWorldLevel >= 3 ? newWorldLevel - 1 : newWorldLevel;
+        if (effectiveLevel != currentWorldLevel) {
+            this.setWorldLevel(effectiveLevel);
         }
     }
 
@@ -1624,6 +1638,10 @@ public class Player implements PlayerHook, FieldFetch {
                 pos = ScriptLoader.getSceneMeta(this.getSceneId()).config.born_pos;
             }
             this.position.set(pos);
+        }
+
+        if (this.getWorldLevelLimit() < this.getWorldLevel()) {
+            this.setProperty(PlayerProperty.PROP_PLAYER_WORLD_LEVEL_LIMIT, this.getWorldLevel(), false);
         }
 
         World world = new World(this);

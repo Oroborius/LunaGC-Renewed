@@ -17,6 +17,11 @@ public class HandlerSetPlayerPropReq extends PacketHandler {
         for (var p : req.getPropListList()) {
             var prop = PlayerProperty.getPropById(p.getType());
             switch (prop) {
+                case PROP_PLAYER_WORLD_LEVEL, PROP_PLAYER_WORLD_LEVEL_LIMIT,
+                        PROP_PLAYER_WORLD_LEVEL_ADJUST_CD -> {
+                    session.send(new PacketSetPlayerPropRsp(1));
+                    return;
+                }
                 default -> player.setProperty(prop, (int) p.getVal(), true);
                 case PROP_IS_MP_MODE_AVAILABLE -> {
                     if (!player.setProperty(prop, (int) p.getVal(), false)) {
