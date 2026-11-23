@@ -1,12 +1,20 @@
 package emu.grasscutter.config;
 
 import ch.qos.logback.classic.Level;
+import com.google.gson.JsonDeserializationContext;
+import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.JsonSerializationContext;
+import com.google.gson.JsonSerializer;
+import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.utils.*;
 import lombok.NoArgsConstructor;
 
+import java.lang.reflect.Type;
 import java.util.*;
 
 import static emu.grasscutter.Grasscutter.*;
@@ -131,9 +139,29 @@ public class ConfigContainer {
     }
 
     public static class Language {
+        @JsonAdapter(ConfigLocaleAdapter.class)
         public Locale language = Locale.getDefault();
+
+        @JsonAdapter(ConfigLocaleAdapter.class)
         public Locale fallback = Locale.US;
         public String document = "EN";
+    }
+
+    private static final class ConfigLocaleAdapter implements JsonDeserializer<Locale>, JsonSerializer<Locale> {
+        @Override
+        public JsonElement serialize(Locale locale, Type type, JsonSerializationContext context) {
+            return new JsonPrimitive(locale.toString());
+        }
+
+        @Override
+        public Locale deserialize(JsonElement json, Type type, JsonDeserializationContext context) {
+            String locale = json.getAsString();
+            // Gson's standard Locale format uses underscores. Also accept language tags.
+            if (locale.indexOf('-') >= 0 && locale.indexOf('_') < 0) {
+                return Locale.forLanguageTag(locale);
+            }
+            return context.deserialize(json, type);
+        }
     }
 
     public static class Account {
