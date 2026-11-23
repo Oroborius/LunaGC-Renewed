@@ -170,13 +170,14 @@ public final class DungeonSystem extends BaseGameSystem {
 
             dungeonManager.unsetTrialTeam(player);
         }
+        player.getTowerManager().clearEntry();
+
         // clean temp team if it has
         if (!player.getTeamManager().cleanTemporaryTeam()) {
             // no temp team. Will use real current team, but check
             // for any dead avatar to prevent switching into them.
             player.getTeamManager().checkCurrentAvatarIsAlive(null);
         }
-        player.getTowerManager().clearEntry();
         dungeonManager.setTowerDungeon(false);
 
         // Transfer player back to world after a small delay.
@@ -199,6 +200,11 @@ public final class DungeonSystem extends BaseGameSystem {
         var dungeonData = dungeonManager.getDungeonData();
         var sceneId = dungeonData.getSceneId();
         var isTower = dungeonManager.isTowerDungeon();
+
+        if (isTower) {
+            player.getTowerManager().removeBenedictionEffects();
+            player.getTeamManager().useTemporaryTeam(0);
+        }
 
         // Forward over previous scene and scene point
         var prevScene = scene.getPrevScene();

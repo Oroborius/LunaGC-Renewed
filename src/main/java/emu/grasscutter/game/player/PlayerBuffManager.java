@@ -44,6 +44,18 @@ public final class PlayerBuffManager extends BasePlayerManager {
         return this.buffs.containsKey(groupId);
     }
 
+    public synchronized int addTowerBuff(BuffData data) {
+        var buff = new PlayerBuff(getNextBuffUid(), data, Long.MAX_VALUE);
+        this.buffs.put(-buff.getUid(), buff);
+        getPlayer().sendPacket(new PacketServerBuffChangeNotify(
+                getPlayer(), ServerBuffChangeType.SERVER_BUFF_CHANGE_TYPE_ADD_SERVER_BUFF, buff));
+        return buff.getUid();
+    }
+
+    public synchronized void removeTowerBuff(int buffUid) {
+        removeBuff(-buffUid);
+    }
+
     /** Clears all player buffs */
     public synchronized void clearBuffs() {
         // Remove from player
@@ -221,9 +233,13 @@ public final class PlayerBuffManager extends BasePlayerManager {
         private final long endTime;
 
         public PlayerBuff(int uid, BuffData buffData, float duration) {
+            this(uid, buffData, System.currentTimeMillis() + ((long) duration * 1000));
+        }
+
+        private PlayerBuff(int uid, BuffData buffData, long endTime) {
             this.uid = uid;
             this.buffData = buffData;
-            this.endTime = System.currentTimeMillis() + ((long) duration * 1000);
+            this.endTime = endTime;
         }
 
         public int getGroupId() {

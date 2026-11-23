@@ -31,6 +31,7 @@ import emu.grasscutter.data.excels.reliquary.ReliquaryLevelData;
 import emu.grasscutter.data.excels.reliquary.ReliquaryMainPropData;
 import emu.grasscutter.data.excels.reliquary.ReliquarySetData;
 import emu.grasscutter.data.excels.scene.*;
+import emu.grasscutter.data.excels.tower.TowerBuffData;
 import emu.grasscutter.data.excels.tower.TowerFloorData;
 import emu.grasscutter.data.excels.tower.TowerLevelData;
 import emu.grasscutter.data.excels.tower.TowerRewardData;
@@ -500,6 +501,10 @@ public final class GameData {
 
     @Getter
     private static final Int2ObjectMap<TowerScheduleData> towerScheduleDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
+    private static final Int2ObjectMap<TowerBuffData> towerBuffDataMap =
             new Int2ObjectOpenHashMap<>();
 
     @Getter

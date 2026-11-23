@@ -2,6 +2,7 @@ package emu.grasscutter.game.tower;
 
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
+import emu.grasscutter.data.excels.tower.TowerBuffData;
 import emu.grasscutter.data.excels.tower.TowerLevelData;
 import emu.grasscutter.data.excels.tower.TowerRewardData;
 import emu.grasscutter.game.props.ActionReason;
@@ -11,6 +12,7 @@ import emu.grasscutter.game.player.*;
 import emu.grasscutter.game.props.FightProperty;
 import emu.grasscutter.game.props.WatcherTriggerType;
 import emu.grasscutter.net.proto.PropChangeReasonOuterClass.PropChangeReason;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.packet.send.*;
 import java.util.*;
 import lombok.*;
@@ -18,6 +20,12 @@ import lombok.*;
 public class TowerManager extends BasePlayerManager {
     private static final List<DungeonSettleListener> towerDungeonSettleListener =
             List.of(new TowerDungeonSettleListener());
+
+    private static final List<Integer> BENEDICTION_CHOICES = List.of(4, 28, 18);
+
+    private final List<TowerBuffData> benedictions = new ArrayList<>();
+    private int selectedBenediction;
+    private final List<Integer> activeBenedictionUids = new ArrayList<>();
 
     private int currentPossibleStars = 0;
     private int rewardGroup;
@@ -127,6 +135,7 @@ public class TowerManager extends BasePlayerManager {
     }
 
     public void teamSelect(int floor, List<List<Long>> towerTeams) {
+        resetBenedictions();
         var floorData = GameData.getTowerFloorDataMap().get(floor);
         getTowerData().currentFloorId = floorData.getFloorId();
         getTowerData().currentLevel = 0;
@@ -161,6 +170,9 @@ public class TowerManager extends BasePlayerManager {
 
         var dungeonId = levelData.getDungeonId();
 
+        removeBenedictionEffects();
+        benedictions.removeIf(buff -> !buff.lastsForFloor());
+        selectedBenediction = 0;
         notifyCurLevelRecordChange();
         // use team user choose
         player.getTeamManager().useTemporaryTeam(0);
@@ -175,7 +187,7 @@ public class TowerManager extends BasePlayerManager {
 
         player
                 .getSession()
-                .send(new PacketTowerEnterLevelRsp(getTowerData().currentFloorId, getCurrentLevel()));
+                .send(new PacketTowerEnterLevelRsp(getTowerData().currentFloorId, getCurrentLevel(), BENEDICTION_CHOICES));
         // stop using skill
         player.getSession().send(new PacketCanUseSkillNotify(false));
         // notify the cond of stars
@@ -185,6 +197,54 @@ public class TowerManager extends BasePlayerManager {
                 .send(
                         new PacketTowerLevelStarCondNotify(
                                 getTowerData().currentFloorId, getCurrentLevel(), currentPossibleStars + 1));
+    }
+
+    public Retcode selectBenediction(int buffId) {
+        var dungeon = player.getScene().getDungeonManager();
+        if (dungeon == null || !dungeon.isTowerDungeon() || inProgress
+                || dungeon.isFinishedSuccessfully()) {
+            return Retcode.RET_NOT_IN_TOWER_LEVEL;
+        }
+        if (selectedBenediction != 0) {
+            return selectedBenediction == buffId ? Retcode.RET_SUCC : Retcode.RET_ALREADY_HAS_TOWER_BUFF;
+        }
+        if (!BENEDICTION_CHOICES.contains(buffId)) {
+            return Retcode.RET_FAIL;
+        }
+
+        var choice = GameData.getTowerBuffDataMap().get(buffId);
+        var buff = choice == null ? null : GameData.getBuffDataMap().get(choice.getBuffId());
+        if (buff == null) {
+            return Retcode.RET_FAIL;
+        }
+
+        selectedBenediction = buffId;
+        benedictions.add(choice);
+        activeBenedictionUids.add(player.getBuffManager().addTowerBuff(buff));
+        return Retcode.RET_SUCC;
+    }
+
+    public void applyBenedictionEffects() {
+        if (!activeBenedictionUids.isEmpty()) {
+            return;
+        }
+        for (var choice : benedictions) {
+            var data = GameData.getBuffDataMap().get(choice.getBuffId());
+            if (data != null) {
+                activeBenedictionUids.add(player.getBuffManager().addTowerBuff(data));
+            }
+        }
+    }
+
+    public void removeBenedictionEffects() {
+        activeBenedictionUids.forEach(player.getBuffManager()::removeTowerBuff);
+        activeBenedictionUids.clear();
+    }
+
+    private void resetBenedictions() {
+        removeBenedictionEffects();
+        benedictions.clear();
+        selectedBenediction = 0;
     }
 
     public void notifyCurLevelRecordChange() {
@@ -324,6 +384,7 @@ public class TowerManager extends BasePlayerManager {
     }
 
     public void clearEntry() {
+        resetBenedictions();
         getTowerData().entryScene = 0;
     }
 
@@ -339,8 +400,10 @@ public class TowerManager extends BasePlayerManager {
     }
 
     public void mirrorTeamSetUp(int teamId) {
+        removeBenedictionEffects();
         // use team user choose
         player.getTeamManager().useTemporaryTeam(teamId);
+        applyBenedictionEffects();
         player.sendPacket(new PacketTowerMiddleLevelChangeTeamNotify());
 
         // The second half starts with full bursts too.

@@ -104,5 +104,8 @@ public class HandlerEnterSceneDoneReq extends PacketHandler {
 
         // Rsp
         session.send(new PacketEnterSceneDoneRsp(player));
+        if (scene.getDungeonManager() != null && scene.getDungeonManager().isTowerDungeon()) {
+            player.getTowerManager().applyBenedictionEffects();
+        }
     }
 }
