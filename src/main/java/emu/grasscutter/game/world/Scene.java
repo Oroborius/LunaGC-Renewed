@@ -15,6 +15,7 @@ import emu.grasscutter.data.server.Grid;
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.dungeons.DungeonManager;
 import emu.grasscutter.game.dungeons.DungeonSettleListener;
+import emu.grasscutter.game.dungeons.challenge.FatherChallenge;
 import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
 import emu.grasscutter.game.dungeons.enums.DungeonPassConditionType;
 import emu.grasscutter.game.entity.*;
@@ -41,6 +42,7 @@ import emu.grasscutter.scripts.constants.EventType;
 import emu.grasscutter.scripts.constants.ScriptGadgetState;
 import emu.grasscutter.scripts.data.SceneBlock;
 import emu.grasscutter.scripts.data.SceneGroup;
+import emu.grasscutter.scripts.data.SceneTrigger;
 import emu.grasscutter.scripts.data.ScriptArgs;
 import emu.grasscutter.server.event.entity.EntityCreationEvent;
 import emu.grasscutter.server.event.player.PlayerTeleportEvent;
@@ -82,6 +84,30 @@ public class Scene {
     @Getter @Setter private boolean dontDestroyWhenEmpty;
     @Getter private final SceneScriptManager scriptManager;
     @Getter @Setter private WorldChallenge challenge;
+
+    // Overworld father/child challenges (ScriptLib CreateFatherChallenge/AttachChildChallenge/...),
+    // keyed by (groupId, challengeIndex). Kept SEPARATE from the legacy single `challenge` above so
+    // domains / Spiral Abyss / tower, which use getChallenge()/setChallenge(), are never affected.
+    @Getter private final Map<Long, FatherChallenge> fatherChallenges = new ConcurrentHashMap<>();
+
+    public static long fatherChallengeKey(int groupId, int index) {
+        return (((long) groupId) << 32) | (index & 0xFFFFFFFFL);
+    }
+
+    public void onChallengeMonsterDeath(EntityMonster monster) {
+        if (this.fatherChallenges.isEmpty()) return;
+        this.fatherChallenges.values().forEach(fc -> fc.onMonsterDeath(monster));
+    }
+
+    public void onChallengeGadgetDeath(EntityGadget gadget) {
+        if (this.fatherChallenges.isEmpty()) return;
+        this.fatherChallenges.values().forEach(fc -> fc.onGadgetDeath(gadget));
+    }
+
+    public void onChallengeGroupTriggerDeath(SceneTrigger trigger) {
+        if (this.fatherChallenges.isEmpty()) return;
+        this.fatherChallenges.values().forEach(fc -> fc.onGroupTriggerDeath(trigger));
+    }
     @Getter private List<DungeonSettleListener> dungeonSettleListeners;
     @Getter @Setter private int prevScene;
     @Getter @Setter private int prevScenePoint;
@@ -1254,6 +1280,10 @@ public class Scene {
         if (challenge != null) {
             challenge.onCheckTimeOut();
         }
+        if (!this.fatherChallenges.isEmpty()) {
+            this.fatherChallenges.values().forEach(FatherChallenge::tick);
+            this.fatherChallenges.values().removeIf(FatherChallenge::isFinished);
+        }
 
         var sceneTime = getSceneTimeSeconds();
 
@@ -2122,6 +2152,16 @@ public class Scene {
         if (challenge != null && group.id == challenge.getGroup().id) {
             challenge.fail();
         }
+        this.fatherChallenges
+                .values()
+                .removeIf(
+                        fc -> {
+                            if (fc.getGroupId() == group.id) {
+                                fc.finish(false);
+                                return true;
+                            }
+                            return false;
+                        });
 
         scriptManager.getLoadedGroupSetPerBlock().get(block.id).remove(group);
         this.loadedGroups.remove(group);

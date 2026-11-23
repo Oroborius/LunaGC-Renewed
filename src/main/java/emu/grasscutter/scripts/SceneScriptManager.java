@@ -1021,6 +1021,7 @@ public class SceneScriptManager {
         if (activeChallenge != null) {
             activeChallenge.onGroupTriggerDeath(trigger);
         }
+        scene.onChallengeGroupTriggerDeath(trigger);
 
         if (trigger.getEvent() == EventType.EVENT_ENTER_REGION) {
             var region =

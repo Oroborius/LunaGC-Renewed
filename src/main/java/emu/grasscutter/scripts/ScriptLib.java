@@ -4,6 +4,8 @@ import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.game.activity.ActivityManager;
 import emu.grasscutter.game.dungeons.challenge.DungeonChallenge;
+import emu.grasscutter.game.dungeons.challenge.FatherChallenge;
+import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
 import emu.grasscutter.game.dungeons.challenge.enums.FatherChallengeProperty;
 import emu.grasscutter.game.dungeons.challenge.factory.ChallengeFactory;
 import emu.grasscutter.game.entity.*;
@@ -315,9 +317,38 @@ public class ScriptLib {
         return 0;
     }
 
-    public int AttachChildChallenge(int var1, int var2, int var3, int[] var4, LuaTable var5, LuaTable var6) {
-        logger.debug("[LUA] Call unimplemented AttachChildChallenge with {} {} {} {} {} {}", var1, var2, var3, var4, var5, var6);
-
+    public int AttachChildChallenge(
+            int fatherIndex, int childIndex, int childChallengeId, int[] params, LuaTable uidList, LuaTable goalTable) {
+        var manager = sceneScriptManager.getIfExists();
+        var group = currentGroup.getIfExists();
+        if (manager == null || group == null) {
+            return 1;
+        }
+        var scene = manager.getScene();
+        var fatherChallenge =
+                scene.getFatherChallenges().get(Scene.fatherChallengeKey(group.id, fatherIndex));
+        if (fatherChallenge == null) {
+            return 2;
+        }
+        // An unknown challenge-data id would NPE inside the factory; skip it.
+        if (GameData.getDungeonChallengeConfigDataMap().get(childChallengeId) == null) {
+            return 3;
+        }
+        int p3 = params != null && params.length > 0 ? params[0] : 0;
+        int p4 = params != null && params.length > 1 ? params[1] : 0;
+        int p5 = params != null && params.length > 2 ? params[2] : 0;
+        int p6 = params != null && params.length > 3 ? params[3] : 0;
+        var child = ChallengeFactory.getChallenge(childIndex, childChallengeId, p3, p4, p5, p6, scene, group);
+        // First slice: only factory-supported child types (kill-count etc.) that resolved a real
+        // group are usable; a null/mismatched group means the param layout is not this type -> skip.
+        if (child == null || child.getGroup() == null) {
+            logger.debug(
+                    "[LUA] AttachChildChallenge: child {} not buildable (params {}), skipped",
+                    childChallengeId,
+                    Arrays.toString(params));
+            return 4;
+        }
+        fatherChallenge.attachChild(childIndex, child);
         return 0;
     }
 
@@ -453,9 +484,25 @@ public class ScriptLib {
         return 0;
     }
 
-    public int CreateFatherChallenge(int var1, int var2, int var3, LuaTable var4) {
-        logger.debug("[LUA] Call unimplemented CreateFatherChallenge with {} {} {} {}", var1, var2, var3, var4);
-
+    public int CreateFatherChallenge(int fatherIndex, int challengeId, int timeLimit, LuaTable goalTable) {
+        var manager = sceneScriptManager.getIfExists();
+        var group = currentGroup.getIfExists();
+        if (manager == null || group == null) {
+            return 1;
+        }
+        int success = goalTable == null ? 0 : goalTable.get("success").optint(0);
+        var scene = manager.getScene();
+        long key = Scene.fatherChallengeKey(group.id, fatherIndex);
+        var stale = scene.getFatherChallenges().remove(key);
+        if (stale != null) {
+            stale.finish(false);
+        }
+        // Father = a timer WorldChallenge with no triggers; its goal is the number of completed
+        // child challenges. paramList carries (success, timeLimit) for the begin packet.
+        var father =
+                new WorldChallenge(
+                        scene, group, challengeId, fatherIndex, List.of(success, timeLimit), timeLimit, success, List.of());
+        scene.getFatherChallenges().put(key, new FatherChallenge(father, success, group.id));
         return 0;
     }
 
@@ -1451,9 +1498,18 @@ public class ScriptLib {
         return 0;
     }
 
-    public int StartFatherChallenge(int var1) {
-        logger.debug("[LUA] Call unimplemented StartFatherChallenge with {}", var1);
-
+    public int StartFatherChallenge(int fatherIndex) {
+        var manager = sceneScriptManager.getIfExists();
+        var group = currentGroup.getIfExists();
+        if (manager == null || group == null) {
+            return 1;
+        }
+        var fatherChallenge =
+                manager.getScene().getFatherChallenges().get(Scene.fatherChallengeKey(group.id, fatherIndex));
+        if (fatherChallenge == null) {
+            return 2;
+        }
+        fatherChallenge.start();
         return 0;
     }
 
@@ -1485,9 +1541,20 @@ public class ScriptLib {
         return 0;
     }
 
-    public int StopChallenge(int var1, int var2) {
-        logger.debug("[LUA] Call unimplemented StopChallenge with {} {}", var1, var2);
-
+    public int StopChallenge(int challengeIndex, int result) {
+        var manager = sceneScriptManager.getIfExists();
+        var group = currentGroup.getIfExists();
+        if (manager == null || group == null) {
+            return 1;
+        }
+        var fatherChallenge =
+                manager
+                        .getScene()
+                        .getFatherChallenges()
+                        .remove(Scene.fatherChallengeKey(group.id, challengeIndex));
+        if (fatherChallenge != null) {
+            fatherChallenge.finish(result == 1);
+        }
         return 0;
     }
 

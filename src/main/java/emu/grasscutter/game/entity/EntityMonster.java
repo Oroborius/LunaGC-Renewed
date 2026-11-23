@@ -342,6 +342,7 @@ public class EntityMonster extends GameEntity {
 
         // first set the challenge data
         challenge.ifPresent(c -> c.onMonsterDeath(this));
+        scene.onChallengeMonsterDeath(this);
 
         if (scriptManager.isInit() && this.getGroupId() > 0) {
             Optional.ofNullable(scriptManager.getScriptMonsterSpawnService())

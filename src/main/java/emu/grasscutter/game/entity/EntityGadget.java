@@ -302,6 +302,7 @@ public class EntityGadget extends EntityBaseGadget {
         if (getScene().getChallenge() != null) {
             getScene().getChallenge().onGadgetDeath(this);
         }
+        getScene().onChallengeGadgetDeath(this);
         getScene()
                 .getScriptManager()
                 .callEvent(
