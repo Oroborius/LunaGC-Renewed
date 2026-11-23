@@ -1,5 +1,6 @@
 package emu.grasscutter.data.excels;
 
+import com.google.gson.annotations.SerializedName;
 import emu.grasscutter.data.*;
 import java.util.List;
 import lombok.*;
@@ -15,6 +16,7 @@ public class HomeWorldLevelData extends GameResource {
     int homeCoinStoreLimit;
     int homeFetterExpStoreLimit;
     int rewardId;
+    @SerializedName(value = "furnitureMakeSlotCount", alternate = {"HMEPEMLDHII"})
     int furnitureMakeSlotCount;
     int outdoorUnlockBlockCount;
     int freeUnlockModuleCount;

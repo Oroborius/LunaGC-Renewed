@@ -18,47 +18,82 @@ public final class TakeFurnitureMakeRspOuterClass {
       // @@protoc_insertion_point(interface_extends:TakeFurnitureMakeRsp)
       com.google.protobuf.MessageOrBuilder {
 
+    /**
+     * <code>repeated .ItemParam output_item_list = 6;</code>
+     */
     java.util.List<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam>
         getOutputItemListList();
-
+    /**
+     * <code>repeated .ItemParam output_item_list = 6;</code>
+     */
     emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam getOutputItemList(int index);
-
+    /**
+     * <code>repeated .ItemParam output_item_list = 6;</code>
+     */
     int getOutputItemListCount();
-
+    /**
+     * <code>repeated .ItemParam output_item_list = 6;</code>
+     */
     java.util.List<? extends emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder>
         getOutputItemListOrBuilderList();
-
+    /**
+     * <code>repeated .ItemParam output_item_list = 6;</code>
+     */
     emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder getOutputItemListOrBuilder(
         int index);
 
+    /**
+     * <code>repeated .ItemParam return_item_list = 10;</code>
+     */
     java.util.List<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam>
         getReturnItemListList();
-
+    /**
+     * <code>repeated .ItemParam return_item_list = 10;</code>
+     */
     emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam getReturnItemList(int index);
-
+    /**
+     * <code>repeated .ItemParam return_item_list = 10;</code>
+     */
     int getReturnItemListCount();
-
+    /**
+     * <code>repeated .ItemParam return_item_list = 10;</code>
+     */
     java.util.List<? extends emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder>
         getReturnItemListOrBuilderList();
-
+    /**
+     * <code>repeated .ItemParam return_item_list = 10;</code>
+     */
     emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder getReturnItemListOrBuilder(
         int index);
 
+    /**
+     * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+     * @return Whether the furnitureMakeSlot field is set.
+     */
     boolean hasFurnitureMakeSlot();
-
+    /**
+     * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+     * @return The furnitureMakeSlot.
+     */
     emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot getFurnitureMakeSlot();
-
+    /**
+     * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+     */
     emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlotOrBuilder getFurnitureMakeSlotOrBuilder();
 
+    /**
+     * <code>uint32 make_id = 4;</code>
+     * @return The makeId.
+     */
     int getMakeId();
 
+    /**
+     * <code>int32 retcode = 7;</code>
+     * @return The retcode.
+     */
     int getRetcode();
   }
   /**
-   * <pre>
-   * CmdId: 29905
-   * </pre>
-   *
    * Protobuf type {@code TakeFurnitureMakeRsp}
    */
   public static final class TakeFurnitureMakeRsp extends
@@ -106,7 +141,26 @@ public final class TakeFurnitureMakeRspOuterClass {
             case 0:
               done = true;
               break;
-            case 34: {
+            case 32: {
+
+              makeId_ = input.readUInt32();
+              break;
+            }
+            case 50: {
+              if (!((mutable_bitField0_ & 0x00000001) != 0)) {
+                outputItemList_ = new java.util.ArrayList<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam>();
+                mutable_bitField0_ |= 0x00000001;
+              }
+              outputItemList_.add(
+                  input.readMessage(emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.parser(), extensionRegistry));
+              break;
+            }
+            case 56: {
+
+              retcode_ = input.readInt32();
+              break;
+            }
+            case 82: {
               if (!((mutable_bitField0_ & 0x00000002) != 0)) {
                 returnItemList_ = new java.util.ArrayList<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam>();
                 mutable_bitField0_ |= 0x00000002;
@@ -115,7 +169,7 @@ public final class TakeFurnitureMakeRspOuterClass {
                   input.readMessage(emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.parser(), extensionRegistry));
               break;
             }
-            case 10: {
+            case 98: {
               emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot.Builder subBuilder = null;
               if (furnitureMakeSlot_ != null) {
                 subBuilder = furnitureMakeSlot_.toBuilder();
@@ -126,25 +180,6 @@ public final class TakeFurnitureMakeRspOuterClass {
                 furnitureMakeSlot_ = subBuilder.buildPartial();
               }
 
-              break;
-            }
-            case 48: {
-
-              makeId_ = input.readUInt32();
-              break;
-            }
-            case 40: {
-
-              retcode_ = input.readInt32();
-              break;
-            }
-            case 114: {
-              if (!((mutable_bitField0_ & 0x00000001) != 0)) {
-                outputItemList_ = new java.util.ArrayList<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam>();
-                mutable_bitField0_ |= 0x00000001;
-              }
-              outputItemList_.add(
-                  input.readMessage(emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.parser(), extensionRegistry));
               break;
             }
             default: {
@@ -162,11 +197,11 @@ public final class TakeFurnitureMakeRspOuterClass {
         throw new com.google.protobuf.InvalidProtocolBufferException(
             e).setUnfinishedMessage(this);
       } finally {
-        if (((mutable_bitField0_ & 0x00000002) != 0)) {
-          returnItemList_ = java.util.Collections.unmodifiableList(returnItemList_);
-        }
         if (((mutable_bitField0_ & 0x00000001) != 0)) {
           outputItemList_ = java.util.Collections.unmodifiableList(outputItemList_);
+        }
+        if (((mutable_bitField0_ & 0x00000002) != 0)) {
+          returnItemList_ = java.util.Collections.unmodifiableList(returnItemList_);
         }
         this.unknownFields = unknownFields.build();
         makeExtensionsImmutable();
@@ -185,95 +220,129 @@ public final class TakeFurnitureMakeRspOuterClass {
               emu.grasscutter.net.proto.TakeFurnitureMakeRspOuterClass.TakeFurnitureMakeRsp.class, emu.grasscutter.net.proto.TakeFurnitureMakeRspOuterClass.TakeFurnitureMakeRsp.Builder.class);
     }
 
-    public static final int OUTPUT_ITEM_LIST_FIELD_NUMBER = 14;
+    public static final int OUTPUT_ITEM_LIST_FIELD_NUMBER = 6;
     private java.util.List<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam> outputItemList_;
-
+    /**
+     * <code>repeated .ItemParam output_item_list = 6;</code>
+     */
     @java.lang.Override
     public java.util.List<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam> getOutputItemListList() {
       return outputItemList_;
     }
-
+    /**
+     * <code>repeated .ItemParam output_item_list = 6;</code>
+     */
     @java.lang.Override
     public java.util.List<? extends emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder>
         getOutputItemListOrBuilderList() {
       return outputItemList_;
     }
-
+    /**
+     * <code>repeated .ItemParam output_item_list = 6;</code>
+     */
     @java.lang.Override
     public int getOutputItemListCount() {
       return outputItemList_.size();
     }
-
+    /**
+     * <code>repeated .ItemParam output_item_list = 6;</code>
+     */
     @java.lang.Override
     public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam getOutputItemList(int index) {
       return outputItemList_.get(index);
     }
-
+    /**
+     * <code>repeated .ItemParam output_item_list = 6;</code>
+     */
     @java.lang.Override
     public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder getOutputItemListOrBuilder(
         int index) {
       return outputItemList_.get(index);
     }
 
-    public static final int RETURN_ITEM_LIST_FIELD_NUMBER = 4;
+    public static final int RETURN_ITEM_LIST_FIELD_NUMBER = 10;
     private java.util.List<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam> returnItemList_;
-
+    /**
+     * <code>repeated .ItemParam return_item_list = 10;</code>
+     */
     @java.lang.Override
     public java.util.List<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam> getReturnItemListList() {
       return returnItemList_;
     }
-
+    /**
+     * <code>repeated .ItemParam return_item_list = 10;</code>
+     */
     @java.lang.Override
     public java.util.List<? extends emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder>
         getReturnItemListOrBuilderList() {
       return returnItemList_;
     }
-
+    /**
+     * <code>repeated .ItemParam return_item_list = 10;</code>
+     */
     @java.lang.Override
     public int getReturnItemListCount() {
       return returnItemList_.size();
     }
-
+    /**
+     * <code>repeated .ItemParam return_item_list = 10;</code>
+     */
     @java.lang.Override
     public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam getReturnItemList(int index) {
       return returnItemList_.get(index);
     }
-
+    /**
+     * <code>repeated .ItemParam return_item_list = 10;</code>
+     */
     @java.lang.Override
     public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder getReturnItemListOrBuilder(
         int index) {
       return returnItemList_.get(index);
     }
 
-    public static final int FURNITURE_MAKE_SLOT_FIELD_NUMBER = 1;
+    public static final int FURNITURE_MAKE_SLOT_FIELD_NUMBER = 12;
     private emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot furnitureMakeSlot_;
-
+    /**
+     * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+     * @return Whether the furnitureMakeSlot field is set.
+     */
     @java.lang.Override
     public boolean hasFurnitureMakeSlot() {
       return furnitureMakeSlot_ != null;
     }
-
+    /**
+     * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+     * @return The furnitureMakeSlot.
+     */
     @java.lang.Override
     public emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot getFurnitureMakeSlot() {
       return furnitureMakeSlot_ == null ? emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot.getDefaultInstance() : furnitureMakeSlot_;
     }
-
+    /**
+     * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+     */
     @java.lang.Override
     public emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlotOrBuilder getFurnitureMakeSlotOrBuilder() {
       return getFurnitureMakeSlot();
     }
 
-    public static final int MAKE_ID_FIELD_NUMBER = 6;
+    public static final int MAKE_ID_FIELD_NUMBER = 4;
     private int makeId_;
-
+    /**
+     * <code>uint32 make_id = 4;</code>
+     * @return The makeId.
+     */
     @java.lang.Override
     public int getMakeId() {
       return makeId_;
     }
 
-    public static final int RETCODE_FIELD_NUMBER = 5;
+    public static final int RETCODE_FIELD_NUMBER = 7;
     private int retcode_;
-
+    /**
+     * <code>int32 retcode = 7;</code>
+     * @return The retcode.
+     */
     @java.lang.Override
     public int getRetcode() {
       return retcode_;
@@ -293,20 +362,20 @@ public final class TakeFurnitureMakeRspOuterClass {
     @java.lang.Override
     public void writeTo(com.google.protobuf.CodedOutputStream output)
                         throws java.io.IOException {
-      for (int i = 0; i < returnItemList_.size(); i++) {
-        output.writeMessage(4, returnItemList_.get(i));
-      }
-      if (furnitureMakeSlot_ != null) {
-        output.writeMessage(1, getFurnitureMakeSlot());
-      }
       if (makeId_ != 0) {
-        output.writeUInt32(6, makeId_);
-      }
-      if (retcode_ != 0) {
-        output.writeInt32(5, retcode_);
+        output.writeUInt32(4, makeId_);
       }
       for (int i = 0; i < outputItemList_.size(); i++) {
-        output.writeMessage(14, outputItemList_.get(i));
+        output.writeMessage(6, outputItemList_.get(i));
+      }
+      if (retcode_ != 0) {
+        output.writeInt32(7, retcode_);
+      }
+      for (int i = 0; i < returnItemList_.size(); i++) {
+        output.writeMessage(10, returnItemList_.get(i));
+      }
+      if (furnitureMakeSlot_ != null) {
+        output.writeMessage(12, getFurnitureMakeSlot());
       }
       unknownFields.writeTo(output);
     }
@@ -317,25 +386,25 @@ public final class TakeFurnitureMakeRspOuterClass {
       if (size != -1) return size;
 
       size = 0;
-      for (int i = 0; i < returnItemList_.size(); i++) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeMessageSize(4, returnItemList_.get(i));
-      }
-      if (furnitureMakeSlot_ != null) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeMessageSize(1, getFurnitureMakeSlot());
-      }
       if (makeId_ != 0) {
         size += com.google.protobuf.CodedOutputStream
-          .computeUInt32Size(6, makeId_);
-      }
-      if (retcode_ != 0) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeInt32Size(5, retcode_);
+          .computeUInt32Size(4, makeId_);
       }
       for (int i = 0; i < outputItemList_.size(); i++) {
         size += com.google.protobuf.CodedOutputStream
-          .computeMessageSize(14, outputItemList_.get(i));
+          .computeMessageSize(6, outputItemList_.get(i));
+      }
+      if (retcode_ != 0) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeInt32Size(7, retcode_);
+      }
+      for (int i = 0; i < returnItemList_.size(); i++) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeMessageSize(10, returnItemList_.get(i));
+      }
+      if (furnitureMakeSlot_ != null) {
+        size += com.google.protobuf.CodedOutputStream
+          .computeMessageSize(12, getFurnitureMakeSlot());
       }
       size += unknownFields.getSerializedSize();
       memoizedSize = size;
@@ -488,10 +557,6 @@ public final class TakeFurnitureMakeRspOuterClass {
       return builder;
     }
     /**
-     * <pre>
-     * CmdId: 29905
-     * </pre>
-     *
      * Protobuf type {@code TakeFurnitureMakeRsp}
      */
     public static final class Builder extends
@@ -756,6 +821,9 @@ public final class TakeFurnitureMakeRspOuterClass {
       private com.google.protobuf.RepeatedFieldBuilderV3<
           emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder> outputItemListBuilder_;
 
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public java.util.List<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam> getOutputItemListList() {
         if (outputItemListBuilder_ == null) {
           return java.util.Collections.unmodifiableList(outputItemList_);
@@ -763,7 +831,9 @@ public final class TakeFurnitureMakeRspOuterClass {
           return outputItemListBuilder_.getMessageList();
         }
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public int getOutputItemListCount() {
         if (outputItemListBuilder_ == null) {
           return outputItemList_.size();
@@ -771,7 +841,9 @@ public final class TakeFurnitureMakeRspOuterClass {
           return outputItemListBuilder_.getCount();
         }
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam getOutputItemList(int index) {
         if (outputItemListBuilder_ == null) {
           return outputItemList_.get(index);
@@ -779,7 +851,9 @@ public final class TakeFurnitureMakeRspOuterClass {
           return outputItemListBuilder_.getMessage(index);
         }
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public Builder setOutputItemList(
           int index, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam value) {
         if (outputItemListBuilder_ == null) {
@@ -794,7 +868,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public Builder setOutputItemList(
           int index, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder builderForValue) {
         if (outputItemListBuilder_ == null) {
@@ -806,7 +882,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public Builder addOutputItemList(emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam value) {
         if (outputItemListBuilder_ == null) {
           if (value == null) {
@@ -820,7 +898,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public Builder addOutputItemList(
           int index, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam value) {
         if (outputItemListBuilder_ == null) {
@@ -835,7 +915,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public Builder addOutputItemList(
           emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder builderForValue) {
         if (outputItemListBuilder_ == null) {
@@ -847,7 +929,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public Builder addOutputItemList(
           int index, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder builderForValue) {
         if (outputItemListBuilder_ == null) {
@@ -859,7 +943,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public Builder addAllOutputItemList(
           java.lang.Iterable<? extends emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam> values) {
         if (outputItemListBuilder_ == null) {
@@ -872,7 +958,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public Builder clearOutputItemList() {
         if (outputItemListBuilder_ == null) {
           outputItemList_ = java.util.Collections.emptyList();
@@ -883,7 +971,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public Builder removeOutputItemList(int index) {
         if (outputItemListBuilder_ == null) {
           ensureOutputItemListIsMutable();
@@ -894,12 +984,16 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder getOutputItemListBuilder(
           int index) {
         return getOutputItemListFieldBuilder().getBuilder(index);
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder getOutputItemListOrBuilder(
           int index) {
         if (outputItemListBuilder_ == null) {
@@ -907,7 +1001,9 @@ public final class TakeFurnitureMakeRspOuterClass {
           return outputItemListBuilder_.getMessageOrBuilder(index);
         }
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public java.util.List<? extends emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder>
            getOutputItemListOrBuilderList() {
         if (outputItemListBuilder_ != null) {
@@ -916,18 +1012,24 @@ public final class TakeFurnitureMakeRspOuterClass {
           return java.util.Collections.unmodifiableList(outputItemList_);
         }
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder addOutputItemListBuilder() {
         return getOutputItemListFieldBuilder().addBuilder(
             emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.getDefaultInstance());
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder addOutputItemListBuilder(
           int index) {
         return getOutputItemListFieldBuilder().addBuilder(
             index, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.getDefaultInstance());
       }
-
+      /**
+       * <code>repeated .ItemParam output_item_list = 6;</code>
+       */
       public java.util.List<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder>
            getOutputItemListBuilderList() {
         return getOutputItemListFieldBuilder().getBuilderList();
@@ -959,6 +1061,9 @@ public final class TakeFurnitureMakeRspOuterClass {
       private com.google.protobuf.RepeatedFieldBuilderV3<
           emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder> returnItemListBuilder_;
 
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public java.util.List<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam> getReturnItemListList() {
         if (returnItemListBuilder_ == null) {
           return java.util.Collections.unmodifiableList(returnItemList_);
@@ -966,7 +1071,9 @@ public final class TakeFurnitureMakeRspOuterClass {
           return returnItemListBuilder_.getMessageList();
         }
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public int getReturnItemListCount() {
         if (returnItemListBuilder_ == null) {
           return returnItemList_.size();
@@ -974,7 +1081,9 @@ public final class TakeFurnitureMakeRspOuterClass {
           return returnItemListBuilder_.getCount();
         }
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam getReturnItemList(int index) {
         if (returnItemListBuilder_ == null) {
           return returnItemList_.get(index);
@@ -982,7 +1091,9 @@ public final class TakeFurnitureMakeRspOuterClass {
           return returnItemListBuilder_.getMessage(index);
         }
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public Builder setReturnItemList(
           int index, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam value) {
         if (returnItemListBuilder_ == null) {
@@ -997,7 +1108,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public Builder setReturnItemList(
           int index, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder builderForValue) {
         if (returnItemListBuilder_ == null) {
@@ -1009,7 +1122,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public Builder addReturnItemList(emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam value) {
         if (returnItemListBuilder_ == null) {
           if (value == null) {
@@ -1023,7 +1138,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public Builder addReturnItemList(
           int index, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam value) {
         if (returnItemListBuilder_ == null) {
@@ -1038,7 +1155,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public Builder addReturnItemList(
           emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder builderForValue) {
         if (returnItemListBuilder_ == null) {
@@ -1050,7 +1169,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public Builder addReturnItemList(
           int index, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder builderForValue) {
         if (returnItemListBuilder_ == null) {
@@ -1062,7 +1183,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public Builder addAllReturnItemList(
           java.lang.Iterable<? extends emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam> values) {
         if (returnItemListBuilder_ == null) {
@@ -1075,7 +1198,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public Builder clearReturnItemList() {
         if (returnItemListBuilder_ == null) {
           returnItemList_ = java.util.Collections.emptyList();
@@ -1086,7 +1211,9 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public Builder removeReturnItemList(int index) {
         if (returnItemListBuilder_ == null) {
           ensureReturnItemListIsMutable();
@@ -1097,12 +1224,16 @@ public final class TakeFurnitureMakeRspOuterClass {
         }
         return this;
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder getReturnItemListBuilder(
           int index) {
         return getReturnItemListFieldBuilder().getBuilder(index);
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder getReturnItemListOrBuilder(
           int index) {
         if (returnItemListBuilder_ == null) {
@@ -1110,7 +1241,9 @@ public final class TakeFurnitureMakeRspOuterClass {
           return returnItemListBuilder_.getMessageOrBuilder(index);
         }
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public java.util.List<? extends emu.grasscutter.net.proto.ItemParamOuterClass.ItemParamOrBuilder>
            getReturnItemListOrBuilderList() {
         if (returnItemListBuilder_ != null) {
@@ -1119,18 +1252,24 @@ public final class TakeFurnitureMakeRspOuterClass {
           return java.util.Collections.unmodifiableList(returnItemList_);
         }
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder addReturnItemListBuilder() {
         return getReturnItemListFieldBuilder().addBuilder(
             emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.getDefaultInstance());
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder addReturnItemListBuilder(
           int index) {
         return getReturnItemListFieldBuilder().addBuilder(
             index, emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.getDefaultInstance());
       }
-
+      /**
+       * <code>repeated .ItemParam return_item_list = 10;</code>
+       */
       public java.util.List<emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam.Builder>
            getReturnItemListBuilderList() {
         return getReturnItemListFieldBuilder().getBuilderList();
@@ -1153,11 +1292,17 @@ public final class TakeFurnitureMakeRspOuterClass {
       private emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot furnitureMakeSlot_;
       private com.google.protobuf.SingleFieldBuilderV3<
           emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot, emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot.Builder, emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlotOrBuilder> furnitureMakeSlotBuilder_;
-
+      /**
+       * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+       * @return Whether the furnitureMakeSlot field is set.
+       */
       public boolean hasFurnitureMakeSlot() {
         return furnitureMakeSlotBuilder_ != null || furnitureMakeSlot_ != null;
       }
-
+      /**
+       * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+       * @return The furnitureMakeSlot.
+       */
       public emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot getFurnitureMakeSlot() {
         if (furnitureMakeSlotBuilder_ == null) {
           return furnitureMakeSlot_ == null ? emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot.getDefaultInstance() : furnitureMakeSlot_;
@@ -1165,7 +1310,9 @@ public final class TakeFurnitureMakeRspOuterClass {
           return furnitureMakeSlotBuilder_.getMessage();
         }
       }
-
+      /**
+       * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+       */
       public Builder setFurnitureMakeSlot(emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot value) {
         if (furnitureMakeSlotBuilder_ == null) {
           if (value == null) {
@@ -1179,7 +1326,9 @@ public final class TakeFurnitureMakeRspOuterClass {
 
         return this;
       }
-
+      /**
+       * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+       */
       public Builder setFurnitureMakeSlot(
           emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot.Builder builderForValue) {
         if (furnitureMakeSlotBuilder_ == null) {
@@ -1191,7 +1340,9 @@ public final class TakeFurnitureMakeRspOuterClass {
 
         return this;
       }
-
+      /**
+       * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+       */
       public Builder mergeFurnitureMakeSlot(emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot value) {
         if (furnitureMakeSlotBuilder_ == null) {
           if (furnitureMakeSlot_ != null) {
@@ -1207,7 +1358,9 @@ public final class TakeFurnitureMakeRspOuterClass {
 
         return this;
       }
-
+      /**
+       * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+       */
       public Builder clearFurnitureMakeSlot() {
         if (furnitureMakeSlotBuilder_ == null) {
           furnitureMakeSlot_ = null;
@@ -1219,13 +1372,17 @@ public final class TakeFurnitureMakeRspOuterClass {
 
         return this;
       }
-
+      /**
+       * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+       */
       public emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot.Builder getFurnitureMakeSlotBuilder() {
 
         onChanged();
         return getFurnitureMakeSlotFieldBuilder().getBuilder();
       }
-
+      /**
+       * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+       */
       public emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlotOrBuilder getFurnitureMakeSlotOrBuilder() {
         if (furnitureMakeSlotBuilder_ != null) {
           return furnitureMakeSlotBuilder_.getMessageOrBuilder();
@@ -1234,7 +1391,9 @@ public final class TakeFurnitureMakeRspOuterClass {
               emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot.getDefaultInstance() : furnitureMakeSlot_;
         }
       }
-
+      /**
+       * <code>.FurnitureMakeSlot furniture_make_slot = 12;</code>
+       */
       private com.google.protobuf.SingleFieldBuilderV3<
           emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot, emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlot.Builder, emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.FurnitureMakeSlotOrBuilder>
           getFurnitureMakeSlotFieldBuilder() {
@@ -1250,19 +1409,29 @@ public final class TakeFurnitureMakeRspOuterClass {
       }
 
       private int makeId_ ;
-
+      /**
+       * <code>uint32 make_id = 4;</code>
+       * @return The makeId.
+       */
       @java.lang.Override
       public int getMakeId() {
         return makeId_;
       }
-
+      /**
+       * <code>uint32 make_id = 4;</code>
+       * @param value The makeId to set.
+       * @return This builder for chaining.
+       */
       public Builder setMakeId(int value) {
 
         makeId_ = value;
         onChanged();
         return this;
       }
-
+      /**
+       * <code>uint32 make_id = 4;</code>
+       * @return This builder for chaining.
+       */
       public Builder clearMakeId() {
 
         makeId_ = 0;
@@ -1271,19 +1440,29 @@ public final class TakeFurnitureMakeRspOuterClass {
       }
 
       private int retcode_ ;
-
+      /**
+       * <code>int32 retcode = 7;</code>
+       * @return The retcode.
+       */
       @java.lang.Override
       public int getRetcode() {
         return retcode_;
       }
-
+      /**
+       * <code>int32 retcode = 7;</code>
+       * @param value The retcode to set.
+       * @return This builder for chaining.
+       */
       public Builder setRetcode(int value) {
 
         retcode_ = value;
         onChanged();
         return this;
       }
-
+      /**
+       * <code>int32 retcode = 7;</code>
+       * @return This builder for chaining.
+       */
       public Builder clearRetcode() {
 
         retcode_ = 0;
@@ -1301,6 +1480,7 @@ public final class TakeFurnitureMakeRspOuterClass {
           final com.google.protobuf.UnknownFieldSet unknownFields) {
         return super.mergeUnknownFields(unknownFields);
       }
+
 
       // @@protoc_insertion_point(builder_scope:TakeFurnitureMakeRsp)
     }
@@ -1356,20 +1536,20 @@ public final class TakeFurnitureMakeRspOuterClass {
       descriptor;
   static {
     java.lang.String[] descriptorData = {
-      "\n\032TakeFurnitureMakeRsp.proto\032\017ItemParam." +
-      "proto\032\027FurnitureMakeSlot.proto\"\265\001\n\024TakeF" +
-      "urnitureMakeRsp\022$\n\020output_item_list\030\t \003(" +
-      "\0132\n.ItemParam\022$\n\020return_item_list\030\003 \003(\0132" +
-      "\n.ItemParam\022/\n\023furniture_make_slot\030\006 \001(\013" +
-      "2\022.FurnitureMakeSlot\022\017\n\007make_id\030\007 \001(\r\022\017\n" +
-      "\007retcode\030\010 \001(\005B\033\n\031emu.grasscutter.net.pr" +
+      "\n\032TakeFurnitureMakeRsp.proto\032\027FurnitureM" +
+      "akeSlot.proto\032\017ItemParam.proto\"\265\001\n\024TakeF" +
+      "urnitureMakeRsp\022$\n\020output_item_list\030\006 \003(" +
+      "\0132\n.ItemParam\022$\n\020return_item_list\030\n \003(\0132" +
+      "\n.ItemParam\022/\n\023furniture_make_slot\030\014 \001(\013" +
+      "2\022.FurnitureMakeSlot\022\017\n\007make_id\030\004 \001(\r\022\017\n" +
+      "\007retcode\030\007 \001(\005B\033\n\031emu.grasscutter.net.pr" +
       "otob\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
-          emu.grasscutter.net.proto.ItemParamOuterClass.getDescriptor(),
           emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.getDescriptor(),
+          emu.grasscutter.net.proto.ItemParamOuterClass.getDescriptor(),
         });
     internal_static_TakeFurnitureMakeRsp_descriptor =
       getDescriptor().getMessageTypes().get(0);
@@ -1377,8 +1557,8 @@ public final class TakeFurnitureMakeRspOuterClass {
       com.google.protobuf.GeneratedMessageV3.FieldAccessorTable(
         internal_static_TakeFurnitureMakeRsp_descriptor,
         new java.lang.String[] { "OutputItemList", "ReturnItemList", "FurnitureMakeSlot", "MakeId", "Retcode", });
-    emu.grasscutter.net.proto.ItemParamOuterClass.getDescriptor();
     emu.grasscutter.net.proto.FurnitureMakeSlotOuterClass.getDescriptor();
+    emu.grasscutter.net.proto.ItemParamOuterClass.getDescriptor();
   }
 
   // @@protoc_insertion_point(outer_class_scope)

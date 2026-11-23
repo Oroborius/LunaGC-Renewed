@@ -1,10 +1,13 @@
 package emu.grasscutter.game.managers;
 
 import emu.grasscutter.data.GameData;
+import emu.grasscutter.data.excels.FurnitureMakeConfigData;
 import emu.grasscutter.game.home.FurnitureMakeSlotItem;
 import emu.grasscutter.game.player.*;
 import emu.grasscutter.game.props.ActionReason;
-import emu.grasscutter.net.proto.ItemParamOuterClass;
+import emu.grasscutter.net.proto.FurnitureClaimOuterClass.FurnitureClaim;
+import emu.grasscutter.net.proto.FurnitureMakeDataOuterClass.FurnitureMakeData;
+import emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.packet.send.*;
 import emu.grasscutter.utils.Utils;
@@ -49,7 +52,7 @@ public class FurnitureManager extends BasePlayerManager {
         return true;
     }
 
-    public void startMake(int makeId, int avatarId) {
+    public synchronized void startMake(int makeId, int avatarId) {
         var makeData = GameData.getFurnitureMakeConfigDataMap().get(makeId);
         if (makeData == null) {
             player
@@ -78,8 +81,17 @@ public class FurnitureManager extends BasePlayerManager {
             return;
         }
 
+        var queue = player.getHome().getFurnitureMakeSlotItemList();
+        int index = 0;
+        var usedSlots = new HashSet<Integer>();
+        queue.forEach(slot -> usedSlots.add(slot.getIndex()));
+        while (usedSlots.contains(index)) {
+            index++;
+        }
+
         var furnitureSlot =
                 FurnitureMakeSlotItem.of()
+                        .index(index)
                         .avatarId(avatarId)
                         .makeId(makeId)
                         .beginTime(Utils.getCurrentSeconds())
@@ -109,68 +121,63 @@ public class FurnitureManager extends BasePlayerManager {
     }
 
     public void take(int index, int makeId, boolean isFastFinish) {
-        var makeData = GameData.getFurnitureMakeConfigDataMap().get(makeId);
-        if (makeData == null) {
-            player
-                    .getSession()
-                    .send(
-                            new PacketTakeFurnitureMakeRsp(
-                                    Retcode.RET_FURNITURE_MAKE_CONFIG_ERROR_VALUE, makeId, null, null));
-            return;
+        var result = claim(List.of(FurnitureClaim.newBuilder().setIndex(index)
+                .setMakeId(makeId).setIsFastFinish(isFastFinish).build()));
+        player.sendPacket(new PacketTakeFurnitureMakeRsp(result.retcode(), makeId, result.output(), result.queue()));
+    }
+
+    public record ClaimResult(int retcode, List<ItemParam> output, List<FurnitureMakeData> queue) {}
+
+    private record CompletedCraft(FurnitureMakeSlotItem slot, FurnitureMakeConfigData recipe) {}
+
+    public synchronized ClaimResult claim(List<FurnitureClaim> claims) {
+        var home = player.getHome();
+        var queue = home.getFurnitureMakeSlotItemList();
+        var completed = new ArrayList<CompletedCraft>();
+        var usedSlots = new HashSet<Integer>();
+        int vials = 0;
+        int now = Utils.getCurrentSeconds();
+
+        for (var claim : claims) {
+            var recipe = GameData.getFurnitureMakeConfigDataMap().get(claim.getMakeId());
+            if (recipe == null) {
+                return claimError(Retcode.RET_FURNITURE_MAKE_CONFIG_ERROR);
+            }
+            var slot = queue.stream()
+                    .filter(entry -> entry.getIndex() == claim.getIndex() && entry.getMakeId() == claim.getMakeId())
+                    .findFirst().orElse(null);
+            if (slot == null || !usedSlots.add(claim.getIndex())) {
+                return claimError(Retcode.RET_FURNITURE_MAKE_NO_MAKE_DATA);
+            }
+            if (now < (long) slot.getBeginTime() + slot.getDurTime()) {
+                if (!claim.getIsFastFinish()) {
+                    return claimError(Retcode.RET_FURNITURE_MAKE_UNFINISH);
+                }
+                vials += Math.max(1, recipe.getQuickFetchMaterialNum());
+            }
+            completed.add(new CompletedCraft(slot, recipe));
         }
 
-        var slotItem =
-                player.getHome().getFurnitureMakeSlotItemList().stream()
-                        .filter(x -> x.getIndex() == index && x.getMakeId() == makeId)
-                        .findFirst();
-
-        if (slotItem.isEmpty()) {
-            player
-                    .getSession()
-                    .send(
-                            new PacketTakeFurnitureMakeRsp(
-                                    Retcode.RET_FURNITURE_MAKE_NO_MAKE_DATA_VALUE, makeId, null, null));
-            return;
+        if (vials > 0 && !player.getInventory().payItem(107013, vials)) {
+            return claimError(Retcode.RET_FURNITURE_MAKE_UNFINISH);
         }
 
-        // pay the speedup item
-        if (isFastFinish && !player.getInventory().payItem(107013, 1)) {
-            player
-                    .getSession()
-                    .send(
-                            new PacketTakeFurnitureMakeRsp(
-                                    Retcode.RET_FURNITURE_MAKE_UNFINISH_VALUE, makeId, null, null));
-            return;
+        var output = new ArrayList<ItemParam>();
+        for (var craft : completed) {
+            var recipe = craft.recipe();
+            player.getInventory().addItem(recipe.getFurnitureItemID(), recipe.getCount());
+            queue.remove(craft.slot());
+            if (home.furnitureShouldGiveExp(recipe.getFurnitureItemID())) {
+                player.getInventory().addItem(121, recipe.getExp(), ActionReason.FurnitureMakeTake);
+            }
+            output.add(ItemParam.newBuilder().setItemId(recipe.getFurnitureItemID()).setCount(recipe.getCount()).build());
         }
+        home.save();
+        return new ClaimResult(Retcode.RET_SUCC_VALUE, output, queue.stream().map(FurnitureMakeSlotItem::toProto).toList());
+    }
 
-        // check if player can take
-        //        if (slotItem.get().getBeginTime() + slotItem.get().getDurTime() >=
-        // Utils.getCurrentSeconds() && !isFastFinish) {
-        //            player.getSession().send(new
-        // PacketTakeFurnitureMakeRsp(Retcode.RET_FURNITURE_MAKE_UNFINISH_VALUE, makeId, null, null));
-        //            return;
-        //        }
-
-        player.getInventory().addItem(makeData.getFurnitureItemID(), makeData.getCount());
-        player.getHome().getFurnitureMakeSlotItemList().remove(slotItem.get());
-
-        // Should be for first craft, but until first craft check exists add exp for each item crafted
-        player.getInventory().addItem(121, makeData.getExp(), ActionReason.FurnitureMakeTake);
-
-        player
-                .getSession()
-                .send(
-                        new PacketTakeFurnitureMakeRsp(
-                                Retcode.RET_SUCC_VALUE,
-                                makeId,
-                                List.of(
-                                        ItemParamOuterClass.ItemParam.newBuilder()
-                                                .setItemId(makeData.getFurnitureItemID())
-                                                .setCount(makeData.getCount())
-                                                .build()),
-                                player.getHome().getFurnitureMakeSlotItemList().stream()
-                                        .map(FurnitureMakeSlotItem::toProto)
-                                        .toList()));
-        player.getHome().save();
+    private ClaimResult claimError(Retcode retcode) {
+        return new ClaimResult(retcode.getNumber(), List.of(),
+                player.getHome().getFurnitureMakeSlotItemList().stream().map(FurnitureMakeSlotItem::toProto).toList());
     }
 }
