@@ -15,9 +15,10 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.luaj.vm2.LuaTable;
 
 public final class SceneGalleryManager {
-    private record ActiveGallery(int ownerUid, int controlGroupId, int endTime) {}
+    private record ActiveGallery(int ownerUid, int controlGroupId, int endTime, WindFieldGalleryScore windField) {}
 
     private final Scene scene;
     private final Map<Integer, ActiveGallery> activeGalleries = new HashMap<>();
@@ -38,23 +39,32 @@ public final class SceneGalleryManager {
         int ownerUid = players.contains(host) ? host.getUid() : players.get(0).getUid();
         int startTime = (int) Instant.now().getEpochSecond();
         int endTime = config.getDuration() > 0 ? startTime + config.getDuration() : 0;
-        activeGalleries.put(galleryId, new ActiveGallery(ownerUid, config.getControlGroupId(), endTime));
+        var windField = "GALLERY_TYPE_WIND_FIELD".equals(config.getType())
+                ? new WindFieldGalleryScore() : null;
+        activeGalleries.put(galleryId, new ActiveGallery(ownerUid, config.getControlGroupId(), endTime, windField));
 
         var initialize = new BasePacket(PacketOpcodes._GalleryInitNotify);
         initialize.setData(GANBOELABIE.newBuilder().setGalleryId(galleryId));
         scene.broadcastPacket(initialize);
 
+        int hudStartTime = windField == null ? startTime : scene.getSceneTimeSeconds();
+        int hudEndTime = endTime == 0 ? 0 : hudStartTime + config.getDuration();
         var packet = new BasePacket(PacketOpcodes.GalleryStartNotify);
         packet.setData(GalleryStartNotify.newBuilder()
                 .setGalleryId(galleryId)
-                .setStartTime(startTime)
-                .setEndTime(endTime)
+                .setStartTime(hudStartTime)
+                .setEndTime(hudEndTime)
                 .setOwnerUid(ownerUid)
                 .setPlayerCount(players.size()));
         scene.broadcastPacket(packet);
         scene.getScriptManager().callEvent(new ScriptArgs(config.getControlGroupId(),
                 EventType.EVENT_GALLERY_START, galleryId));
         return true;
+    }
+
+    public synchronized boolean updateScore(int galleryId, LuaTable update) {
+        var gallery = activeGalleries.get(galleryId);
+        return gallery != null && gallery.windField() != null && gallery.windField().update(scene, update);
     }
 
     public synchronized boolean stop(int galleryId, boolean failed) {

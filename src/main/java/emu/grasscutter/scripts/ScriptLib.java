@@ -854,6 +854,21 @@ public class ScriptLib {
 		return 0;
 	}
 
+    public int ChangeGroupTempValue(String name, int delta, LuaTable table) {
+        int groupId = resolveTempValueGroupId(table);
+        if (groupId <= 0) {
+            return 1;
+        }
+        if (delta != 0) {
+            int value = groupTempValues.computeIfAbsent(groupId, ignored -> new ConcurrentHashMap<>())
+                    .merge(name, delta, Integer::sum);
+            getSceneScriptManager().callEvent(
+                    new ScriptArgs(groupId, EventType.EVENT_VARIABLE_CHANGE, value, value - delta)
+                            .setEventSource(name));
+        }
+        return 0;
+    }
+
     public int GetGroupVariableValue(String var) {
         int returnValue = getSceneScriptManager().getVariables(currentGroup.get().id).getOrDefault(var, 0);
         logger.debug("[LUA] Call GetGroupVariableValue with {} = {}", var, returnValue);
@@ -1601,6 +1616,17 @@ public class ScriptLib {
         return sceneScriptManager.get().getScene().getGalleryManager().start(galleryId) ? 0 : 1;
     }
 
+    public int SetPlayerStartGallery(int galleryId, LuaTable uids) {
+        var scene = getSceneScriptManager().getScene();
+        for (int index = 1; index <= uids.length(); index++) {
+            int uid = uids.get(index).toint();
+            if (scene.getPlayers().stream().anyMatch(player -> player.getUid() == uid)) {
+                return StartGallery(galleryId);
+            }
+        }
+        return 1;
+    }
+
     public int StartHomeGallery(int galleryId, int uid) {
         logger.debug("[LUA] Call unimplemented StartHomeGallery with {} {}", galleryId, uid);
 
@@ -1783,10 +1809,8 @@ public class ScriptLib {
         return 0;
     }
 
-    public int UpdatePlayerGalleryScore(int galleryId, LuaTable var2) {
-        logger.debug("[LUA] Call unimplemented UpdatePlayerGalleryScore with {} {}", galleryId, printTable(var2));
-
-        return 0;
+    public int UpdatePlayerGalleryScore(int galleryId, LuaTable score) {
+        return getSceneScriptManager().getScene().getGalleryManager().updateScore(galleryId, score) ? 0 : -1;
     }
 
     public int CreateVariable(String type, Object value) {

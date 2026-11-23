@@ -11,4 +11,5 @@ public class GalleryData extends GameResource {
     private int sceneId;
     private int controlGroupId;
     private int duration;
+    private String type;
 }

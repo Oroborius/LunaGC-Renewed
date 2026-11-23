@@ -41,7 +41,16 @@ public class ScriptLoader {
             "Scene/20114/scene20114_group220114001.lua",
             "Scene/20115/scene20115_group220115001.lua");
     private static final Pattern SIGNORA_REQUIRE = Pattern.compile(
-            "(?m)^\\h*require\\h+[\"']V2_1/Boss_LaSignora[\"']\\h*\\r?$");
+            "(?m)^\\h*require\\h+[\"'](V2_1/Boss_LaSignora)[\"']\\h*\\r?$");
+
+    private static final Set<String> WIND_FIELD_GROUP_SCRIPTS = Set.of(
+            "Scene/47021/scene47021_group247021001.lua",
+            "Scene/47022/scene47022_group247022002.lua",
+            "Scene/47023/scene47023_group247023001.lua",
+            "Scene/47024/scene47024_group247024001.lua",
+            "Scene/47025/scene47025_group247025001.lua");
+    private static final Pattern WIND_FIELD_REQUIRE = Pattern.compile(
+            "(?m)^\\h*require\\h+[\"'](V3_1/Activity_WindMaze(?:_Normal|_Battle)?)[\"']\\h*\\r?$");
 
     private static final AtomicReference<Bindings> currentBindings = new AtomicReference<>(null);
     private static final AtomicReference<ScriptContext> currentContext = new AtomicReference<>(null);
@@ -219,22 +228,29 @@ public class ScriptLoader {
         return SIGNORA_GROUP_SCRIPTS.contains(path);
     }
 
-    private static CompiledScript compileSignoraGroup(String path) throws ScriptException {
+    private static CompiledScript compileWithGroupModules(String path, Pattern imports, String locals) throws ScriptException {
         var source = ScriptLoader.readScript(path);
         if (source == null) {
             return null;
         }
-        var require = SIGNORA_REQUIRE.matcher(source);
-        if (!require.find()) {
-            return engine.compile(source);
+        // Shared callbacks close over local definitions in their scene group.
+        var matches = imports.matcher(source);
+        var output = new StringBuilder();
+        int offset = 0;
+        while (matches.find()) {
+            var moduleName = matches.group(1);
+            var module = ScriptLoader.readScript("Common/" + moduleName + ".lua");
+            if (module == null) {
+                throw new ScriptException("Missing shared scene module " + moduleName);
+            }
+            output.append(source, offset, matches.start());
+            if (offset == 0) {
+                output.append(locals);
+            }
+            output.append(module).append('\n');
+            offset = matches.end();
         }
-        // The shared encounter callbacks close over the caller's local encounter definitions.
-        var encounter = ScriptLoader.readScript("Common/V2_1/Boss_LaSignora.lua");
-        if (encounter == null) {
-            throw new ScriptException("Missing shared Signora encounter script");
-        }
-        return engine.compile(source.substring(0, require.start()) + encounter + "\n"
-                + source.substring(require.end()));
+        return engine.compile(output.append(source, offset, source.length()).toString());
     }
 
     /**
@@ -264,7 +280,10 @@ public class ScriptLoader {
         try {
             CompiledScript script;
             if (!useAbsPath && usesSignoraGroupScope(path)) {
-                script = compileSignoraGroup(path);
+                script = compileWithGroupModules(path, SIGNORA_REQUIRE, "");
+            } else if (!useAbsPath && WIND_FIELD_GROUP_SCRIPTS.contains(path)) {
+                script = compileWithGroupModules(path, WIND_FIELD_REQUIRE,
+                        "local gadgets, suites, base_info = gadgets, suites, base_info\n");
             } else if (Configuration.FAST_REQUIRE) {
                 // Attempt to load the script.
                 var scriptPath = useAbsPath ? Paths.get(path) : FileUtils.getScriptPath(path);
