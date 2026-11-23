@@ -706,7 +706,7 @@ public final class PacketOpcodes {
     public static final int ReformFireworksRsp = -102; // no 7.0 entry
     public static final int SetFriendEnterHomeOptionRsp = -103; // no 7.0 entry
     public static final int ShowClientGuideNotify = 22923;
-    public static final int TowerMiddleLevelChangeTeamNotify = -104; // no 7.0 entry
+    public static final int TowerMiddleLevelChangeTeamNotify = 25859;
     public static final int UnlockedFurnitureFormulaDataNotify = 8206;
     public static final int UnlockedFurnitureSuiteDataNotify = 27632;
     public static final int SetReliquaryFavouriteReq = -105; // no 7.0 entry
