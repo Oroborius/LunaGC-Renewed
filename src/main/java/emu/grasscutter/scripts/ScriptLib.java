@@ -14,6 +14,7 @@ import emu.grasscutter.game.entity.gadget.platform.*;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.quest.enums.*;
 import emu.grasscutter.game.world.*;
+import emu.grasscutter.net.proto.CutSceneExtraParamOuterClass.CutSceneExtraParam;
 import emu.grasscutter.net.proto.EnterTypeOuterClass;
 import emu.grasscutter.net.proto.VisionTypeOuterClass.VisionType;
 import emu.grasscutter.scripts.constants.*;
@@ -1069,9 +1070,30 @@ public class ScriptLib {
         return 0;
     }
 
-    public int PlayCutSceneWithParam(int cutsceneId, int var2, LuaTable var3) {
-        logger.debug("[LUA] Call unimplemented PlayCutScene with {} {} {}", cutsceneId, var2, var3);
+    public int PlayCutSceneWithParam(int cutsceneId, int waitForOthers, LuaTable parameterGroups) {
+        if (parameterGroups == null) {
+            return 1;
+        }
 
+        var parameters = new ArrayList<CutSceneExtraParam>(parameterGroups.length());
+        for (int i = 1; i <= parameterGroups.length(); i++) {
+            var group = parameterGroups.get(i);
+            if (!group.istable()) {
+                return 1;
+            }
+            var parameter = CutSceneExtraParam.newBuilder();
+            for (int j = 1; j <= group.length(); j++) {
+                var value = group.get(j);
+                if (!value.isnumber()) {
+                    return 1;
+                }
+                parameter.addDetailParamList(value.todouble());
+            }
+            parameters.add(parameter.build());
+        }
+
+        getSceneScriptManager().getScene()
+                .broadcastPacket(new PacketCutsceneBeginNotify(cutsceneId, waitForOthers != 0, parameters));
         return 0;
     }
 
