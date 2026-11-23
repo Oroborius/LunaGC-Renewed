@@ -19,17 +19,12 @@ public final class GetHomeLevelUpRewardReqOuterClass {
       com.google.protobuf.MessageOrBuilder {
 
     /**
-     * <code>uint32 level = 12;</code>
+     * <code>uint32 level = 10;</code>
      * @return The level.
      */
     int getLevel();
   }
   /**
-   * <pre>
-   * CmdId: 5653
-   * Obf: DHIJINKFIHD
-   * </pre>
-   *
    * Protobuf type {@code GetHomeLevelUpRewardReq}
    */
   public static final class GetHomeLevelUpRewardReq extends
@@ -74,7 +69,7 @@ public final class GetHomeLevelUpRewardReqOuterClass {
             case 0:
               done = true;
               break;
-            case 96: {
+            case 80: {
 
               level_ = input.readUInt32();
               break;
@@ -111,10 +106,10 @@ public final class GetHomeLevelUpRewardReqOuterClass {
               emu.grasscutter.net.proto.GetHomeLevelUpRewardReqOuterClass.GetHomeLevelUpRewardReq.class, emu.grasscutter.net.proto.GetHomeLevelUpRewardReqOuterClass.GetHomeLevelUpRewardReq.Builder.class);
     }
 
-    public static final int LEVEL_FIELD_NUMBER = 12;
+    public static final int LEVEL_FIELD_NUMBER = 10;
     private int level_;
     /**
-     * <code>uint32 level = 12;</code>
+     * <code>uint32 level = 10;</code>
      * @return The level.
      */
     @java.lang.Override
@@ -137,7 +132,7 @@ public final class GetHomeLevelUpRewardReqOuterClass {
     public void writeTo(com.google.protobuf.CodedOutputStream output)
                         throws java.io.IOException {
       if (level_ != 0) {
-        output.writeUInt32(12, level_);
+        output.writeUInt32(10, level_);
       }
       unknownFields.writeTo(output);
     }
@@ -150,7 +145,7 @@ public final class GetHomeLevelUpRewardReqOuterClass {
       size = 0;
       if (level_ != 0) {
         size += com.google.protobuf.CodedOutputStream
-          .computeUInt32Size(12, level_);
+          .computeUInt32Size(10, level_);
       }
       size += unknownFields.getSerializedSize();
       memoizedSize = size;
@@ -278,11 +273,6 @@ public final class GetHomeLevelUpRewardReqOuterClass {
       return builder;
     }
     /**
-     * <pre>
-     * CmdId: 5653
-     * Obf: DHIJINKFIHD
-     * </pre>
-     *
      * Protobuf type {@code GetHomeLevelUpRewardReq}
      */
     public static final class Builder extends
@@ -431,7 +421,7 @@ public final class GetHomeLevelUpRewardReqOuterClass {
 
       private int level_ ;
       /**
-       * <code>uint32 level = 12;</code>
+       * <code>uint32 level = 10;</code>
        * @return The level.
        */
       @java.lang.Override
@@ -439,22 +429,22 @@ public final class GetHomeLevelUpRewardReqOuterClass {
         return level_;
       }
       /**
-       * <code>uint32 level = 12;</code>
+       * <code>uint32 level = 10;</code>
        * @param value The level to set.
        * @return This builder for chaining.
        */
       public Builder setLevel(int value) {
-        
+
         level_ = value;
         onChanged();
         return this;
       }
       /**
-       * <code>uint32 level = 12;</code>
+       * <code>uint32 level = 10;</code>
        * @return This builder for chaining.
        */
       public Builder clearLevel() {
-        
+
         level_ = 0;
         onChanged();
         return this;
@@ -514,7 +504,7 @@ public final class GetHomeLevelUpRewardReqOuterClass {
 
   private static final com.google.protobuf.Descriptors.Descriptor
     internal_static_GetHomeLevelUpRewardReq_descriptor;
-  private static final 
+  private static final
     com.google.protobuf.GeneratedMessageV3.FieldAccessorTable
       internal_static_GetHomeLevelUpRewardReq_fieldAccessorTable;
 
@@ -527,7 +517,7 @@ public final class GetHomeLevelUpRewardReqOuterClass {
   static {
     java.lang.String[] descriptorData = {
       "\n\035GetHomeLevelUpRewardReq.proto\"(\n\027GetHo" +
-      "meLevelUpRewardReq\022\r\n\005level\030\014 \001(\rB\033\n\031emu" +
+      "meLevelUpRewardReq\022\r\n\005level\030\n \001(\rB\033\n\031emu" +
       ".grasscutter.net.protob\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor

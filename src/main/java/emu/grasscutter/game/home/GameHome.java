@@ -510,7 +510,7 @@ public class GameHome {
             player.getSession().send(new PacketHomeBasicInfoNotify(player, false));
         }
 
-        // Update client home
+        this.save();
         onOwnerLogin(player);
     }
 

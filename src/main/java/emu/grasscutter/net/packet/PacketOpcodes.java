@@ -633,8 +633,8 @@ public final class PacketOpcodes {
     public static final int GmTalkReq = -81; // no 7.0 entry
     public static final int GroupUnloadNotify = 29359;
     public static final int H5ActivityIdsNotify = 7306;
-    public static final int GetHomeLevelUpRewardReq = -82; // no 7.0 entry
-    public static final int GetHomeLevelUpRewardRsp = -83; // no 7.0 entry
+    public static final int GetHomeLevelUpRewardReq = 22282;
+    public static final int GetHomeLevelUpRewardRsp = 25740;
     public static final int PlayerQuitFromHomeNotify = 27685;
     public static final int GetPlayerHomeCompInfoReq = 4082;
     public static final int PlayerHomeCompInfoNotify = 8680;
