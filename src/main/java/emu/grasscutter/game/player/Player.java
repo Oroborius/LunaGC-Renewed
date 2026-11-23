@@ -97,6 +97,7 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter private PlayerBirthday birthday;
     @Getter private PlayerCodex codex;
     @Getter @Setter private boolean showAvatars;
+    @Getter @Setter private boolean showConstellationNum;
     @Getter @Setter private List<Integer> showAvatarList;
     @Getter @Setter private List<Integer> showNameCardList;
     @Getter private Map<Integer, Integer> properties;
@@ -1194,6 +1195,7 @@ public class Player implements PlayerHook, FieldFetch {
             .setWorldLevel(this.getWorldLevel())
             .setNameCardId(this.getNameCardId())
             .setIsShowAvatar(this.isShowAvatars())
+            .setIsShowConstellationNum(this.isShowConstellationNum())
             .addAllShowAvatarInfoList(socialShowAvatarInfoList)
             .addAllShowNameCardIdList(this.getShowNameCardInfoList())
             .setFinishAchievementNum(this.getFinishedAchievementNum())
