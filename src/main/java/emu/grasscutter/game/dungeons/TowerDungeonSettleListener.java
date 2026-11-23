@@ -3,7 +3,9 @@ package emu.grasscutter.game.dungeons;
 import emu.grasscutter.game.dungeons.dungeon_results.BaseDungeonResult;
 import emu.grasscutter.game.dungeons.dungeon_results.BaseDungeonResult.DungeonEndReason;
 import emu.grasscutter.game.dungeons.dungeon_results.TowerResult;
+import emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam;
 import emu.grasscutter.server.packet.send.*;
+import java.util.List;
 
 public class TowerDungeonSettleListener implements DungeonSettleListener {
 
@@ -32,7 +34,9 @@ public class TowerDungeonSettleListener implements DungeonSettleListener {
         var towerManager = players.get(0).getTowerManager();
         var stars = towerManager.getCurLevelStars();
 
+        List<ItemParam> rewards = List.of();
         if (endReason == DungeonEndReason.COMPLETED) {
+            rewards = towerManager.grantChamberReward();
             // Update star record only when challenge completes successfully.
             towerManager.notifyCurLevelRecordChangeWhenDone(stars);
             scene.broadcastPacket(
@@ -46,7 +50,7 @@ public class TowerDungeonSettleListener implements DungeonSettleListener {
                 new DungeonEndStats(scene.getKilledMonsterCount(), finishedTime, 0, endReason);
         var result =
                 endReason == DungeonEndReason.COMPLETED
-                        ? new TowerResult(dungeonData, dungeonStats, towerManager, challenge, stars)
+                        ? new TowerResult(dungeonData, dungeonStats, towerManager, challenge, stars, rewards)
                         : new BaseDungeonResult(dungeonData, dungeonStats);
 
         scene.broadcastPacket(new PacketDungeonSettleNotify(result));

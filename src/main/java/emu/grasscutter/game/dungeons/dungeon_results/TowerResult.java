@@ -5,7 +5,10 @@ import emu.grasscutter.game.dungeons.DungeonEndStats;
 import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
 import emu.grasscutter.game.tower.TowerManager;
 import emu.grasscutter.net.proto.*;
+import emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam;
 import emu.grasscutter.net.proto.TowerLevelEndNotifyOuterClass.TowerLevelEndNotify;
+
+import java.util.List;
 
 public class TowerResult extends BaseDungeonResult {
     // 7.0 declares continue_state as a plain uint32 rather than the nested ContinueStateType enum
@@ -20,19 +23,22 @@ public class TowerResult extends BaseDungeonResult {
     boolean hasNextLevel;
     int nextFloorId;
     int currentStars;
+    private final List<ItemParam> rewards;
 
     public TowerResult(
             DungeonData dungeonData,
             DungeonEndStats dungeonStats,
             TowerManager towerManager,
             WorldChallenge challenge,
-            int currentStars) {
+            int currentStars,
+            List<ItemParam> rewards) {
         super(dungeonData, dungeonStats);
         this.challenge = challenge;
         this.canJump = towerManager.hasNextFloor();
         this.hasNextLevel = towerManager.hasNextLevel();
         this.nextFloorId = hasNextLevel ? 0 : towerManager.getNextFloorId();
         this.currentStars = currentStars;
+        this.rewards = rewards;
     }
 
     @Override
@@ -50,8 +56,7 @@ public class TowerResult extends BaseDungeonResult {
                 TowerLevelEndNotify.newBuilder()
                         .setIsSuccess(challenge.isSuccess())
                         .setContinueState(continueStatus)
-                        .addRewardItemList(
-                                ItemParamOuterClass.ItemParam.newBuilder().setItemId(201).setCount(1000));
+                        .addAllRewardItemList(rewards);
 
         for (int i = 1; i <= currentStars; i++) {
             towerLevelEndNotify.addFinishedStarCondList(i);

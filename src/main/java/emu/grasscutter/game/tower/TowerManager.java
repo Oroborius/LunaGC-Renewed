@@ -3,6 +3,9 @@ package emu.grasscutter.game.tower;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.tower.TowerLevelData;
+import emu.grasscutter.data.excels.tower.TowerRewardData;
+import emu.grasscutter.game.props.ActionReason;
+import emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam;
 import emu.grasscutter.game.dungeons.*;
 import emu.grasscutter.game.player.*;
 import emu.grasscutter.game.props.FightProperty;
@@ -17,6 +20,7 @@ public class TowerManager extends BasePlayerManager {
             List.of(new TowerDungeonSettleListener());
 
     private int currentPossibleStars = 0;
+    private int rewardGroup;
     @Getter private boolean inProgress;
     @Getter private int currentTimeLimit;
 
@@ -138,6 +142,8 @@ public class TowerManager extends BasePlayerManager {
             getTowerData().entryScene = player.getSceneId();
         }
 
+        var schedule = player.getServer().getTowerSystem().getCurrentTowerScheduleData();
+        rewardGroup = schedule == null ? 0 : schedule.getRewardGroup();
         player.getTeamManager().setupTemporaryTeam(towerTeams);
     }
 
@@ -227,6 +233,33 @@ public class TowerManager extends BasePlayerManager {
         return star + 1;
     }
 
+    public List<ItemParam> grantChamberReward() {
+        var record = getRecordMap().get(getCurrentFloorId());
+        if (record != null && record.getPassedLevelMap().containsKey(getCurrentLevelId())) {
+            return List.of();
+        }
+
+        int floor = getCurrentFloorNumber();
+        int chamber = getCurrentLevel();
+        var floorRewards = GameData.getTowerRewardDataMap().get(TowerRewardData.key(rewardGroup, floor));
+        int rewardId = floorRewards == null ? 0 : floorRewards.getChamberRewardId(chamber);
+        var reward = GameData.getRewardDataMap().get(rewardId);
+        if (reward == null) {
+            Grasscutter.getLogger().warn(
+                    "Missing Spiral Abyss chamber reward for group {}, floor {}, chamber {} (reward ID {})",
+                    rewardGroup, floor, chamber, rewardId);
+            return List.of();
+        }
+
+        var granted = new ArrayList<ItemParam>();
+        for (var item : reward.getRewardItemList()) {
+            if (player.getInventory().addItem(item, ActionReason.TowerFirstPassReward)) {
+                granted.add(ItemParam.newBuilder().setItemId(item.getId()).setCount(item.getCount()).build());
+            }
+        }
+        return granted;
+    }
+
     public void notifyCurLevelRecordChangeWhenDone(int stars) {
         Map<Integer, TowerLevelRecord> recordMap = this.getRecordMap();
         int currentFloorId = getTowerData().currentFloorId;
@@ -242,7 +275,7 @@ public class TowerManager extends BasePlayerManager {
             if (passedLevelMap.containsKey(getCurrentLevelId())) {
                 prevStars = prevRecord.getLevelStars(getCurrentLevelId());
             }
-            if (stars > prevStars) {
+            if (!passedLevelMap.containsKey(getCurrentLevelId()) || stars > prevStars) {
                 recordMap.put(currentFloorId, prevRecord.setLevelStars(getCurrentLevelId(), stars));
             }
         }

@@ -6,6 +6,7 @@ import java.util.List;
 @ResourceType(name = "TowerScheduleExcelConfigData.json")
 public class TowerScheduleData extends GameResource {
     private int scheduleId;
+    @lombok.Getter private int rewardGroup;
     private List<Integer> entranceFloorId;
     private List<ScheduleDetail> schedules;
     private int monthlyLevelConfigId;
