@@ -8,21 +8,21 @@ import lombok.*;
 @Getter
 @RequiredArgsConstructor
 public final class SceneTimeAxis {
-    private final Timer timer = new Timer();
+    private final Timer timer = new Timer(true);
 
     private final SceneScriptManager handle;
     private final int groupId;
 
     private final String identifier;
-    private final int delay;
+    private final long delayMillis;
     private final boolean loop;
 
     /** Schedules the task to run. */
     public void start() {
         if (this.loop) {
-            this.timer.scheduleAtFixedRate(new Task(), this.delay, this.delay);
+            this.timer.scheduleAtFixedRate(new Task(), this.delayMillis, this.delayMillis);
         } else {
-            this.timer.schedule(new Task(), this.delay);
+            this.timer.schedule(new Task(), this.delayMillis);
         }
     }
 
@@ -38,6 +38,9 @@ public final class SceneTimeAxis {
             SceneTimeAxis.this.handle.callEvent(
                     new ScriptArgs(SceneTimeAxis.this.groupId, EventType.EVENT_TIME_AXIS_PASS)
                             .setEventSource(SceneTimeAxis.this.identifier));
+            if (!SceneTimeAxis.this.loop) {
+                SceneTimeAxis.this.stop();
+            }
         }
     }
 }

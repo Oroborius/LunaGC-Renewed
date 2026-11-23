@@ -961,7 +961,7 @@ public class ScriptLib {
         var players = scriptManager.getScene().getPlayers();
         var result = new LuaTable();
         for (int i = 0; i < players.size(); i++) {
-            result.set(Integer.toString(i + 1), players.get(i).getUid());
+            result.set(i + 1, LuaValue.valueOf(players.get(i).getUid()));
         }
         return result;
     }
@@ -1002,10 +1002,12 @@ public class ScriptLib {
         var scriptManager = this.getSceneScriptManager();
         var group = this.getCurrentGroup().get();
 
+        if (delays.length == 0 || delays[0] < 0 || (shouldLoop && delays[0] == 0)) {
+            return 1;
+        }
+
         var timeAxis = new SceneTimeAxis(
-                scriptManager, group.id,
-                identifier, delays[0], shouldLoop
-        );
+                scriptManager, group.id, identifier, delays[0] * 1_000L, shouldLoop);
         scriptManager.initTimeAxis(timeAxis);
         timeAxis.start();
 
@@ -1694,17 +1696,21 @@ public class ScriptLib {
             return 2;
         }
 
-        var targetPos = new Position(x.toint(), y.toint(), z.toint());
+        var targetPos = new Position(x.tofloat(), y.tofloat(), z.tofloat());
 
         var scene = scriptManager.getScene();
-        scene.getPlayers().stream().filter(p -> targets.contains(p.getUid())).forEach(p -> {
-            scene.removePlayer(p);
-            scene.addPlayer(p);
-            p.getPosition().set(targetPos);
-
-            p.sendPacket(new PacketPlayerEnterSceneNotify(p, EnterTypeOuterClass.EnterType.EnterType_ENTER_GOTO, Lua, scene.getId(), targetPos));
-            p.sendPacket(new PacketEnterScenePeerNotify(p));
-        });
+        for (var player : List.copyOf(scene.getPlayers())) {
+            if (!targets.contains(player.getUid())) {
+                continue;
+            }
+            player.getPosition().set(targetPos);
+            if (rot.istable()) {
+                player.getRotation().set(rot.get("x").tofloat(), rot.get("y").tofloat(), rot.get("z").tofloat());
+            }
+            player.sendPacket(new PacketPlayerEnterSceneNotify(player,
+                    EnterTypeOuterClass.EnterType.EnterType_ENTER_GOTO, Lua, scene.getId(), targetPos));
+            player.sendPacket(new PacketEnterScenePeerNotify(player));
+        }
         return 0;
     }
 

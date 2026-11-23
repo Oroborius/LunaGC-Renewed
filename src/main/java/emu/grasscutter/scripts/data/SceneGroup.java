@@ -79,6 +79,22 @@ public final class SceneGroup {
         return this.bindings;
     }
 
+    private void indexEncounterGadgets() {
+        if (!(this.bindings.get("gadgets") instanceof LuaTable gadgetTable)) {
+            return;
+        }
+        var byConfigId = new LuaTable();
+        for (int i = 1; i <= gadgetTable.length(); i++) {
+            var gadget = gadgetTable.get(i);
+            if (gadget.istable() && gadget.get("config_id").isint()) {
+                byConfigId.set(gadget.get("config_id"), gadget);
+            }
+        }
+        var metatable = new LuaTable();
+        metatable.set("__index", byConfigId);
+        gadgetTable.setmetatable(metatable);
+    }
+
     public synchronized SceneGroup load(int sceneId) {
         if (this.loaded) {
             return this;
@@ -88,14 +104,9 @@ public final class SceneGroup {
         // Create the bindings.
         this.bindings = ScriptLoader.getEngine().createBindings();
 
-        CompiledScript cs;
-        if (overrideScriptPath != null && !overrideScriptPath.equals("")) {
-            cs = ScriptLoader.getScript(overrideScriptPath, true);
-        } else {
-            cs =
-                    ScriptLoader.getScript(
-                            "Scene/%s/scene%s_group%s.lua".formatted(sceneId, sceneId, this.id));
-        }
+        String path = "Scene/%s/scene%s_group%s.lua".formatted(sceneId, sceneId, this.id);
+        boolean useOverride = overrideScriptPath != null && !overrideScriptPath.isEmpty();
+        var cs = useOverride ? ScriptLoader.getScript(overrideScriptPath, true) : ScriptLoader.getScript(path);
 
         if (cs == null) {
             return this;
@@ -106,6 +117,9 @@ public final class SceneGroup {
         // Eval script
         try {
             ScriptLoader.eval(cs, this.bindings);
+            if (!useOverride && ScriptLoader.usesSignoraGroupScope(path)) {
+                indexEncounterGadgets();
+            }
 
             // Set
             this.monsters =

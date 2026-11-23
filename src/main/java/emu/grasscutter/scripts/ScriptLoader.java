@@ -15,6 +15,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 import javax.script.*;
 import lombok.Getter;
 import org.luaj.vm2.*;
@@ -35,6 +36,12 @@ public class ScriptLoader {
             new ConcurrentHashMap<>();
     /** sceneId - SceneMeta */
     private static Map<Integer, SoftReference<SceneMeta>> sceneMetaCache = new ConcurrentHashMap<>();
+
+    private static final Set<String> SIGNORA_GROUP_SCRIPTS = Set.of(
+            "Scene/20114/scene20114_group220114001.lua",
+            "Scene/20115/scene20115_group220115001.lua");
+    private static final Pattern SIGNORA_REQUIRE = Pattern.compile(
+            "(?m)^\\h*require\\h+[\"']V2_1/Boss_LaSignora[\"']\\h*\\r?$");
 
     private static final AtomicReference<Bindings> currentBindings = new AtomicReference<>(null);
     private static final AtomicReference<ScriptContext> currentContext = new AtomicReference<>(null);
@@ -208,6 +215,28 @@ public class ScriptLoader {
         }
     }
 
+    public static boolean usesSignoraGroupScope(String path) {
+        return SIGNORA_GROUP_SCRIPTS.contains(path);
+    }
+
+    private static CompiledScript compileSignoraGroup(String path) throws ScriptException {
+        var source = ScriptLoader.readScript(path);
+        if (source == null) {
+            return null;
+        }
+        var require = SIGNORA_REQUIRE.matcher(source);
+        if (!require.find()) {
+            return engine.compile(source);
+        }
+        // The shared encounter callbacks close over the caller's local encounter definitions.
+        var encounter = ScriptLoader.readScript("Common/V2_1/Boss_LaSignora.lua");
+        if (encounter == null) {
+            throw new ScriptException("Missing shared Signora encounter script");
+        }
+        return engine.compile(source.substring(0, require.start()) + encounter + "\n"
+                + source.substring(require.end()));
+    }
+
     /**
      * Fetches a script and compiles it, or uses the cached varient.
      *
@@ -234,7 +263,9 @@ public class ScriptLoader {
 
         try {
             CompiledScript script;
-            if (Configuration.FAST_REQUIRE) {
+            if (!useAbsPath && usesSignoraGroupScope(path)) {
+                script = compileSignoraGroup(path);
+            } else if (Configuration.FAST_REQUIRE) {
                 // Attempt to load the script.
                 var scriptPath = useAbsPath ? Paths.get(path) : FileUtils.getScriptPath(path);
                 if (!Files.exists(scriptPath)) {
@@ -278,8 +309,9 @@ public class ScriptLoader {
                 script = ScriptLoader.getEngine().compile(sources);
             }
 
-            // Cache the script.
-            ScriptLoader.scriptsCache.put(path, new SoftReference<>(script));
+            if (script != null) {
+                ScriptLoader.scriptsCache.put(path, new SoftReference<>(script));
+            }
             return script;
         } catch (Exception e) {
             Grasscutter.getLogger()
