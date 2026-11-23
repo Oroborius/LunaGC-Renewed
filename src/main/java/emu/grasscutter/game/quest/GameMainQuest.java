@@ -400,6 +400,9 @@ public class GameMainQuest {
                                         .getServer()
                                         .getQuestSystem()
                                         .triggerContent(subQuestWithCond, condition, paramStr, params);
+                        if (!result && condType == QuestContent.QUEST_CONTENT_GADGET_STATE_CHANGE) {
+                            continue;
+                        }
                         subQuestWithCond.setFailProgress(i, result ? 1 : 0);
                         if (result) {
                             getOwner().getSession().send(new PacketQuestProgressUpdateNotify(subQuestWithCond));
@@ -446,6 +449,9 @@ public class GameMainQuest {
                                         .getServer()
                                         .getQuestSystem()
                                         .triggerContent(subQuestWithCond, condition, paramStr, params);
+                        if (!result && condType == QuestContent.QUEST_CONTENT_GADGET_STATE_CHANGE) {
+                            continue;
+                        }
                         subQuestWithCond.setFinishProgress(i, result ? 1 : 0);
                         if (result) {
                             getOwner().getSession().send(new PacketQuestProgressUpdateNotify(subQuestWithCond));

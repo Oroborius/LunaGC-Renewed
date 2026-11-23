@@ -12,6 +12,7 @@ import emu.grasscutter.game.entity.gadget.*;
 import emu.grasscutter.game.entity.gadget.platform.*;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.*;
+import emu.grasscutter.game.quest.enums.QuestContent;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.net.proto.*;
 import emu.grasscutter.net.proto.AbilitySyncStateInfoOuterClass.AbilitySyncStateInfo;
@@ -185,6 +186,14 @@ public class EntityGadget extends EntityBaseGadget {
                                         state,
                                         this.getConfigId())
                                 .setParam3(oldState));
+
+        if (this.getGroupId() != 0 && this.getConfigId() != 0) {
+            for (var player : this.getScene().getPlayers()) {
+                player.getQuestManager().queueEvent(
+                        QuestContent.QUEST_CONTENT_GADGET_STATE_CHANGE,
+                        this.getGroupId(), this.getConfigId(), state);
+            }
+        }
     }
 
     @Deprecated(forRemoval = true) // Dont use!
