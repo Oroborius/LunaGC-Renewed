@@ -25,7 +25,6 @@ import emu.grasscutter.game.entity.gadget.GadgetWorktop;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.managers.blossom.BlossomManager;
 import emu.grasscutter.game.player.Player;
-import emu.grasscutter.game.player.TeamInfo;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.quest.QuestGroupSuite;
 import emu.grasscutter.game.world.data.TeleportProperties;
@@ -729,17 +728,15 @@ public class Scene {
 
     private void setupPlayerAvatars(Player player) {
 
-        player.getTeamManager().getActiveTeam().clear();
+        var team = player.getTeamManager();
+        team.getActiveTeam().clear();
 
-        TeamInfo teamInfo = player.getTeamManager().getCurrentTeamInfo();
-        for (int avatarId : teamInfo.getAvatars()) {
-            Avatar avatar = player.getAvatars().getAvatarById(avatarId);
+        for (int avatarId : team.getCurrentTeamInfo().getAvatars()) {
+            Avatar avatar = team.isUsingTrialTeam() ? team.getTrialAvatars().get(avatarId) : null;
             if (avatar == null) {
-                if (player.getTeamManager().isUsingTrialTeam()) {
-                    avatar = player.getTeamManager().getTrialAvatars().get(avatarId);
-                }
-                if (avatar == null) continue;
+                avatar = player.getAvatars().getAvatarById(avatarId);
             }
+            if (avatar == null) continue;
             player
                     .getTeamManager()
                     .getActiveTeam()
