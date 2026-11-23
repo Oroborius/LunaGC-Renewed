@@ -18,7 +18,8 @@ import java.util.Map;
 import org.luaj.vm2.LuaTable;
 
 public final class SceneGalleryManager {
-    private record ActiveGallery(int ownerUid, int controlGroupId, int endTime, WindFieldGalleryScore windField) {}
+    private record ActiveGallery(int ownerUid, int controlGroupId, int endTime,
+            WindFieldGalleryScore windField, SumoGalleryScore sumo) {}
 
     private final Scene scene;
     private final Map<Integer, ActiveGallery> activeGalleries = new HashMap<>();
@@ -41,13 +42,16 @@ public final class SceneGalleryManager {
         int endTime = config.getDuration() > 0 ? startTime + config.getDuration() : 0;
         var windField = "GALLERY_TYPE_WIND_FIELD".equals(config.getType())
                 ? new WindFieldGalleryScore() : null;
-        activeGalleries.put(galleryId, new ActiveGallery(ownerUid, config.getControlGroupId(), endTime, windField));
+        var sumo = "GALLERY_TYPE_SUMO_COMBAT".equals(config.getType())
+                ? new SumoGalleryScore(config.getParam()) : null;
+        activeGalleries.put(galleryId, new ActiveGallery(ownerUid, config.getControlGroupId(), endTime,
+                windField, sumo));
 
         var initialize = new BasePacket(PacketOpcodes._GalleryInitNotify);
         initialize.setData(GANBOELABIE.newBuilder().setGalleryId(galleryId));
         scene.broadcastPacket(initialize);
 
-        int hudStartTime = windField == null ? startTime : scene.getSceneTimeSeconds();
+        int hudStartTime = windField != null || sumo != null ? scene.getSceneTimeSeconds() : startTime;
         int hudEndTime = endTime == 0 ? 0 : hudStartTime + config.getDuration();
         var packet = new BasePacket(PacketOpcodes.GalleryStartNotify);
         packet.setData(GalleryStartNotify.newBuilder()
@@ -64,7 +68,13 @@ public final class SceneGalleryManager {
 
     public synchronized boolean updateScore(int galleryId, LuaTable update) {
         var gallery = activeGalleries.get(galleryId);
-        return gallery != null && gallery.windField() != null && gallery.windField().update(scene, update);
+        if (gallery == null) {
+            return false;
+        }
+        if (gallery.windField() != null) {
+            return gallery.windField().update(scene, update);
+        }
+        return gallery.sumo() != null && gallery.sumo().update(scene, gallery.ownerUid(), update);
     }
 
     public synchronized boolean stop(int galleryId, boolean failed) {

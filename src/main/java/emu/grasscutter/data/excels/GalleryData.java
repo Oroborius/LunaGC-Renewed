@@ -12,4 +12,5 @@ public class GalleryData extends GameResource {
     private int controlGroupId;
     private int duration;
     private String type;
+    private String[] param;
 }
