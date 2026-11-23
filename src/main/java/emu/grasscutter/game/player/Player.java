@@ -1433,9 +1433,10 @@ public class Player implements PlayerHook, FieldFetch {
 
         runner.submit(this.getFriendsList()::loadFromDatabase);
         runner.submit(this.getMailHandler()::loadFromDatabase);
-        runner.submit(this.getQuestManager()::loadFromDatabase);
-
         runner.submit(this::loadBattlePassManager);
+
+        // Login uses the saved quest list to decide whether to start the prologue.
+        this.getQuestManager().loadFromDatabase();
 
         Utils.waitFor(() -> this.getAvatars().isLoaded() && this.getInventory().isLoaded());
 

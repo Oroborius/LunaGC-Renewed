@@ -29,6 +29,8 @@ public final class QuestManager extends BasePlayerManager {
     @Getter private Int2ObjectMap<int[]> acceptProgressLists;
     @Getter private final List<Integer> loggedQuests;
 
+    private static final int PROLOGUE_MAIN_QUEST_ID = 351;
+
     private long lastHourCheck = 0;
     private long lastDayCheck = 0;
 	private static final int BROKEN_HIDDEN_PLOT_QUEST_ID = 7101702;
@@ -370,17 +372,14 @@ public final class QuestManager extends BasePlayerManager {
         if (this.isQuestingEnabled()) {
             // If this is a brand new account with no quests, initialize the prologue
             if (this.getMainQuests().isEmpty()) {
-                this.startMainQuest(351);
+                this.startMainQuest(PROLOGUE_MAIN_QUEST_ID);
             }
             this.sendGivingRecords();
         }
 
         List<GameMainQuest> activeQuests = getActiveMainQuests();
-        List<GameQuest> activeSubs = new ArrayList<>(activeQuests.size());
         for (GameMainQuest quest : activeQuests) {
-            List<Position> rewindPos = quest.rewind();
-
-            var activeQuest = quest.getActiveQuests();
+            List<Position> rewindPos = quest.rewind(quest.getParentQuestId() == PROLOGUE_MAIN_QUEST_ID);
 
             if (rewindPos != null) {
                 getPlayer().getPosition().set(rewindPos.get(0));

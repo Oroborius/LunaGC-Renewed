@@ -236,6 +236,10 @@ public class GameMainQuest {
     // Rewinds to the last finished/unfinished rewind quest, and returns the avatar rewind position
     // (if it exists)
     public List<Position> rewind() {
+        return rewind(false);
+    }
+
+    List<Position> rewind(boolean preserveOpeningQuest) {
         if (this.questManager == null) {
             this.questManager = getOwner().getQuestManager();
         }
@@ -272,7 +276,15 @@ public class GameMainQuest {
                         .max(Comparator.comparingInt(a -> a.getQuestData().getOrder()))
                         .orElse(null);
 
-        return rewindTo(rewindTarget != null ? rewindTarget : highestActiveQuest, false);
+        var target = rewindTarget != null ? rewindTarget : highestActiveQuest;
+        if (preserveOpeningQuest
+                && getChildQuests().values().stream()
+                        .filter(q -> q.getQuestData() != null)
+                        .noneMatch(q -> q.getQuestData().getOrder() < target.getQuestData().getOrder())) {
+            // The first prologue child starts once. Rewinding it would replay its begin actions.
+            return null;
+        }
+        return rewindTo(target, false);
     }
 
     public boolean hasRewindPosition(int subId, List<Position> posAndRot) {
