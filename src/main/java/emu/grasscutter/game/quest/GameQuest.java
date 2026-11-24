@@ -6,6 +6,8 @@ import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.*;
 import emu.grasscutter.data.excels.quest.QuestData;
 import emu.grasscutter.game.dungeons.enums.DungeonPassConditionType;
+import emu.grasscutter.game.entity.EntityGadget;
+import emu.grasscutter.game.world.Position;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.quest.enums.*;
@@ -40,6 +42,9 @@ public class GameQuest {
     @Transient @Getter private Map<String, TriggerExcelConfigData> triggerData;
     @Getter private Map<String, Boolean> triggers;
     private transient Bindings bindings;
+
+    /** Entity ids of gadgets spawned from this sub-quest's share-config placements. */
+    @Transient private transient List<Integer> questGadgetEntityIds;
 
     @Deprecated // Morphia only. Do not use.
     public GameQuest() {}
@@ -109,6 +114,7 @@ public class GameQuest {
             Grasscutter.getLogger().debug("Quest {} is started", subQuestId);
         }
 
+        this.spawnQuestGadgets();
         this.save();
     }
 
@@ -138,6 +144,86 @@ public class GameQuest {
         return "";
     }
 
+    /**
+     * Spawn the gadgets this sub-quest places through its share-config ({@code quest_data}) block -
+     * e.g. the wind currents a gliding exam lays out. These are server-authoritative entities the
+     * client cannot create on its own, so without this the course never appears. NPCs are already
+     * provided by the scene, so only gadgets are spawned here. Removed again when the quest leaves
+     * its active state (finish, fail or rewind).
+     */
+    private void spawnQuestGadgets() {
+        this.removeQuestGadgets();
+        var data = GameData.getTeleportDataMap().get(this.subQuestId);
+        if (data == null || data.getGadgets() == null || data.getGadgets().isEmpty()) {
+            return;
+        }
+        var scene = getOwner().getScene();
+        if (scene == null) {
+            return;
+        }
+        for (var gadget : data.getGadgets()) {
+            if (gadget.getScene_id() != scene.getId()) {
+                continue;
+            }
+            var posRot = resolveDummyPoint(gadget.getScene_id(), gadget.getPos());
+            if (posRot == null) {
+                continue;
+            }
+            var entity = new EntityGadget(scene, gadget.getId(), posRot[0], posRot[1]);
+            scene.addEntity(entity);
+            if (this.questGadgetEntityIds == null) {
+                this.questGadgetEntityIds = new ArrayList<>();
+            }
+            this.questGadgetEntityIds.add(entity.getId());
+        }
+    }
+
+    /** Remove any gadgets previously spawned for this sub-quest. */
+    private void removeQuestGadgets() {
+        if (this.questGadgetEntityIds == null || this.questGadgetEntityIds.isEmpty()) {
+            return;
+        }
+        var scene = getOwner().getScene();
+        if (scene != null) {
+            for (int entityId : this.questGadgetEntityIds) {
+                var entity = scene.getEntityById(entityId);
+                if (entity != null) {
+                    scene.removeEntity(entity);
+                }
+            }
+        }
+        this.questGadgetEntityIds.clear();
+    }
+
+    /** Resolve a named dummy point of a scene to a position/rotation pair. */
+    private static Position[] resolveDummyPoint(int sceneId, String name) {
+        if (name == null) {
+            return null;
+        }
+        var fullGlobals =
+                GameData.getScriptSceneDataMap().get("flat.luas.scenes.full_globals.lua.json");
+        if (fullGlobals == null) {
+            return null;
+        }
+        var dummyScript =
+                fullGlobals.getScriptObjectList().get(sceneId + "/scene" + sceneId + "_dummy_points.lua");
+        if (dummyScript == null || dummyScript.getDummyPoints() == null) {
+            return null;
+        }
+        var map = dummyScript.getDummyPoints();
+        var pos = map.get(name + ".pos");
+        var rot = map.get(name + ".rot");
+        if (pos == null || pos.size() < 3) {
+            return null;
+        }
+        Position position = new Position(pos.get(0), pos.get(1), pos.get(2));
+        Position rotation =
+                (rot != null && rot.size() >= 3)
+                        ? new Position(rot.get(0), rot.get(1), rot.get(2))
+                        : new Position(0, 0, 0);
+        return new Position[] {position, rotation};
+    }
+
     public Player getOwner() {
         return this.getMainQuest().getOwner();
     }
@@ -158,6 +244,7 @@ public class GameQuest {
     public boolean clearProgress(boolean notifyDelete) {
         // TODO improve
         var oldState = state;
+        this.removeQuestGadgets();
         if (questData.getAcceptCond() != null && questData.getAcceptCond().size() != 0) {
             this.getMainQuest()
                     .getQuestManager()
@@ -217,6 +304,7 @@ public class GameQuest {
             this.state = QuestState.QUEST_STATE_FINISHED;
         }
         this.finishTime = Utils.getCurrentSeconds();
+        this.removeQuestGadgets();
 
         this.getOwner().sendPacket(new PacketQuestListUpdateNotify(this));
 
@@ -271,6 +359,7 @@ public class GameQuest {
     public void fail() {
         this.state = QuestState.QUEST_STATE_FAILED;
         this.finishTime = Utils.getCurrentSeconds();
+        this.removeQuestGadgets();
 
         this.getOwner().sendPacket(new PacketQuestListUpdateNotify(this));
 

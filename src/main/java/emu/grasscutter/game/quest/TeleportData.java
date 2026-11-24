@@ -30,6 +30,7 @@ public class TeleportData {
     @Data
     public static class Gadget {
         private int id;
+        private int scene_id;
         private String pos;
     }
 }
