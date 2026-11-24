@@ -34,9 +34,8 @@ public class HandlerTakeInvestigationTargetRewardReq extends PacketHandler {
 
         Grasscutter.getLogger().info("TakeInvestigationTargetRewardReq received for targetId: {}", targetId);
 
-        if (targetId > 0) {
-            session.getPlayer().getInvestigationManager().takeInvestigationTargetReward(targetId);
-            session.send(new PacketTakeInvestigationTargetRewardRsp(targetId));
-        }
+        boolean success = targetId > 0
+                && session.getPlayer().getInvestigationManager().takeInvestigationTargetReward(targetId);
+        session.send(new PacketTakeInvestigationTargetRewardRsp(targetId, success));
     }
 }

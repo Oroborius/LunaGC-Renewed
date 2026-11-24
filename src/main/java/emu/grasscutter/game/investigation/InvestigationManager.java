@@ -108,7 +108,7 @@ public class InvestigationManager extends BasePlayerManager {
         }
     }
 
-    public boolean takeInvestigationReward(int investigationId) {
+    public synchronized boolean takeInvestigationReward(int investigationId) {
         var investigation = this.getPlayer().getInvestigations().get(investigationId);
         if (investigation == null) {
             Grasscutter.getLogger().warn("Player {} tried to take unknown investigation reward {}",
@@ -116,9 +116,7 @@ public class InvestigationManager extends BasePlayerManager {
             return false;
         }
 
-        if (investigation.getState() == Investigation.State.State_REWARD_TAKEN_VALUE) {
-            Grasscutter.getLogger().debug("Player {} already took investigation reward {}",
-                    this.getPlayer().getUid(), investigationId);
+        if (investigation.getState() != Investigation.State.State_COMPLETE_VALUE) {
             return false;
         }
 
@@ -134,7 +132,7 @@ public class InvestigationManager extends BasePlayerManager {
         return true;
     }
 
-    public boolean takeInvestigationTargetReward(int targetId) {
+    public synchronized boolean takeInvestigationTargetReward(int targetId) {
         var target = this.getPlayer().getInvestigationTargets().get(targetId);
         if (target == null) {
             target = this.getPlayer().getInvestigationTargets().values().stream()
@@ -149,9 +147,7 @@ public class InvestigationManager extends BasePlayerManager {
             return false;
         }
 
-        if (target.getState() == InvestigationTarget.State.State_REWARD_TAKEN_VALUE) {
-            Grasscutter.getLogger().debug("Player {} already took investigation target reward {}",
-                    this.getPlayer().getUid(), targetId);
+        if (target.getState() != InvestigationTarget.State.State_COMPLETE_VALUE) {
             return false;
         }
 
