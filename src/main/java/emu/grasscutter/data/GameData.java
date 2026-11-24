@@ -169,6 +169,10 @@ public final class GameData {
             new Int2ObjectOpenHashMap<>();
 
     @Getter
+    private static final Int2ObjectMap<TeamResonanceData> teamResonanceDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
     private static final Int2ObjectMap<AvatarTalentData> avatarTalentDataMap =
             new Int2ObjectOpenHashMap<>();
 

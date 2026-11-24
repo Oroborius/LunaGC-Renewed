@@ -331,9 +331,11 @@ public class Avatar {
 
         // Set skill depot
         this.setSkillDepotData(skillDepot, notify);
-        this.recalcStats(true);
-        // Set element.
         this.getPlayer().setMainCharacterElement(elementTypeToChange);
+        if (notify && this.getPlayer().getWorld() != null && this.getAsEntity() != null) {
+            this.getPlayer().getTeamManager().updateTeamProperties();
+        }
+        this.recalcStats(true);
         return true;
     }
 
@@ -751,6 +753,11 @@ public class Avatar {
                 .filter(Objects::nonNull)
                 .forEach(this::addToExtraAbilityEmbryos);
         // Add any skill strings from this constellation
+
+        var player = this.getPlayer();
+        if (player != null && player.getTeamManager() != null) {
+            player.getTeamManager().applyFerventFlames(this);
+        }
 
         // Set % stats
         FightProperty.forEachCompoundProperty(
