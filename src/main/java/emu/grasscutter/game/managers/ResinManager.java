@@ -155,7 +155,10 @@ public class ResinManager extends BasePlayerManager {
         this.player.sendPacket(new PacketResinChangeNotify(this.player));
     }
 
-    public int buy() {
+    public synchronized int buy() {
+        if (!GAME_OPTIONS.resinOptions.resinUsage) {
+            return RetcodeOuterClass.Retcode.RET_RESIN_OPENSTATE_OFF_VALUE;
+        }
         if (this.player.getResinBuyCount() >= MAX_RESIN_BUYING_COUNT) {
             return RetcodeOuterClass.Retcode.RET_RESIN_BOUGHT_COUNT_EXCEEDED_VALUE;
         }
