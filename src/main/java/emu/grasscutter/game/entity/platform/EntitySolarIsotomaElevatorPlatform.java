@@ -1,7 +1,5 @@
 package emu.grasscutter.game.entity.platform;
 
-import emu.grasscutter.Grasscutter;
-import emu.grasscutter.data.binout.config.ConfigEntityGadget;
 import emu.grasscutter.game.entity.*;
 import emu.grasscutter.game.entity.gadget.GadgetAbility;
 import emu.grasscutter.game.entity.gadget.platform.AbilityRoute;
@@ -17,29 +15,15 @@ public class EntitySolarIsotomaElevatorPlatform extends EntityGadget {
             Position rot) {
         super(scene, gadgetId, pos, rot);
         setOwner(isotoma);
+        var combat = this.getConfigGadget() == null ? null : this.getConfigGadget().getCombat();
+        if (combat != null && combat.getProperty().isUseCreatorProperty()) {
+            var creator = scene.getEntityById(isotoma.getOriginalOwnerEntityId());
+            if (creator instanceof EntityAvatar avatar) {
+                this.getFightProperties().putAll(avatar.getFightProperties());
+            }
+        }
         this.setRouteConfig(new AbilityRoute(rot, false, false, pos));
         this.setContent(new GadgetAbility(this, isotoma));
     }
 
-    @Override
-    protected void fillFightProps(ConfigEntityGadget configGadget) {
-        if (configGadget == null || configGadget.getCombat() == null) {
-            return;
-        }
-        var combatData = configGadget.getCombat();
-        var combatProperties = combatData.getProperty();
-
-        if (combatProperties.isUseCreatorProperty()) {
-            // If useCreatorProperty == true, use owner's property;
-            GameEntity ownerEntity = getOwner();
-            if (ownerEntity != null) {
-                getFightProperties().putAll(ownerEntity.getFightProperties());
-                return;
-            } else {
-                Grasscutter.getLogger().warn("Why gadget owner is null?");
-            }
-        }
-
-        super.fillFightProps(configGadget);
-    }
 }
