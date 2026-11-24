@@ -1,5 +1,8 @@
 package emu.grasscutter.game.gacha;
 
+import java.util.Arrays;
+import java.util.stream.IntStream;
+
 /**
  * Pure state machine for the data/Banners rotation: which frame is active, when the next automatic
  * rotation is due, and an optional temporary "pin" that freezes rotation on one frame.
@@ -18,6 +21,7 @@ public final class BannerRotationState {
     }
 
     private final int frameCount;
+    private final int[] automaticFrames;
     private final long intervalMs;
 
     private int index;
@@ -28,10 +32,16 @@ public final class BannerRotationState {
     private int resumeIndex = -1; // frame that was active before the pin
 
     public BannerRotationState(int frameCount, long intervalMs, long now) {
-        if (frameCount <= 0) throw new IllegalArgumentException("frameCount must be > 0");
+        this(frameCount, IntStream.range(0, frameCount).toArray(), intervalMs, now);
+    }
+
+    BannerRotationState(int frameCount, int[] automaticFrames, long intervalMs, long now) {
+        if (automaticFrames.length == 0)
+            throw new IllegalArgumentException("At least one automatic banner frame is required.");
         this.frameCount = frameCount;
+        this.automaticFrames = automaticFrames.clone();
         this.intervalMs = intervalMs;
-        this.index = 0;
+        this.index = automaticFrames[0];
         this.nextRotationAt = now + intervalMs;
     }
 
@@ -63,7 +73,7 @@ public final class BannerRotationState {
 
     /** Whether automatic rotation would ever change the frame (more than one frame). */
     public boolean rotates() {
-        return frameCount > 1;
+        return automaticFrames.length > 1;
     }
 
     /**
@@ -104,15 +114,14 @@ public final class BannerRotationState {
 
     /**
      * Steps the rotation by {@code delta} frames (wrapping) from the frame currently shown. If a pin is
-     * active it is dropped first (stepping is relative to the pinned frame). Resets the interval.
+     * active it is dropped first. For a pin-only frame, stepping starts from the resume frame.
+     * Resets the interval.
      */
     public void step(int delta, long now) {
-        if (pinned) {
-            pinned = false;
-            resumeIndex = -1;
-            pinUntil = 0;
-        }
-        index = Math.floorMod(index + delta, frameCount);
+        int position = Arrays.binarySearch(automaticFrames, index);
+        if (position < 0) position = Arrays.binarySearch(automaticFrames, resumeIndex);
+        unpin(now);
+        index = automaticFrames[Math.floorMod((long) position + delta, automaticFrames.length)];
         nextRotationAt = now + intervalMs;
     }
 
@@ -126,8 +135,7 @@ public final class BannerRotationState {
             return TickResult.NONE;
         }
         if (rotates() && now >= nextRotationAt) {
-            index = (index + 1) % frameCount;
-            nextRotationAt = now + intervalMs;
+            step(1, now);
             return TickResult.ROTATED;
         }
         return TickResult.NONE;

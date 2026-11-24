@@ -120,7 +120,7 @@ public final class BannerCommand implements CommandHandler {
                                 "commands.banner.status_pinned",
                                 left,
                                 String.valueOf(st.resumeIndex() + 1)));
-            } else if (st.frameCount() > 1) {
+            } else if (st.nextChangeAt() > 0) {
                 sb.append(
                         translate(
                                 sender,

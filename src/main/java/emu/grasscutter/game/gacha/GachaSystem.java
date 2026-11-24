@@ -152,7 +152,7 @@ public class GachaSystem extends BaseGameSystem {
      * are never merged together, since two files can legitimately reuse the same scheduleId for
      * different points in time and merging them would silently overwrite one banner with another.
      *
-     * <p>Sub-folders are purely for organizing/naming files (e.g. grouping "Banners-1.json" /
+     * <p>Sub-folders can organize and name files (e.g. grouping "Banners-1.json" /
      * "Banners-2.json" for a given version under a "5.6 Banners" folder) — they don't change how
      * the files behave, they just help keep otherwise-identically-named files apart.
      *
@@ -189,10 +189,17 @@ public class GachaSystem extends BaseGameSystem {
             return;
         }
 
+        Path pinOnlyDir = bannersDir.resolve("pin-only");
+        int[] automaticFrames = java.util.stream.IntStream.range(0, frames.size())
+                .filter(index -> !frames.get(index).startsWith(pinOnlyDir))
+                .toArray();
+        if (automaticFrames.length == 0) {
+            Grasscutter.getLogger().warn("No automatic banner sets found. Falling back to data/Banners.json.");
+            return;
+        }
         rotationFrames.addAll(frames);
-        rotation =
-                new BannerRotationState(
-                        frames.size(), BANNER_ROTATION_INTERVAL_MS, System.currentTimeMillis());
+        rotation = new BannerRotationState(
+                frames.size(), automaticFrames, BANNER_ROTATION_INTERVAL_MS, System.currentTimeMillis());
         Grasscutter.getLogger()
                 .info(
                         "Gacha banner rotation enabled: found {} banner set(s) in data/Banners, {}"
