@@ -43,9 +43,12 @@ public class HandlerBuyGoodsReq extends PacketHandler {
         // Don't trust your users' input
         var player = session.getPlayer();
         List<Integer> targetShopGoodsId = List.of(buyGoodsReq.getGoods().getGoodsId());
+        int currentTs = Utils.getCurrentSeconds();
         for (int goodsId : targetShopGoodsId) {
             Optional<ShopInfo> sg2 =
-                    configShop.stream().filter(x -> x.getGoodsId() == goodsId).findFirst();
+                    configShop.stream()
+                            .filter(x -> x.getGoodsId() == goodsId && x.isAvailableAt(currentTs))
+                            .findFirst();
             if (sg2.isEmpty()) {
                 session.send(new PacketBuyGoodsRsp(Retcode.RET_SVR_ERROR));
                 continue;
@@ -63,7 +66,6 @@ public class HandlerBuyGoodsReq extends PacketHandler {
                 continue;
             }
 
-            int currentTs = Utils.getCurrentSeconds();
             ShopLimit shopLimit = player.getGoodsLimit(sg.getGoodsId());
             int bought = shopLimit == null ? 0 : shopLimit.getBoughtInCurrentPeriod(currentTs);
 

@@ -48,6 +48,10 @@ public class ShopInfo {
         this.shopRefreshParam = sgd.getRefreshParam();
     }
 
+    public boolean isAvailableAt(int now) {
+        return now >= beginTime && (endTime == 0 || now < endTime);
+    }
+
     public ShopRefreshType getShopRefreshType() {
         if (refreshType == null) {
             return shopRefreshType == null ? ShopRefreshType.NONE : shopRefreshType;

@@ -28,6 +28,8 @@ public class PacketGetShopRsp extends BasePacket {
 
             int now = Utils.getCurrentSeconds();
             for (ShopInfo info : list) {
+                if (!info.isAvailableAt(now)) continue;
+
                 ShopGoods.Builder goods =
                         ShopGoods.newBuilder()
                                 .setGoodsId(info.getGoodsId())
