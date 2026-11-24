@@ -62,24 +62,14 @@ public class ChatSystem implements ChatSystemHandler {
     }
 
     public void handlePullRecentChatReq(Player player) {
-        // If this user has no chat history yet, create it by sending the server welcome messages.
-        if (!this.history
-                .computeIfAbsent(player.getUid(), x -> new HashMap<>())
-                .containsKey(GameConstants.SERVER_CONSOLE_UID)) {
+        var playerHistory = this.history.computeIfAbsent(player.getUid(), uid -> new HashMap<>());
+        if (!playerHistory.containsKey(GameConstants.SERVER_CONSOLE_UID)) {
             this.sendServerWelcomeMessages(player);
         }
 
-        // For now, we send the list three messages from the server for the recent chat history.
-        // This matches the previous behavior, but ultimately, we should probably keep track of the last
-        // chat partner
-        // for every given player and return the last messages exchanged with that partner.
-        int historyLength =
-                this.history.get(player.getUid()).get(GameConstants.SERVER_CONSOLE_UID).size();
-        var messages =
-                this.history
-                        .get(player.getUid())
-                        .get(GameConstants.SERVER_CONSOLE_UID)
-                        .subList(Math.max(historyLength - 3, 0), historyLength);
+        var consoleHistory = playerHistory.getOrDefault(GameConstants.SERVER_CONSOLE_UID, List.of());
+        int historyLength = consoleHistory.size();
+        var messages = consoleHistory.subList(Math.max(historyLength - 3, 0), historyLength);
         player.sendPacket(new PacketPullRecentChatRsp(messages));
     }
 
