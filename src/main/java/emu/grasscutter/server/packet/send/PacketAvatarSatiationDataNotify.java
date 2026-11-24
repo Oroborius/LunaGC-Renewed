@@ -29,12 +29,13 @@ public class PacketAvatarSatiationDataNotify extends BasePacket {
     public PacketAvatarSatiationDataNotify(float time, Avatar avatar) {
         super(PacketOpcodes.AvatarSatiationDataNotify);
 
+        float penaltyDuration = avatar.getSatiationPenalty() / 100f;
         var avatarSatiation =
                 AvatarSatiationData.newBuilder()
                         .setAvatarGuid(avatar.getGuid())
-                        .setFinishTime(time + (avatar.getSatiation() / 30f))
+                        .setFinishTime(time + penaltyDuration + (avatar.getSatiation() / 30f))
                         // Penalty time always ends before finish time
-                        .setPenaltyFinishTime(time + (avatar.getSatiationPenalty() / 100f))
+                        .setPenaltyFinishTime(time + penaltyDuration)
                         .build();
 
         AvatarSatiationDataNotify notify =

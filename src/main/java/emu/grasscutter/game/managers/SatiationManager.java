@@ -2,9 +2,7 @@ package emu.grasscutter.game.managers;
 
 import emu.grasscutter.game.avatar.Avatar;
 import emu.grasscutter.game.player.*;
-import emu.grasscutter.game.props.PlayerProperty;
 import emu.grasscutter.server.packet.send.*;
-import java.util.*;
 
 public class SatiationManager extends BasePlayerManager {
 
@@ -17,41 +15,18 @@ public class SatiationManager extends BasePlayerManager {
      ********************/
     public synchronized boolean addSatiation(Avatar avatar, float satiationIncrease, int itemId) {
 
-        // Satiation is max 10000 but can go over in the case of overeating
-        Map<Integer, Long> propMap = new HashMap<>();
-        int satiation = Math.round(satiationIncrease * 100);
-        float totalSatiation = ((satiationIncrease * 100) + avatar.getSatiation());
-
-        // Update client time
+        if (!addSatiationDirectly(avatar, Math.round(satiationIncrease * 100))) return false;
         updateTime();
-
-        // Calculate times
-        var playerTime = (player.getClientTime() / 1000);
-        float finishTime = playerTime + (totalSatiation / 30);
-
-        // Penalty
-        long penaltyTime = playerTime;
-        long penaltyValue = avatar.getSatiationPenalty();
-        if (totalSatiation + avatar.getSatiation() > 10000 && penaltyValue == 0) {
-            // Penalty is always 30sec
-            penaltyTime += 30;
-            penaltyValue = 3000;
-        }
-
-        // Add satiation
-        if (!addSatiationDirectly(avatar, satiation)) return false;
-        propMap.put(PlayerProperty.PROP_SATIATION_VAL.getId(), Long.valueOf(satiation));
-        propMap.put(PlayerProperty.PROP_SATIATION_PENALTY_TIME.getId(), penaltyValue);
-
-        // Send packets
-        player.getSession().send(new PacketAvatarPropNotify(avatar, propMap));
-        player.getSession().send(new PacketAvatarSatiationDataNotify(avatar, finishTime, penaltyTime));
+        updateSingleAvatar(avatar, 0);
         return true;
     }
 
     public synchronized boolean addSatiationDirectly(Avatar avatar, int value) {
         if (!avatar.addSatiation(value)) return false;
-        // Update avatar
+        if (avatar.getSatiation() >= 10000) {
+            avatar.setSatiation(10000);
+            avatar.setSatiationPenalty(3000);
+        }
         avatar.save();
         return true;
     }
@@ -86,9 +61,9 @@ public class SatiationManager extends BasePlayerManager {
                                     // Satiation reduction rate is 0.3/s
                                     avatar.reduceSatiation(30);
 
-                                    // Update all packets every tick else it won't work
-                                    // Surely there is a better way to handle this
-                                    addSatiation(avatar, 0, 0);
+                                    avatar.save();
+                                    updateTime();
+                                    updateSingleAvatar(avatar, 0);
                                 }
                             }
                         });
