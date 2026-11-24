@@ -52,6 +52,7 @@ import emu.grasscutter.utils.algorithms.KahnsSort;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
@@ -76,7 +77,9 @@ public class Scene {
     @Getter private final Set<SceneGroup> loadedGroups;
     @Getter private final BlossomManager blossomManager;
     private final HashSet<Integer> unlockedForces;
-    private final long startWorldTime;
+    private final Object sceneClockLock = new Object();
+    private long sceneClockStart = System.nanoTime();
+    private long sceneClockPausedAt;
     @Getter @Setter DungeonManager dungeonManager;
     @Getter Int2ObjectMap<Route> sceneRoutes;
     private Set<SpawnDataEntry.GridBlockId> loadedGridBlocks;
@@ -116,7 +119,7 @@ public class Scene {
     private Set<SceneNpcBornEntry> npcBornEntrySet;
     @Getter private boolean finishedLoading = false;
     @Getter protected int tickCount = 0;
-    @Getter private boolean isPaused = false;
+    @Getter private volatile boolean isPaused = false;
 	
 	private static final int ICEWIND_SCENE_ID = 3;
 	private static final int ICEWIND_GROUP_ID = 133402002;
@@ -532,7 +535,10 @@ public class Scene {
         this.prevScene = 3;
         this.sceneRoutes = GameData.getSceneRoutes(getId());
 
-        this.startWorldTime = world.getWorldTime();
+        if (world.isPaused()) {
+            this.isPaused = true;
+            this.sceneClockPausedAt = this.sceneClockStart;
+        }
 
         this.spawnedEntities = ConcurrentHashMap.newKeySet();
         this.deadSpawnedEntities = ConcurrentHashMap.newKeySet();
@@ -614,14 +620,25 @@ public class Scene {
     }
 
     public void setPaused(boolean paused) {
-        if (this.isPaused != paused) {
+        synchronized (this.sceneClockLock) {
+            if (this.isPaused == paused) return;
+
+            long now = System.nanoTime();
+            if (paused) {
+                this.sceneClockPausedAt = now;
+            } else {
+                this.sceneClockStart += now - this.sceneClockPausedAt;
+            }
             this.isPaused = paused;
-            this.broadcastPacket(new PacketSceneTimeNotify(this));
         }
+        this.broadcastPacket(new PacketSceneTimeNotify(this));
     }
 
     public int getSceneTime() {
-        return (int) (this.getWorld().getWorldTime() - this.startWorldTime);
+        synchronized (this.sceneClockLock) {
+            long now = this.isPaused ? this.sceneClockPausedAt : System.nanoTime();
+            return (int) TimeUnit.NANOSECONDS.toMillis(now - this.sceneClockStart);
+        }
     }
 
     public int getSceneTimeSeconds() {
