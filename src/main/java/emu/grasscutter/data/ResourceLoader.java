@@ -185,7 +185,6 @@ public final class ResourceLoader {
         val excels = runStage("ExcelResources", ResourceLoader::loadResources);
         val dungeonDrops = runStage("DungeonDrops", ResourceLoader::loadDungeonDropData);
         val spawns = runStage("SpawnData", ResourceLoader::loadSpawnData);
-        val quests = runStage("Quests", ResourceLoader::loadQuests);
         val scriptSceneData = runStage("ScriptSceneData", ResourceLoader::loadScriptSceneData);
         val homeworldData =
                 runStage("HomeworldDefaultSaveData", ResourceLoader::loadHomeworldDefaultSaveData);
@@ -229,6 +228,8 @@ public final class ResourceLoader {
         // Scene points resolve daily dungeon lists from the excel data, so this
         // stage waits for the excel resources.
         val scenePoints = afterStage(excels, "ScenePoints", ResourceLoader::loadScenePoints);
+        // Scene quest definitions merge with the excel quests and share their condition index.
+        val quests = afterStage(excels, "Quests", ResourceLoader::loadQuests);
         val gameDepot = afterStage(excels, "GameDepot", GameDepot::load);
         val talentLevels = afterStage(excels, "TalentLevelSets", ResourceLoader::cacheTalentLevelSets);
         val activityConfig =
