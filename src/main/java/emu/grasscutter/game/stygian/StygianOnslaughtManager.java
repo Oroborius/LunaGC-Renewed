@@ -69,9 +69,6 @@ public final class StygianOnslaughtManager extends BasePlayerManager {
     /** first_day_start_time = begin_time - 6h on the official ActivityInfo. */
     private static final int FIRST_DAY_START_OFFSET = 21600;
 
-    private static final int WATCHER_ID_TOTAL = 1526911;
-    private static final int WATCHER_TOTAL_PROGRESS = 1200;
-
     // Arena (scene 30003, group 230003001)
     private static final int ARENA_GROUP_ID = 230003001;
     private static final int GADGET_PEDESTAL = 70330994; // config 1013 - center pedestal
@@ -1242,14 +1239,15 @@ public final class StygianOnslaughtManager extends BasePlayerManager {
                         .setDIEFHMGFNIJ(OFFICIAL_INFO_FLAG)
                         .setLeyLineChallengeDetailInfo(detail);
 
-        // watcher progress: total (1526911) + per-level watchers 1526901-1526907. The official
-        // capture carries total_progress; cur_progress is mirrored so both UI paths render.
-        addWatcherInfo(activityInfo, WATCHER_ID_TOTAL, WATCHER_TOTAL_PROGRESS);
-        for (int d = 1; d <= 6; d++) {
-            addWatcherInfo(activityInfo, 1526900 + d, this.completedRounds.getOrDefault(d, 0));
+        // Event reward marker: report the player's stored watcher progress (real cur/total and the
+        // persisted claim flag) instead of cur == total for every watcher. Reporting every reward as
+        // finished-but-unclaimed left the Events list permanently flagged with an unclaimed-reward
+        // marker that the player could never clear. finishRound() keeps these watchers up to date.
+        var storedActivity =
+                player.getActivityManager().getPlayerActivityDataMap().get(ACTIVITY_ID);
+        if (storedActivity != null) {
+            activityInfo.addAllWatcherInfoList(storedActivity.getAllWatcherInfoList());
         }
-        // 1526907 (param "6"): shares the difficulty-6 completion counter
-        addWatcherInfo(activityInfo, 1526907, this.completedRounds.getOrDefault(6, 0));
 
         for (int id : EARLIEST_SCHEDULE_IDS) {
             activityInfo.addBFIDMPPFHHC(id);
@@ -1259,15 +1257,6 @@ public final class StygianOnslaughtManager extends BasePlayerManager {
         }
 
         return activityInfo.build();
-    }
-
-    private static void addWatcherInfo(
-            ActivityInfoOuterClass.ActivityInfo.Builder activityInfo, int watcherId, int progress) {
-        activityInfo.addWatcherInfoList(
-                ActivityWatcherInfoOuterClass.ActivityWatcherInfo.newBuilder()
-                        .setWatcherId(watcherId)
-                        .setCurProgress(progress)
-                        .setTotalProgress(progress));
     }
 
     /** ActivityInfoNotify packet for activity 5269 with the ley_line_challenge_detail_info payload. */
