@@ -52,6 +52,9 @@ public class ScriptLoader {
     private static final Pattern WIND_FIELD_REQUIRE = Pattern.compile(
             "(?m)^\\h*require\\h+[\"'](V3_1/Activity_WindMaze(?:_Normal|_Battle)?)[\"']\\h*\\r?$");
 
+    private static final Pattern SEA_LANTERN_PARKOUR_REQUIRE = Pattern.compile(
+            "(?m)^\\h*require\\h+[\"'](V3_4/Activity_SeaLampParkour)[\"']\\h*\\r?$");
+
     private static final AtomicReference<Bindings> currentBindings = new AtomicReference<>(null);
     private static final AtomicReference<ScriptContext> currentContext = new AtomicReference<>(null);
 
@@ -284,6 +287,8 @@ public class ScriptLoader {
             } else if (!useAbsPath && WIND_FIELD_GROUP_SCRIPTS.contains(path)) {
                 script = compileWithGroupModules(path, WIND_FIELD_REQUIRE,
                         "local gadgets, suites, base_info = gadgets, suites, base_info\n");
+            } else if (!useAbsPath && path.equals("Scene/3/scene3_group133001080.lua")) {
+                script = compileWithGroupModules(path, SEA_LANTERN_PARKOUR_REQUIRE, "");
             } else if (Configuration.FAST_REQUIRE) {
                 // Attempt to load the script.
                 var scriptPath = useAbsPath ? Paths.get(path) : FileUtils.getScriptPath(path);
