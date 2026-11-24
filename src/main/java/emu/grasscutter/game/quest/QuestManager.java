@@ -396,6 +396,7 @@ public final class QuestManager extends BasePlayerManager {
                 this.startMainQuest(PROLOGUE_MAIN_QUEST_ID);
             }
             this.reconcileMondstadtExploration();
+            this.enableQuests();
             this.sendGivingRecords();
         }
 
@@ -480,8 +481,16 @@ public final class QuestManager extends BasePlayerManager {
     }
 
     public void enableQuests() {
-        // Only trigger baseline conditions if needed, never iterate over the entire beginCondQuestMap
-        this.triggerEvent(QuestCond.QUEST_COND_PLAYER_LEVEL_EQUAL_GREATER, null, this.getPlayer().getLevel());
+        int rank = this.getPlayer().getLevel();
+        for (int threshold = 1; threshold <= rank; threshold++) {
+            this.triggerEvent(QuestCond.QUEST_COND_PLAYER_LEVEL_EQUAL_GREATER, null, threshold);
+        }
+        // Ascension prerequisites are both accepted and completed by reaching a rank.
+        this.triggerEvent(QuestContent.QUEST_CONTENT_PLAYER_LEVEL_UP, "", rank);
+    }
+
+    public void onAdventureRankChanged() {
+        eventExecutor.submit(this::enableQuests);
     }
 
     /**
@@ -718,7 +727,10 @@ public final class QuestManager extends BasePlayerManager {
                     acceptProgressLists.putIfAbsent(questData.getId(), new int[acceptCond.size()]);
                     for (int i = 0; i < acceptCond.size(); i++) {
                         val condition = acceptCond.get(i);
-                        if (condition.getType() == condType) {
+                        var type = condition.getType();
+                        if (type == condType || type == QuestCond.QUEST_COND_PLAYER_LEVEL_EQUAL_GREATER
+                                || type == QuestCond.QUEST_COND_STATE_EQUAL
+                                || type == QuestCond.QUEST_COND_STATE_NOT_EQUAL) {
                             boolean result =
                                     questSystem.triggerCondition(owner, questData, condition, paramStr, params);
                             acceptProgressLists.get(questData.getId())[i] = result ? 1 : 0;

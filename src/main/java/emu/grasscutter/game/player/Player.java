@@ -562,8 +562,7 @@ public class Player implements PlayerHook, FieldFetch {
             this.updateProfile();
 
             this.getProgressManager().tryUnlockOpenStates();
-            this.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_PLAYER_LEVEL_UP, level);
-            this.getQuestManager().queueEvent(QuestCond.QUEST_COND_PLAYER_LEVEL_EQUAL_GREATER, level);
+            this.getQuestManager().onAdventureRankChanged();
 
             return true;
         }
