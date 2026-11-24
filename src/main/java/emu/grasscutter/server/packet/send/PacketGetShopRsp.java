@@ -26,6 +26,7 @@ public class PacketGetShopRsp extends BasePacket {
             List<ShopInfo> list = manager.getShopData().get(shopType);
             List<ShopGoods> goodsList = new ArrayList<>();
 
+            int now = Utils.getCurrentSeconds();
             for (ShopInfo info : list) {
                 ShopGoods.Builder goods =
                         ShopGoods.newBuilder()
@@ -56,21 +57,11 @@ public class PacketGetShopRsp extends BasePacket {
 
                 // pre_goods_id_list is unnamed in the 7.0 ShopGoods, so it is not sent.
 
-                int currentTs = Utils.getCurrentSeconds();
-                ShopLimit currentShopLimit = player.getGoodsLimit(info.getGoodsId());
-                int nextRefreshTime = ShopSystem.getShopNextRefreshTime(info);
-
-                if (currentShopLimit != null) {
-                    if (currentShopLimit.getNextRefreshTime() < currentTs) {
-                        currentShopLimit.setHasBoughtInPeriod(0);
-                        currentShopLimit.setNextRefreshTime(nextRefreshTime);
-                    }
-                    goods.setBoughtNum(currentShopLimit.getHasBoughtInPeriod());
-                    goods.setNextRefreshTime(currentShopLimit.getNextRefreshTime());
-                } else {
-                    player.addShopLimit(goods.getGoodsId(), 0, nextRefreshTime);
-                    goods.setNextRefreshTime(nextRefreshTime);
-                }
+                ShopLimit limit = player.getGoodsLimit(info.getGoodsId());
+                goods.setBoughtNum(limit == null ? 0 : limit.getBoughtInCurrentPeriod(now));
+                goods.setNextRefreshTime(limit == null || limit.isPeriodExpired(now)
+                        ? ShopSystem.getShopNextRefreshTime(info)
+                        : limit.getNextRefreshTime());
 
                 goodsList.add(goods.build());
             }
@@ -78,7 +69,6 @@ public class PacketGetShopRsp extends BasePacket {
             shop.addAllGoodsList(goodsList);
         }
 
-        player.save();
         this.setData(GetShopRspOuterClass.GetShopRsp.newBuilder().setShop(shop).build());
     }
 }

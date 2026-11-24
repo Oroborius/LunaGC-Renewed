@@ -1006,11 +1006,11 @@ public class Player implements PlayerHook, FieldFetch {
         return shopLimit.get();
     }
 
-    public void addShopLimit(int goodsId, int boughtCount, int nextRefreshTime) {
+    public void addShopLimit(int goodsId, int boughtCount, int nextRefreshTime, int now) {
         ShopLimit target = getGoodsLimit(goodsId);
         if (target != null) {
+            target.setHasBoughtInPeriod(target.getBoughtInCurrentPeriod(now) + boughtCount);
             target.setHasBought(target.getHasBought() + boughtCount);
-            target.setHasBoughtInPeriod(target.getHasBoughtInPeriod() + boughtCount);
             target.setNextRefreshTime(nextRefreshTime);
         } else {
             ShopLimit sl = new ShopLimit();

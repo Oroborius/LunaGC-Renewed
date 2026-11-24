@@ -21,6 +21,18 @@ public class HandlerBuyGoodsReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         BuyGoodsReqOuterClass.BuyGoodsReq buyGoodsReq =
                 BuyGoodsReqOuterClass.BuyGoodsReq.parseFrom(payload);
+        synchronized (session.getPlayer()) {
+            purchase(session, buyGoodsReq);
+        }
+    }
+
+    private void purchase(GameSession session, BuyGoodsReqOuterClass.BuyGoodsReq buyGoodsReq) {
+        int count = buyGoodsReq.getBuyCount();
+        if (count <= 0) {
+            session.send(new PacketBuyGoodsRsp(Retcode.RET_SHOP_BATCH_BUY_COUNT_LIMIT));
+            return;
+        }
+
         List<ShopInfo> configShop =
                 session.getServer().getShopSystem().getShopData().get(buyGoodsReq.getShopType());
         if (configShop == null) {
@@ -41,7 +53,7 @@ public class HandlerBuyGoodsReq extends PacketHandler {
             ShopInfo sg = sg2.get();
 
             int itemId = sg.getGoodsItem().getId();
-            int itemCount = buyGoodsReq.getBuyCount() * sg.getGoodsItem().getCount();
+            int itemCount = count * sg.getGoodsItem().getCount();
             var costumeData = GameData.getAvatarCostumeDataItemIdMap().get(itemId);
 
             // Costume shop rewards are entitlement items, not normal inventory materials.
@@ -53,17 +65,9 @@ public class HandlerBuyGoodsReq extends PacketHandler {
 
             int currentTs = Utils.getCurrentSeconds();
             ShopLimit shopLimit = player.getGoodsLimit(sg.getGoodsId());
-            int bought = 0;
-            if (shopLimit != null) {
-                if (currentTs > shopLimit.getNextRefreshTime()) {
-                    shopLimit.setNextRefreshTime(ShopSystem.getShopNextRefreshTime(sg));
-                } else {
-                    bought = shopLimit.getHasBoughtInPeriod();
-                }
-                player.save();
-            }
+            int bought = shopLimit == null ? 0 : shopLimit.getBoughtInCurrentPeriod(currentTs);
 
-            if ((bought + buyGoodsReq.getBuyCount() > sg.getBuyLimit()) && sg.getBuyLimit() != 0) {
+            if (sg.getBuyLimit() != 0 && count > sg.getBuyLimit() - bought) {
                 session.send(new PacketBuyGoodsRsp(Retcode.RET_SHOP_BATCH_BUY_COUNT_LIMIT));
                 continue;
             }
@@ -73,7 +77,7 @@ public class HandlerBuyGoodsReq extends PacketHandler {
             costs.add(new ItemParamData(202, sg.getScoin()));
             costs.add(new ItemParamData(201, sg.getHcoin()));
             costs.add(new ItemParamData(203, sg.getMcoin()));
-            if (!player.getInventory().payItems(costs, buyGoodsReq.getBuyCount())) {
+            if (!player.getInventory().payItems(costs, count)) {
                 session.send(new PacketBuyGoodsRsp(Retcode.RET_SHOP_CONTENT_NOT_MATCH));
                 continue;
             }
@@ -86,7 +90,7 @@ public class HandlerBuyGoodsReq extends PacketHandler {
             }
 
             player.addShopLimit(
-                    sg.getGoodsId(), buyGoodsReq.getBuyCount(), ShopSystem.getShopNextRefreshTime(sg));
+                    sg.getGoodsId(), count, ShopSystem.getShopNextRefreshTime(sg), currentTs);
             session.send(
                     new PacketBuyGoodsRsp(
                             buyGoodsReq.getShopType(),

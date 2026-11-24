@@ -33,6 +33,17 @@ public class ShopLimit {
         this.nextRefreshTime = nextRefreshTime;
     }
 
+    public boolean isPeriodExpired(int now) {
+        return this.nextRefreshTime > 0 && this.nextRefreshTime <= now;
+    }
+
+    public int getBoughtInCurrentPeriod(int now) {
+        if (this.nextRefreshTime == 0) {
+            return this.hasBought;
+        }
+        return this.isPeriodExpired(now) ? 0 : this.hasBoughtInPeriod;
+    }
+
     public int getHasBoughtInPeriod() {
         return hasBoughtInPeriod;
     }

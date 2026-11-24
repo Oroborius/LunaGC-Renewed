@@ -76,7 +76,7 @@ public class HandlerBatchBuyGoodsReq extends PacketHandler {
                     return RET_SHOP_NOT_OPEN_VALUE;
                 }
                 var limit = player.getGoodsLimit(goodsId);
-                int bought = limit == null || limit.getNextRefreshTime() < now ? 0 : limit.getHasBoughtInPeriod();
+                int bought = limit == null ? 0 : limit.getBoughtInCurrentPeriod(now);
                 if (goods.getBuyLimit() != 0 && count > goods.getBuyLimit() - bought) {
                     return RET_SHOP_BATCH_BUY_COUNT_LIMIT_VALUE;
                 }
@@ -100,12 +100,8 @@ public class HandlerBatchBuyGoodsReq extends PacketHandler {
 
         for (var purchase : purchases) {
             var goods = purchase.goods();
+            player.addShopLimit(goods.getGoodsId(), purchase.count(), ShopSystem.getShopNextRefreshTime(goods), now);
             var limit = player.getGoodsLimit(goods.getGoodsId());
-            if (limit != null && limit.getNextRefreshTime() < now) {
-                limit.setHasBoughtInPeriod(0);
-            }
-            player.addShopLimit(goods.getGoodsId(), purchase.count(), ShopSystem.getShopNextRefreshTime(goods));
-            limit = player.getGoodsLimit(goods.getGoodsId());
             player.getInventory().addItem(new GameItem(goods.getGoodsItem().getId(), purchase.itemCount()), ActionReason.Shop, true);
             var updated = purchase.request().getGoods().toBuilder()
                     .setBoughtNum(limit.getHasBoughtInPeriod())
