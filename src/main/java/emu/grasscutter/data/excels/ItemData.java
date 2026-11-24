@@ -26,6 +26,8 @@ public class ItemData extends GameResource {
 
     private int stackLimit = 1;
     private int maxUseCount;
+    private int cdGroup;
+    private int cdTime;
     private int rankLevel;
     private String effectName;
     private int rank;

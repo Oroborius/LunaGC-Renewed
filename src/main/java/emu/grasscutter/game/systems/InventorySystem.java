@@ -940,6 +940,13 @@ public class InventorySystem extends BaseGameSystem {
     public synchronized boolean useItemDirect(ItemData itemData, UseItemParams params) {
         if (itemData == null) return false;
 
+        int cooldownGroup = itemData.getCdGroup();
+        boolean hasCooldown = cooldownGroup > 0 && itemData.getCdTime() > 0;
+        var cooldowns = params.player.getItemCooldowns();
+        if (hasCooldown && (params.count > 1 || cooldowns.get(cooldownGroup) > System.currentTimeMillis())) {
+            return false;
+        }
+
         // Ensure targeting conditions are satisfied
         val target = Optional.ofNullable(params.targetAvatar);
         switch (params.itemUseTarget) {
@@ -983,10 +990,13 @@ public class InventorySystem extends BaseGameSystem {
         // Use
         var actions = itemData.getItemUseActions();
         Grasscutter.getLogger().trace("Using - actions - {}", actions);
-        if (actions == null) return true; // Maybe returning false would be more appropriate?
-        return actions.stream()
+        boolean used = actions == null || actions.stream()
                 .map(use -> use.useItem(params))
-                .reduce(false, (a, b) -> a || b); // Don't short-circuit!!!
+                .reduce(false, (a, b) -> a || b); // Execute every configured action.
+        if (used && hasCooldown) {
+            cooldowns.put(cooldownGroup, System.currentTimeMillis() + itemData.getCdTime() * 1000L);
+        }
+        return used;
     }
     public void favouriteEquip(Player player, long itemId, boolean isFavourite) {
         GameItem equip = player.getInventory().getItemByGuid(itemId);

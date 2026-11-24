@@ -173,6 +173,7 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter private transient ActivityManager activityManager;
     @Getter private transient PlayerBuffManager buffManager;
     @Getter private transient PlayerProgressManager progressManager;
+    @Getter private final transient Int2LongMap itemCooldowns = new Int2LongOpenHashMap();
     @Getter private transient SatiationManager satiationManager;
     @Getter private transient TalkManager talkManager;
     @Getter private transient InvestigationManager investigationManager;
