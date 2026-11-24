@@ -7,6 +7,7 @@ import emu.grasscutter.data.excels.dungeon.*;
 import emu.grasscutter.game.activity.trialavatar.TrialAvatarActivityHandler;
 import emu.grasscutter.game.dungeons.dungeon_results.BaseDungeonResult;
 import emu.grasscutter.game.dungeons.enums.DungeonPassConditionType;
+import emu.grasscutter.game.dungeons.enums.DungeonType;
 import emu.grasscutter.game.dungeons.fallback.MissingDomainFallbackManager;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.managers.ResinManager;
@@ -307,7 +308,8 @@ public final class DungeonManager {
     }
 
     public void unsetTrialTeam(Player player) {
-        if (this.trialTeam == null) return;
+        // Plot dungeons grant trial avatars through quest actions.
+        if (this.trialTeam == null && getDungeonData().getType() != DungeonType.DUNGEON_PLOT) return;
 
         player.getTeamManager().removeTrialAvatar();
         this.trialTeam = null;
