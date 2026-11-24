@@ -1090,22 +1090,7 @@ public class DailyTaskManager {
 			return;
 		}
 
-		/*
-		 * Lua cleanup and other server-side kills use attackerId == 0.
-		 * They must never count toward a daily commission.
-		 */
-		if (!this.isPlayerControlledKill(
-				scene,
-				attackerId)) {
-			Grasscutter.getLogger()
-					.debug(
-							"[DailyTask] Ignoring non-player death from group {} "
-									+ "(attackerId={}).",
-							groupId,
-							attackerId);
-
-			return;
-		}
+		boolean playerKill = this.isPlayerControlledKill(scene, attackerId);
 
 		boolean changed = false;
 
@@ -1123,6 +1108,12 @@ public class DailyTaskManager {
 			}
 
 			if (!data.getNewGroupVec().contains(groupId)) {
+				continue;
+			}
+
+			if (!playerKill) {
+				// A death without player credit can leave a required spawn missing.
+				this.scheduleStalledWaveRecovery(scene, task);
 				continue;
 			}
 
@@ -1259,10 +1250,7 @@ public class DailyTaskManager {
 		Grasscutter.getGameServer()
 				.getScheduler()
 				.scheduleDelayedTask(
-						() ->
-								this.recoverStalledTwoSuiteTask(
-										scene,
-										taskId),
+						() -> this.recoverStalledTask(scene, task),
 						2);
 	}
 
@@ -1286,20 +1274,15 @@ public class DailyTaskManager {
 														monster.getGroupId()));
 	}
 
-	private synchronized void recoverStalledTwoSuiteTask(
-			Scene scene,
-			int taskId) {
+	private synchronized void recoverStalledTask(Scene scene, DailyTask task) {
 		if (this.player == null
 				|| scene == null
 				|| this.player.getScene() != scene) {
 			return;
 		}
 
-		DailyTask task =
-				this.getDailyTask(taskId);
-
-		if (task == null
-				|| task.isFinished()) {
+		int taskId = task.getTaskId();
+		if (this.getDailyTask(taskId) != task || task.isFinished()) {
 			return;
 		}
 
@@ -1331,10 +1314,29 @@ public class DailyTaskManager {
 			var instance =
 					scriptManager.getGroupInstanceById(groupId);
 
-			if (group == null
-					|| instance == null
-					|| group.suites == null
-					|| group.suites.size() != 2) {
+			if (group == null || instance == null || group.suites == null) {
+				continue;
+			}
+
+			if (data.getNewGroupVec().size() == 1
+					&& group.suites.size() == 1
+					&& group.init_config != null
+					&& !group.init_config.rand_suite
+					&& group.init_config.suite == instance.getActiveSuiteId()) {
+				var suite = group.getSuiteByIndex(instance.getActiveSuiteId());
+				if (suite != null && suite.sceneTriggers.isEmpty() && suite.sceneGadgets.isEmpty()
+						&& suite.sceneRegions.isEmpty()) {
+					var configs = suite.sceneMonsters.stream().map(m -> m.config_id)
+							.collect(java.util.stream.Collectors.toSet());
+					long defeated = configs.stream().filter(id -> task.isMonsterDefeated(groupId, id)).count();
+					if (configs.size() == task.getFinishProgress() && defeated == task.getProgress()) {
+						// Suite spawning already skips credited and living monsters.
+						scriptManager.addGroupSuite(instance, suite);
+						return;
+					}
+				}
+			}
+			if (group.suites.size() != 2) {
 				continue;
 			}
 
@@ -1421,7 +1423,7 @@ public class DailyTaskManager {
 
 		Grasscutter.getLogger()
 				.warn(
-						"[DailyTask] Task {} has no living commission monsters at progress {}/{}, but no safe two-suite recovery was found. groups={}",
+						"[DailyTask] Task {} has no living commission monsters at progress {}/{}, but no safe recovery was found. groups={}",
 						taskId,
 						task.getProgress(),
 						task.getFinishProgress(),
