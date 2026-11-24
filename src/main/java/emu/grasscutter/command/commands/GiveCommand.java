@@ -195,6 +195,15 @@ public final class GiveCommand implements CommandHandler {
                     getArtifactMainProp(param.data, FightProperty.getPropByShortName(mainPropIdString));
         }
 
+        if (param.mainPropId != 0) {
+            var mainProp = GameData.getReliquaryMainPropDataMap().get(param.mainPropId);
+            if (mainProp == null
+                    || mainProp.getPropDepotId() != param.data.getMainPropDepotId()
+                    || mainProp.getWeight() <= 0) {
+                throw new IllegalArgumentException();
+            }
+        }
+
         // Get substats.
         param.appendPropIdList = new ArrayList<>();
         // Every remaining argument is a substat.
