@@ -1,6 +1,5 @@
 package emu.grasscutter.server.packet.send;
 
-import emu.grasscutter.data.binout.SceneNpcBornEntry;
 import emu.grasscutter.game.quest.QuestGroupSuite;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.GroupSuiteNotifyOuterClass;
@@ -8,15 +7,11 @@ import java.util.*;
 
 public class PacketGroupSuiteNotify extends BasePacket {
 
-    /** Real control which npc suite is loaded EntityNPC is useless */
-    public PacketGroupSuiteNotify(List<SceneNpcBornEntry> npcBornEntries) {
+    public PacketGroupSuiteNotify(Map<Integer, Integer> activeSuites) {
         super(PacketOpcodes.GroupSuiteNotify);
 
         var proto = GroupSuiteNotifyOuterClass.GroupSuiteNotify.newBuilder();
-
-        npcBornEntries.stream()
-                .filter(x -> x.getGroupId() > 0 && x.getSuiteIdList() != null)
-                .forEach(x -> x.getSuiteIdList().forEach(y -> proto.putGroupMap(x.getGroupId(), y)));
+        proto.putAllGroupMap(activeSuites);
 
         this.setData(proto);
     }

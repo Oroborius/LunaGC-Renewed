@@ -2274,19 +2274,24 @@ public class Scene {
         var sceneNpcBornCanidates =
                 npcList.stream().filter(i -> !this.npcBornEntrySet.contains(i)).toList();
 
-        List<SceneNpcBornEntry> sceneNpcBornEntries = new ArrayList<>();
-        sceneNpcBornCanidates.forEach(
-                i -> {
-                    var groupInstance = scriptManager.getGroupInstanceById(i.getGroupId());
-                    if (groupInstance == null) return;
-                    if (i.getSuiteIdList() != null
-                            && !i.getSuiteIdList().contains(groupInstance.getActiveSuiteId())) return;
-                    sceneNpcBornEntries.add(i);
-                });
+        Set<SceneNpcBornEntry> sceneNpcBornEntries = new HashSet<>();
+        Map<Integer, Integer> activeSuites = new HashMap<>();
+        for (var entry : sceneNpcBornCanidates) {
+            var groupInstance = scriptManager.getGroupInstanceById(entry.getGroupId());
+            if (groupInstance == null) continue;
+            int activeSuite = groupInstance.getActiveSuiteId();
+            if (entry.getSuiteIdList() != null && !entry.getSuiteIdList().contains(activeSuite)) {
+                continue;
+            }
+            sceneNpcBornEntries.add(entry);
+            if (entry.getGroupId() > 0 && activeSuite > 0) {
+                activeSuites.put(entry.getGroupId(), activeSuite);
+            }
+        }
 
-        if (sceneNpcBornEntries.size() > 0) {
-            this.broadcastPacket(new PacketGroupSuiteNotify(sceneNpcBornEntries));
-            Grasscutter.getLogger().trace("Loaded Npc Group Suite {}", sceneNpcBornEntries);
+        if (!activeSuites.isEmpty()) {
+            this.broadcastPacket(new PacketGroupSuiteNotify(activeSuites));
+            Grasscutter.getLogger().trace("Loaded NPC group suites {}", activeSuites);
         }
 
         return npcList.stream()
