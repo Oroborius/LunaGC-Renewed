@@ -342,22 +342,25 @@ public class BattlePassManager extends BasePlayerDataManager {
         getPlayer().sendPacket(new PacketTakeBattlePassRewardRsp(acceptedOptions, rewardItems));
     }
 
-    public int buyLevels(int buyLevel) {
-        int boughtLevels = Math.min(buyLevel, GameConstants.BATTLE_PASS_MAX_LEVEL - buyLevel);
-
-        if (boughtLevels > 0) {
-            int price = GameConstants.BATTLE_PASS_LEVEL_PRICE * boughtLevels;
-
-            if (getPlayer().getPrimogems() < price) {
-                return 0;
-            }
-
-            this.level += boughtLevels;
-            this.save();
-
-            getPlayer().sendPacket(new PacketBattlePassCurScheduleUpdateNotify(getPlayer()));
+    public synchronized int buyLevels(int requestedLevels) {
+        int boughtLevels = Math.min(requestedLevels, GameConstants.BATTLE_PASS_MAX_LEVEL - this.level);
+        if (boughtLevels <= 0) {
+            return 0;
         }
 
+        int price = GameConstants.BATTLE_PASS_LEVEL_PRICE * boughtLevels;
+        int balance = this.player.getPrimogems();
+        if (balance < price || !this.player.setPrimogems(balance - price)) {
+            return 0;
+        }
+
+        this.level += boughtLevels;
+        if (this.level == GameConstants.BATTLE_PASS_MAX_LEVEL) {
+            this.point = 0;
+        }
+        this.player.save();
+        this.save();
+        this.player.sendPacket(new PacketBattlePassCurScheduleUpdateNotify(this.player));
         return boughtLevels;
     }
 
