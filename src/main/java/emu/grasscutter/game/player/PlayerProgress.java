@@ -6,6 +6,7 @@ import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.quest.enums.QuestContent;
 import it.unimi.dsi.fastutil.ints.*;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import lombok.*;
 
@@ -15,6 +16,15 @@ import lombok.*;
 public class PlayerProgress {
     @Setter @Transient private Player player;
     private Map<Integer, ItemEntry> itemHistory;
+    private Set<String> collectedOculi = ConcurrentHashMap.newKeySet();
+
+    public boolean hasCollectedOculus(String key) {
+        return collectedOculi.contains(key);
+    }
+
+    public void markOculusCollected(String key) {
+        collectedOculi.add(key);
+    }
 
     /*
      * A list of dungeon IDs which have been completed.

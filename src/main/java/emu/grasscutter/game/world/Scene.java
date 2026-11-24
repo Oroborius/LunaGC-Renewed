@@ -821,11 +821,15 @@ public class Scene {
                 && this.blossomManager.isCampHarvested(gadget.getGroupId());
     }
 
+    private boolean isCollectedOculus(GameEntity entity) {
+        return entity instanceof EntityGadget gadget && gadget.isCollectedOculus();
+    }
+
     public synchronized void addEntity(GameEntity entity) {
 		if (this.isBlockedPmaRouteBarrierEntity(entity)) {
 			return;
 		}
-        if (this.isHarvestedBlossom(entity)) {
+        if (this.isHarvestedBlossom(entity) || this.isCollectedOculus(entity)) {
             return;
         }
         this.addEntityDirectly(entity);
@@ -892,6 +896,7 @@ public class Scene {
 				entities.stream()
 						.filter(entity -> !this.isBlockedPmaRouteBarrierEntity(entity))
 						.filter(entity -> !this.isHarvestedBlossom(entity))
+						.filter(entity -> !this.isCollectedOculus(entity))
 						.toList();
 
         if (filteredEntities.isEmpty()) {
@@ -1652,6 +1657,7 @@ public class Scene {
 			var filteredToAdd =
 					toAdd.stream()
 							.filter(entity -> !this.isBlockedPmaRouteBarrierEntity(entity))
+							.filter(entity -> !this.isCollectedOculus(entity))
 							.toList();
 
 			if (!filteredToAdd.isEmpty()) {

@@ -236,6 +236,22 @@ public class EntityGadget extends EntityBaseGadget {
                 };
     }
 
+    private String getOculusKey() {
+        int itemId = switch (getContent()) {
+            case GadgetGatherObject object -> object.getItemId();
+            case GadgetGatherPoint point -> point.getItemId();
+            case null, default -> 0;
+        };
+        if (itemId != 107001 || getGroupId() <= 0 || getConfigId() <= 0) return null;
+        return getScene().getId() + ":" + getGroupId() + ":" + getConfigId();
+    }
+
+    public boolean isCollectedOculus() {
+        String key = getOculusKey();
+        Player host = getScene().getWorld().getHost();
+        return key != null && host != null && host.getPlayerProgress().hasCollectedOculus(key);
+    }
+
     @Override
     public void onInteract(Player player, GadgetInteractReq interactReq) {
         if (!this.interactEnabled || this.getContent() == null) {
@@ -252,10 +268,21 @@ public class EntityGadget extends EntityBaseGadget {
             return;
         }
 
-        boolean shouldDelete = this.getContent().onInteract(player, interactReq);
+        String oculusKey = getOculusKey();
+        if (oculusKey == null) {
+            if (getContent().onInteract(player, interactReq)) getScene().killEntity(this);
+            return;
+        }
 
-        if (shouldDelete) {
-            this.getScene().killEntity(this);
+        if (player != getScene().getWorld().getHost()) return;
+        var progress = player.getPlayerProgress();
+        synchronized (progress) {
+            if (progress.hasCollectedOculus(oculusKey)) return;
+            if (getContent().onInteract(player, interactReq)) {
+                progress.markOculusCollected(oculusKey);
+                player.save();
+                getScene().killEntity(this);
+            }
         }
     }
 
