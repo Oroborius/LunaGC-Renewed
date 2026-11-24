@@ -506,7 +506,7 @@ public final class PacketOpcodes {
     public static final int AskAddFriendReq = 49; // 7.0 (observed: client add-by-UID sends 49, target_uid in field 1)
     public static final int AskAddFriendRsp = 3844;
     public static final int DealAddFriendReq = 5297;
-    public static final int GetFriendShowAvatarInfoReq = -45; // no 7.0 entry
+    public static final int GetFriendShowAvatarInfoReq = 8593;
     public static final int GetFriendShowNameCardInfoRsp = 3936;
     public static final int SetFriendEnterHomeOptionReq = 24977;
     public static final int GetOnlinePlayerListReq = 885;

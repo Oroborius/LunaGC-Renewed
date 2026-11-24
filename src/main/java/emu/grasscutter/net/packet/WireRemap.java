@@ -52,6 +52,7 @@ public final class WireRemap {
         recv(PacketOpcodes.SetWidgetSlotReq, 6, 5, 13, 14); // op, tag_list
         recv(PacketOpcodes.McoinExchangeHcoinReq, 8, 2, 14, 6); // hcoin, mcoin_cost (equal on 1:1)
         recv(PacketOpcodes.SetPlayerPropReq, 11, 14); // prop_list
+        recv(PacketOpcodes.GetFriendShowAvatarInfoReq, 6, 4); // uid
         recv(PacketOpcodes.CombineReq, 13, 7, 4, 12); // avatar_guid, combine_count (combine_id is 8 on both)
     }
 
