@@ -18,6 +18,7 @@ public class ProudSkillData extends GameResource {
     @Getter private String openConfig;
     @Getter private List<ItemParamData> costItems;
     @Getter private List<String> filterConds;
+    @Getter private String lifeEffectType;
     @Getter private List<String> lifeEffectParams;
     @Getter private FightPropData[] addProps;
     @Getter private float[] paramList;

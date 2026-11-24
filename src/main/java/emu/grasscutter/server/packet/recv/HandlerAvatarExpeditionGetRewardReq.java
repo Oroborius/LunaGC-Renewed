@@ -40,6 +40,9 @@ public class HandlerAvatarExpeditionGetRewardReq extends PacketHandler {
                     .forEach(items::addAll);
         }
 
+        for (var item : items) {
+            item.setCount(item.getCount() + (int) Math.ceil(item.getCount() * expInfo.getRewardBonus()));
+        }
         player.getInventory().addItems(items);
         player.sendPacket(new PacketItemAddHintNotify(items, ActionReason.ExpeditionReward));
 

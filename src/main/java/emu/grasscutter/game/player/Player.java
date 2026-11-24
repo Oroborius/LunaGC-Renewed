@@ -979,13 +979,15 @@ public class Player implements PlayerHook, FieldFetch {
         session.send(new PacketCardProductRewardNotify(getMoonCardRemainDays()));
     }
 
-    public void addExpeditionInfo(long avatarGuid, int expId, int hourTime, int startTime) {
+    public ExpeditionInfo addExpeditionInfo(long avatarGuid, int expId, int hourTime, int startTime) {
         ExpeditionInfo exp = new ExpeditionInfo();
         exp.setExpId(expId);
         exp.setHourTime(hourTime);
         exp.setState(1);
         exp.setStartTime(startTime);
+        this.getServer().getExpeditionSystem().applyPassives(this.getAvatars().getAvatarByGuid(avatarGuid), exp);
         expeditionInfo.put(avatarGuid, exp);
+        return exp;
     }
 
     public void removeExpeditionInfo(long avatarGuid) {
@@ -1416,7 +1418,7 @@ public class Player implements PlayerHook, FieldFetch {
         var needNotify = false;
         for (ExpeditionInfo e : expeditionInfo.values()) {
             if (e.getState() == 1) {
-                if (timeNow - e.getStartTime() >= e.getHourTime() * 60 * 60) {
+                if (timeNow - e.getStartTime() >= e.getDurationSeconds()) {
                     e.setState(2);
                     needNotify = true;
                 }

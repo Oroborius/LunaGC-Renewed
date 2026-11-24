@@ -12,6 +12,12 @@ public class ExpeditionInfo {
     private int expId;
     private int hourTime;
     private int startTime;
+    private float shortenRatio;
+    private double rewardBonus;
+
+    public int getDurationSeconds() {
+        return Math.round(hourTime * 3600 * (1 - shortenRatio));
+    }
 
     public AvatarExpeditionInfo toProto() {
         return AvatarExpeditionInfo.newBuilder()
@@ -19,6 +25,7 @@ public class ExpeditionInfo {
                 .setExpId(this.getExpId())
                 .setHourTime(this.getHourTime())
                 .setStartTime(this.getStartTime())
+                .setShortenRatio(this.getShortenRatio())
                 .build();
     }
 }

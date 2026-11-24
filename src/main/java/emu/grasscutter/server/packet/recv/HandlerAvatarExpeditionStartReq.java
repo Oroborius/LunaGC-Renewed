@@ -5,6 +5,8 @@ import emu.grasscutter.net.proto.AvatarExpeditionStartReqOuterClass.AvatarExpedi
 import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.PacketAvatarExpeditionStartRsp;
 import emu.grasscutter.utils.Utils;
+import emu.grasscutter.net.proto._AvatarExpeditionBasicInfoOuterClass._AvatarExpeditionBasicInfo;
+import java.util.ArrayList;
 
 @Opcodes(PacketOpcodes.AvatarExpeditionStartReq)
 public class HandlerAvatarExpeditionStartReq extends PacketHandler {
@@ -15,13 +17,15 @@ public class HandlerAvatarExpeditionStartReq extends PacketHandler {
 
         // 7.0 sends a list of expeditions in one request instead of a single flattened one.
         int startTime = Utils.getCurrentSeconds();
+        var started = new ArrayList<_AvatarExpeditionBasicInfo>();
         for (var info : req.getBasicInfoListList()) {
-            player.addExpeditionInfo(
+            var assignment = player.addExpeditionInfo(
                     info.getAvatarGuid(), info.getExpId(), info.getHourTime(), startTime);
+            started.add(info.toBuilder().setShortenRatio(assignment.getShortenRatio()).build());
         }
         player.save();
         session.send(
                 new PacketAvatarExpeditionStartRsp(
-                        player.getExpeditionInfo(), req.getBasicInfoListList()));
+                        player.getExpeditionInfo(), started));
     }
 }
