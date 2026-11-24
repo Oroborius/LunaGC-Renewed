@@ -657,6 +657,11 @@ public class GachaSystem extends BaseGameSystem {
             return;
         }
 
+        if (!isBannerAvailable(banner, System.currentTimeMillis() / 1000L)) {
+            player.sendPacket(new PacketDoGachaRsp(Retcode.RET_GACHA_INAVAILABLE));
+            return;
+        }
+
         // SB-06: refuse a pull on a banner that rotated away while the wish screen was open,
         // instead of silently pulling on whatever banner now uses this scheduleId.
         var shown = this.shownBanners.get(player.getUid());
@@ -680,11 +685,6 @@ public class GachaSystem extends BaseGameSystem {
         // Check against total limit
         PlayerGachaBannerInfo gachaInfo = player.getGachaInfo().getBannerInfo(banner, player.getUid());
         if (banner.getBannerType() == BannerType.CHRONICLE) {
-            long now = System.currentTimeMillis() / 1000L;
-            if (now < banner.getBeginTime() || now > banner.getEndTime()) {
-                player.sendPacket(new PacketDoGachaRsp(Retcode.RET_GACHA_INAVAILABLE));
-                return;
-            }
             gachaInfo.useWishSchedule(scheduleId);
             int target = gachaInfo.getWishItemId();
             if (target == 0 || Arrays.stream(banner.getRateUpItems5()).noneMatch(id -> id == target)) {
@@ -926,14 +926,12 @@ public class GachaSystem extends BaseGameSystem {
         this.shownBanners.put(player.getUid(), shown);
 
         for (GachaBanner banner : getGachaBanners().values()) {
-            boolean timeOk = banner.getEndTime() >= currentTime && banner.getBeginTime() <= currentTime;
-            boolean isStandard = banner.getBannerType() == BannerType.STANDARD;
-            if (timeOk || isStandard) {
+            if (isBannerAvailable(banner, currentTime)) {
                 var info = banner.toProto(player);
-                Grasscutter.getLogger().info("[Gacha]   INCLUDED gachaType={} scheduleId={} prefabPath='{}' previewPrefab='{}' endTime={} isStandard={}",
+                Grasscutter.getLogger().info("[Gacha]   INCLUDED gachaType={} scheduleId={} prefabPath='{}' previewPrefab='{}' endTime={}",
                     info.getGachaType(), info.getScheduleId(),
                     info.getGachaPrefabPath(), info.getGachaPreviewPrefabPath(),
-                    banner.getEndTime(), isStandard);
+                    banner.getEndTime());
                 proto.addGachaInfoList(info);
                 shown.put(banner.getScheduleId(), banner);
             } else {
@@ -950,6 +948,11 @@ public class GachaSystem extends BaseGameSystem {
         }
 
         return proto.build();
+    }
+
+    private static boolean isBannerAvailable(GachaBanner banner, long now) {
+        return banner.getBannerType() == BannerType.STANDARD
+                || (banner.getBeginTime() <= now && now <= banner.getEndTime());
     }
 
     /**
