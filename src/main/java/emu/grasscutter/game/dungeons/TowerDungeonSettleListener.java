@@ -41,7 +41,8 @@ public class TowerDungeonSettleListener implements DungeonSettleListener {
             towerManager.notifyCurLevelRecordChangeWhenDone(stars);
             scene.broadcastPacket(
                     new PacketTowerFloorRecordChangeNotify(
-                            towerManager.getCurrentFloorId(), stars, towerManager.canEnterScheduleFloor()));
+                            towerManager.getRecordMap().get(towerManager.getCurrentFloorId()),
+                            towerManager.canEnterScheduleFloor()));
         }
 
         var challenge = scene.getChallenge();

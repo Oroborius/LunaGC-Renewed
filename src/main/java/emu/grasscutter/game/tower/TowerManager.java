@@ -2,6 +2,7 @@ package emu.grasscutter.game.tower;
 
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
+import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.tower.TowerBuffData;
 import emu.grasscutter.data.excels.tower.TowerLevelData;
 import emu.grasscutter.data.excels.tower.TowerRewardData;
@@ -304,6 +305,52 @@ public class TowerManager extends BasePlayerManager {
             }
         }
         return star + 1;
+    }
+
+    public synchronized Retcode claimFloorStarRewards(int floorId) {
+        var system = player.getServer().getTowerSystem();
+        var schedule = system.getCurrentTowerScheduleData();
+        var floor = GameData.getTowerFloorDataMap().get(floorId);
+        if (schedule == null || floor == null || !system.getAllFloors().contains(floorId)) {
+            return Retcode.RET_TOWER_FLOOR_NOT_OPEN;
+        }
+
+        var record = getRecordMap().get(floorId);
+        if (record == null) {
+            return Retcode.RET_TOWER_NO_FLOOR_STAR_RECORD;
+        }
+
+        var floorRewards = GameData.getTowerRewardDataMap()
+                .get(TowerRewardData.key(schedule.getRewardGroup(), floor.getFloorIndex()));
+        if (floorRewards == null) {
+            return Retcode.RET_FAIL;
+        }
+
+        int progress = record.getFloorStarRewardProgress();
+        int eligible = Math.min(record.getStarCount(), 9);
+        if (progress + 3 > eligible) {
+            return Retcode.RET_TOWER_STAR_NOT_ENOUGH;
+        }
+
+        var rewards = new ArrayList<ItemParamData>();
+        for (int stars = progress + 3; stars <= eligible; stars += 3) {
+            var reward = GameData.getRewardDataMap().get(floorRewards.getStarRewardId(stars));
+            if (reward == null || reward.getRewardItemList() == null || reward.getRewardItemList().isEmpty()) {
+                return Retcode.RET_FAIL;
+            }
+            for (var item : reward.getRewardItemList()) {
+                if (!GameData.getItemDataMap().containsKey(item.getId()) || item.getCount() <= 0) {
+                    return Retcode.RET_FAIL;
+                }
+                rewards.add(item);
+            }
+        }
+
+        player.getInventory().addItemParamDatas(rewards, ActionReason.TowerFloorStarReward);
+        record.setFloorStarRewardProgress(eligible / 3 * 3);
+        player.save();
+        player.sendPacket(new PacketTowerFloorRecordChangeNotify(record, canEnterScheduleFloor()));
+        return Retcode.RET_SUCC;
     }
 
     public List<ItemParam> grantChamberReward() {

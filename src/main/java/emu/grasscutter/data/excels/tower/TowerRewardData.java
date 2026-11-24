@@ -8,6 +8,18 @@ public class TowerRewardData extends GameResource {
     private int rewardGroup;
     private int floor;
     private List<Integer> rewardIdRoom;
+    private int rewardId3Stars;
+    private int rewardId6Stars;
+    private int rewardId9Stars;
+
+    public int getStarRewardId(int stars) {
+        return switch (stars) {
+            case 3 -> rewardId3Stars;
+            case 6 -> rewardId6Stars;
+            case 9 -> rewardId9Stars;
+            default -> 0;
+        };
+    }
 
     @Override
     public int getId() {

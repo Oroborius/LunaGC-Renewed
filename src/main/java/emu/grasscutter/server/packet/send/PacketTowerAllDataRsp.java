@@ -17,15 +17,7 @@ public class PacketTowerAllDataRsp extends BasePacket {
 
         var recordList =
                 towerManager.getRecordMap().values().stream()
-                        .map(
-                                rec ->
-                                        TowerFloorRecord.newBuilder()
-                                                .setFloorId(rec.getFloorId())
-                                                .setFloorStarRewardProgress(rec.getFloorStarRewardProgress())
-                                                .putAllPassedLevelMap(rec.getPassedLevelMap())
-                                                .addAllPassedLevelRecordList(
-                                                        buildFromPassedLevelMap(rec.getPassedLevelMap()))
-                                                .build())
+                        .map(PacketTowerAllDataRsp::buildFloorRecord)
                         .toList();
 
         var scheduleStart = DateHelper.getUnixTime(towerScheduleManager.getScheduleStartTime());
@@ -49,7 +41,16 @@ public class PacketTowerAllDataRsp extends BasePacket {
         this.setData(proto);
     }
 
-    private List<TowerLevelRecordOuterClass.TowerLevelRecord> buildFromPassedLevelMap(
+    static TowerFloorRecord buildFloorRecord(TowerLevelRecord record) {
+        return TowerFloorRecord.newBuilder()
+                .setFloorId(record.getFloorId())
+                .setFloorStarRewardProgress(record.getFloorStarRewardProgress())
+                .putAllPassedLevelMap(record.getPassedLevelMap())
+                .addAllPassedLevelRecordList(buildFromPassedLevelMap(record.getPassedLevelMap()))
+                .build();
+    }
+
+    private static List<TowerLevelRecordOuterClass.TowerLevelRecord> buildFromPassedLevelMap(
             Map<Integer, Integer> map) {
         return map.entrySet().stream()
                 .map(
