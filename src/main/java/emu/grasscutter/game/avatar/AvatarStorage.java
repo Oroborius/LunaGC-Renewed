@@ -106,11 +106,14 @@ public class AvatarStorage extends BasePlayerManager implements Iterable<Avatar>
             return false;
         }
 
-        if (costumeId != 0 && !getPlayer().getCostumeList().contains(costumeId)) {
-            return false;
+        if (costumeId != 0) {
+            var costume = GameData.getAvatarCostumeDataMap().get(costumeId);
+            if (!getPlayer().getCostumeList().contains(costumeId)
+                    || costume == null
+                    || costume.getCharacterId() != avatar.getAvatarId()) {
+                return false;
+            }
         }
-
-        // TODO make sure avatar can wear costume
 
         avatar.setCostume(costumeId);
         avatar.save();
@@ -134,8 +137,16 @@ public class AvatarStorage extends BasePlayerManager implements Iterable<Avatar>
     }
     public boolean changeTraceEffect(long avatarGuid, int traceEffectId) {
         Avatar avatar = this.getAvatarByGuid(avatarGuid);
-        if (avatar == null || !this.getPlayer().getTraceEffectList().contains(traceEffectId) && traceEffectId != 0) {
+        if (avatar == null) {
             return false;
+        }
+        if (traceEffectId != 0) {
+            var effect = GameData.getAvatarTraceEffectDataMap().get(traceEffectId);
+            if (!getPlayer().getTraceEffectList().contains(traceEffectId)
+                    || effect == null
+                    || effect.getAvatarId() != avatar.getAvatarId()) {
+                return false;
+            }
         }
         avatar.setTraceEffect(traceEffectId);
         avatar.save();
