@@ -135,10 +135,8 @@ public final class ForgingManager extends BasePlayerManager {
                 player.getInventory().payItems(material, req.getForgeCount(), ActionReason.ForgeCost);
 
         if (!success) {
-            // TODO:I'm not sure this one is correct.
-            this.player.sendPacket(
-                    new PacketForgeStartRsp(
-                            Retcode.RET_ITEM_COUNT_NOT_ENOUGH)); // ToDo: Probably the wrong return code.
+            this.player.sendPacket(new PacketForgeStartRsp(Retcode.RET_ITEM_COUNT_NOT_ENOUGH));
+            return;
         }
 
         // Consume forge points.
