@@ -35,8 +35,8 @@ public class PacketGetActivityShopSheetInfoRsp extends BasePacket {
             sheetInfos.add(
                     ActivityShopSheetInfo.newBuilder()
                             .setSheetId(id)
-                            .setBeginTime((int) activityConfigItem.getBeginTime().getTime())
-                            .setEndTime((int) activityConfigItem.getEndTime().getTime())
+                            .setBeginTime((int) activityConfigItem.getBeginTime().toInstant().getEpochSecond())
+                            .setEndTime((int) activityConfigItem.getEndTime().toInstant().getEpochSecond())
                             .build());
         }
 
