@@ -207,6 +207,7 @@ public class World implements Iterable<Player> {
         // Add to scene
         Scene scene = this.getSceneById(player.getSceneId());
         scene.addPlayer(player);
+        player.setPaused(this.isPaused());
 
         // Info packet for other players
         if (this.getPlayers().size() > 1) {
@@ -259,6 +260,7 @@ public class World implements Iterable<Player> {
         player.setSceneId(newSceneId);
         Scene scene = this.getSceneById(player.getSceneId());
         scene.addPlayer(player);
+        player.setPaused(this.isPaused());
 
         // Info packet for other players
         if (this.getPlayers().size() > 1) {
