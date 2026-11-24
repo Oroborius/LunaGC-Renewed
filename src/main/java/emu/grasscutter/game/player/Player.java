@@ -1443,6 +1443,7 @@ public class Player implements PlayerHook, FieldFetch {
     private synchronized void doDailyReset() {
 
         int currentTime = Utils.getCurrentSeconds();
+        this.getBattlePassManager().refreshMissions(currentTime);
 
         var currentDate = LocalDate.ofInstant(Instant.ofEpochSecond(currentTime), ZoneId.systemDefault());
         var lastResetDate = LocalDate.ofInstant(Instant.ofEpochSecond(this.getLastDailyReset()), ZoneId.systemDefault());
@@ -1452,14 +1453,6 @@ public class Player implements PlayerHook, FieldFetch {
         }
 
         this.setForgePoints(PlayerProperty.PROP_PLAYER_FORGE_POINT.getMax());
-
-        this.getBattlePassManager().resetDailyMissions();
-
-        this.getBattlePassManager().triggerMission(WatcherTriggerType.TRIGGER_LOGIN);
-
-        if (currentDate.getDayOfWeek() == DayOfWeek.MONDAY) {
-            this.getBattlePassManager().resetWeeklyMissions();
-        }
 
         this.setResinBuyCount(0);
 

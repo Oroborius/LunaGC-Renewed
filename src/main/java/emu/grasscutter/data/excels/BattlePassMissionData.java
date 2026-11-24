@@ -33,16 +33,23 @@ public class BattlePassMissionData extends GameResource {
         return this.getTriggerConfig() != null ? this.getTriggerConfig().getTriggerType() : null;
     }
 
-    public boolean isCycleRefresh() {
+    public boolean isDaily() {
         return getRefreshType() == null
+                || getRefreshType() == BattlePassMissionRefreshType.BATTLE_PASS_MISSION_REFRESH_DAILY;
+    }
+
+    public boolean isWeekly() {
+        return getRefreshType() == BattlePassMissionRefreshType.BATTLE_PASS_MISSION_REFRESH_CYCLE
                 || getRefreshType() == BattlePassMissionRefreshType.BATTLE_PASS_MISSION_REFRESH_CYCLE_CROSS_SCHEDULE;
+    }
+
+    public boolean isCycleRefresh() {
+        return this.isDaily() || this.isWeekly();
     }
 
     public boolean isValidRefreshType() {
         if (this.isDisuse) return false;
-        // Daily missions have refreshType == null; Weekly have CROSS_SCHEDULE; Schedule missions have scheduleId == 7000
-        return getRefreshType() == null
-                || getRefreshType() == BattlePassMissionRefreshType.BATTLE_PASS_MISSION_REFRESH_CYCLE_CROSS_SCHEDULE
+        return this.isCycleRefresh()
                 || this.getScheduleId() == 0
                 || this.getScheduleId() == 7000
                 || this.getScheduleId() == 7001;

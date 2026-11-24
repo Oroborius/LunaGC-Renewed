@@ -26,12 +26,15 @@ import org.bson.types.ObjectId;
 @Entity(value = "battlepass", useDiscriminator = false)
 public class BattlePassManager extends BasePlayerDataManager {
     public static final int CURRENT_SCHEDULE_ID = 7000;
+    private static final LocalTime MISSION_RESET_TIME = LocalTime.of(4, 0);
 
     @Id @Getter private ObjectId id;
 
     @Indexed private int ownerUid;
     @Getter private int point;
     @Getter private int cyclePoints; // Weekly maximum cap
+    private int lastMissionReset;
+    @Transient private int nextMissionReset;
     @Getter private int level;
 
     @Getter private boolean viewed = true;
@@ -75,10 +78,11 @@ public class BattlePassManager extends BasePlayerDataManager {
         this.save();
     }
 
-    public void addPointsDirectly(int points, boolean isWeekly) {
-        int amount = points;
-
-        if (isWeekly) {
+    public synchronized void addPointsDirectly(int points, boolean countsTowardWeeklyCap) {
+        int remainingLevelPoints = (GameConstants.BATTLE_PASS_MAX_LEVEL - this.level)
+                * GameConstants.BATTLE_PASS_POINT_PER_LEVEL - this.point;
+        int amount = Math.min(points, remainingLevelPoints);
+        if (countsTowardWeeklyCap) {
             amount = Math.min(amount, GameConstants.BATTLE_PASS_POINT_PER_WEEK - this.cyclePoints);
         }
 
@@ -86,18 +90,12 @@ public class BattlePassManager extends BasePlayerDataManager {
             return;
         }
 
-        this.point += amount;
-        this.cyclePoints += amount;
-
-        if (this.point >= GameConstants.BATTLE_PASS_POINT_PER_LEVEL
-                && this.getLevel() < GameConstants.BATTLE_PASS_MAX_LEVEL) {
-            int levelups = Math.floorDiv(this.point, GameConstants.BATTLE_PASS_POINT_PER_LEVEL);
-
-            levelups = Math.min(levelups, GameConstants.BATTLE_PASS_MAX_LEVEL - levelups);
-
-            this.point = this.point - (levelups * GameConstants.BATTLE_PASS_POINT_PER_LEVEL);
-            this.level += levelups;
+        if (countsTowardWeeklyCap) {
+            this.cyclePoints += amount;
         }
+        int total = this.point + amount;
+        this.level += total / GameConstants.BATTLE_PASS_POINT_PER_LEVEL;
+        this.point = total % GameConstants.BATTLE_PASS_POINT_PER_LEVEL;
     }
 
     /**
@@ -158,7 +156,7 @@ public class BattlePassManager extends BasePlayerDataManager {
                 .triggerMission(getPlayer(), triggerType, param, progress);
     }
 
-    public void takeMissionPoint(List<Integer> missionIdList) {
+    public synchronized void takeMissionPoint(List<Integer> missionIdList) {
         if (missionIdList == null || missionIdList.isEmpty() 
                 || missionIdList.size() > GameData.getBattlePassMissionDataMap().size()) {
             return;
@@ -363,59 +361,59 @@ public class BattlePassManager extends BasePlayerDataManager {
         return boughtLevels;
     }
 
-    public void resetDailyMissions() {
-        var resetMissions = new ArrayList<BattlePassMission>();
+    public synchronized void refreshMissions(int now) {
+        if (now < this.nextMissionReset) {
+            return;
+        }
 
-        for (var mission : this.missions.values()) {
-            if (mission.getData() == null || mission.getData().getRefreshType() == null
-                    || mission.getData().getRefreshType()
-                            == BattlePassMissionRefreshType.BATTLE_PASS_MISSION_REFRESH_DAILY) {
-                mission.setStatus(BattlePassMissionStatus.MISSION_STATUS_UNFINISHED);
+        var zone = ZoneId.systemDefault();
+        var day = missionDay(now, zone);
+        int previousReset = this.lastMissionReset == 0
+                ? this.player.getLastDailyReset() : this.lastMissionReset;
+        var previousDay = missionDay(previousReset, zone);
+        this.nextMissionReset = (int) day.plusDays(1).atTime(MISSION_RESET_TIME)
+                .atZone(zone).toEpochSecond();
+        if (!day.isAfter(previousDay)) {
+            return;
+        }
+
+        boolean newWeek = startOfMissionWeek(day).isAfter(startOfMissionWeek(previousDay));
+        if (newWeek) {
+            this.cyclePoints = 0;
+        }
+
+        var updated = new ArrayList<BattlePassMission>();
+        for (var mission : this.getMissions().values()) {
+            var data = mission.getData();
+            if (data != null && (data.isDaily() || (newWeek && data.isWeekly()))) {
                 mission.setProgress(0);
-
-                resetMissions.add(mission);
+                mission.setStatus(BattlePassMissionStatus.MISSION_STATUS_UNFINISHED);
+                updated.add(mission);
             }
         }
 
-        this.getPlayer().sendPacket(new PacketBattlePassMissionUpdateNotify(resetMissions));
-        this.getPlayer().sendPacket(new PacketBattlePassCurScheduleUpdateNotify(this.getPlayer()));
+        this.lastMissionReset = now;
+        this.checkLoginMission();
+        this.save();
+        this.player.sendPacket(new PacketBattlePassMissionUpdateNotify(updated));
+        this.player.sendPacket(new PacketBattlePassCurScheduleUpdateNotify(this.player));
     }
 
-    public void resetWeeklyMissions() {
-        var resetMissions = new ArrayList<BattlePassMission>();
+    private static LocalDate missionDay(int time, ZoneId zone) {
+        var local = LocalDateTime.ofInstant(Instant.ofEpochSecond(time), zone);
+        return local.minusHours(MISSION_RESET_TIME.getHour()).toLocalDate();
+    }
 
-        for (var mission : this.missions.values()) {
-            if (mission.getData() != null && mission.getData().getRefreshType()
-                    == BattlePassMissionRefreshType.BATTLE_PASS_MISSION_REFRESH_CYCLE_CROSS_SCHEDULE) {
-                mission.setStatus(BattlePassMissionStatus.MISSION_STATUS_UNFINISHED);
-                mission.setProgress(0);
-
-                resetMissions.add(mission);
-            }
-        }
-
-        this.getPlayer().sendPacket(new PacketBattlePassMissionUpdateNotify(resetMissions));
-        this.getPlayer().sendPacket(new PacketBattlePassCurScheduleUpdateNotify(this.getPlayer()));
+    private static LocalDate startOfMissionWeek(LocalDate day) {
+        return day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
     public BattlePassSchedule getScheduleProto() {
-        int now = (int) (System.currentTimeMillis() / 1000);
-        var currentDate = LocalDate.now();
-        var nextSundayDate =
-                (currentDate.getDayOfWeek() == DayOfWeek.SUNDAY)
-                        ? currentDate
-                        : LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.SUNDAY));
-        var nextSundayTime =
-                LocalDateTime.of(
-                        nextSundayDate.getYear(),
-                        nextSundayDate.getMonthValue(),
-                        nextSundayDate.getDayOfMonth(),
-                        23,
-                        59,
-                        59);
-
-        int cycleEnd = (int) nextSundayTime.atZone(ZoneId.systemDefault()).toEpochSecond();
-        int cycleBegin = cycleEnd - (7 * 86400);
+        int now = (int) Instant.now().getEpochSecond();
+        var zone = ZoneId.systemDefault();
+        var week = startOfMissionWeek(missionDay(now, zone));
+        int cycleBegin = (int) week.atTime(MISSION_RESET_TIME).atZone(zone).toEpochSecond();
+        int cycleEnd = (int) week.plusWeeks(1).atTime(MISSION_RESET_TIME).atZone(zone).toEpochSecond();
 
         BattlePassProduct productInfo = BattlePassProduct.newBuilder()
                 .setNormalProductId("ys_glb_bp_normal_tier10")
