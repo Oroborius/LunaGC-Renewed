@@ -24,7 +24,7 @@ public class PacketGetMailItemRsp extends BasePacket {
             boolean modified = false;
             for (int mailId : mailList) {
                 Mail message = player.getMail(mailId);
-                if (!message.isAttachmentGot) { // No duplicated item
+                if (message != null && !message.isAttachmentGot && !message.itemList.isEmpty()) {
                     for (Mail.MailItem mailItem : message.itemList) {
                         EquipParamOuterClass.EquipParam.Builder item =
                                 EquipParamOuterClass.EquipParam.newBuilder();

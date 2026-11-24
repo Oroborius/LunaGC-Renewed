@@ -5,6 +5,7 @@ import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.player.*;
 import emu.grasscutter.server.event.player.PlayerReceiveMailEvent;
 import emu.grasscutter.server.packet.send.*;
+import java.time.Instant;
 import java.util.*;
 
 public class MailHandler extends BasePlayerManager {
@@ -52,7 +53,7 @@ public class MailHandler extends BasePlayerManager {
         Mail message = getMailById(mailId);
 
         if (message != null) {
-            this.getMail().remove(mailId);
+            // Keep the slot reserved until relog so open inboxes retain their IDs.
             message.expireTime = 0;
             message.save();
 
@@ -63,35 +64,15 @@ public class MailHandler extends BasePlayerManager {
     }
 
 	public void deleteMail(List<Integer> internalIndexes) {
-		/*
-		 * Remove duplicates before deleting. Deleting the same index twice
-		 * could otherwise remove a different mail after the list shifts.
-		 */
-		List<Integer> sortedInternalIndexes =
-				new ArrayList<>(
-						new LinkedHashSet<>(internalIndexes));
+        List<Integer> deletedClientIds = new ArrayList<>();
 
-		/*
-		 * Delete from highest index to lowest index so earlier removals do
-		 * not shift the indexes that still need to be processed.
-		 */
-		sortedInternalIndexes.sort(
-				Collections.reverseOrder());
-
-		List<Integer> deletedClientIds =
-				new ArrayList<>();
-
-		for (int internalIndex : sortedInternalIndexes) {
-			/*
-			 * Save the client-visible ID before removing the mail.
-			 */
-			int clientMailId =
-					this.toClientMailId(internalIndex);
-
-			if (this.deleteMail(internalIndex)) {
-				deletedClientIds.add(clientMailId);
-			}
-		}
+        synchronized (player) {
+            for (int internalIndex : new LinkedHashSet<>(internalIndexes)) {
+                if (this.deleteMail(internalIndex)) {
+                    deletedClientIds.add(this.toClientMailId(internalIndex));
+                }
+            }
+        }
 
 		player.getSession().send(
 				new PacketDelMailRsp(
@@ -110,7 +91,8 @@ public class MailHandler extends BasePlayerManager {
 			return null;
 		}
 
-		return this.mail.get(index);
+		Mail message = this.mail.get(index);
+		return message.expireTime > Instant.now().getEpochSecond() ? message : null;
 	}
 	
 	/**
