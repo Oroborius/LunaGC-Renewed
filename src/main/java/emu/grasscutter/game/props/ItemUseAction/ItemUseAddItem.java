@@ -1,5 +1,7 @@
 package emu.grasscutter.game.props.ItemUseAction;
 
+import static emu.grasscutter.config.Configuration.GAME_OPTIONS;
+
 import emu.grasscutter.game.props.*;
 
 public class ItemUseAddItem extends ItemUseInt {
@@ -20,6 +22,10 @@ public class ItemUseAddItem extends ItemUseInt {
 
     @Override
     public boolean useItem(UseItemParams params) {
+        // Keep the consumable when Resin refills are disabled.
+        if (this.i == 106 && !GAME_OPTIONS.resinOptions.resinUsage) {
+            return false;
+        }
         return params
                 .player
                 .getInventory()
