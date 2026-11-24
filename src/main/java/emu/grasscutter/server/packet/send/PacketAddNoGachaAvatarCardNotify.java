@@ -14,7 +14,7 @@ public class PacketAddNoGachaAvatarCardNotify extends BasePacket {
         AddNoGachaAvatarCardNotify proto =
                 AddNoGachaAvatarCardNotify.newBuilder()
                         .setAvatarId(avatar.getAvatarId())
-                        .setReason(reason.getValue())
+                        .setReason(reason == null ? ActionReason.None.getValue() : reason.getValue())
                         .setInitialLevel(avatar.getLevel())
                         .setItemId(1000 + (avatar.getAvatarId() % 10000000))
                         .setInitialPromoteLevel(avatar.getPromoteLevel())
@@ -29,7 +29,7 @@ public class PacketAddNoGachaAvatarCardNotify extends BasePacket {
         AddNoGachaAvatarCardNotify proto =
                 AddNoGachaAvatarCardNotify.newBuilder()
                         .setAvatarId(avatarId)
-                        .setReason(reason.getValue())
+                        .setReason(reason == null ? ActionReason.None.getValue() : reason.getValue())
                         .setInitialLevel(1)
                         .setItemId(item.getItemId())
                         .setInitialPromoteLevel(0)
