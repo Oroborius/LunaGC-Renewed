@@ -1,6 +1,7 @@
 package emu.grasscutter.server.packet.send;
 
 import emu.grasscutter.net.packet.*;
+import emu.grasscutter.net.proto.AnnounceDataOuterClass.AnnounceData;
 import emu.grasscutter.net.proto.*;
 import emu.grasscutter.utils.Utils;
 import java.util.List;
@@ -17,19 +18,27 @@ public class PacketServerAnnounceNotify extends BasePacket {
         this.setData(proto);
     }
 
-    public PacketServerAnnounceNotify(String msg, int configId) {
-        super(PacketOpcodes.ServerAnnounceNotify);
+    public PacketServerAnnounceNotify(String message, int configId) {
+        this(List.of(withCenterText(
+                        newAnnouncement(configId), message, 1)
+                .build()));
+    }
 
-        var proto = ServerAnnounceNotifyOuterClass.ServerAnnounceNotify.newBuilder();
+    public static AnnounceData.Builder newAnnouncement(int configId) {
+        int now = Utils.getCurrentSeconds();
+        return AnnounceData.newBuilder()
+                .setConfigId(configId)
+                .setBeginTime(now + 5)
+                .setEndTime(now + 15);
+    }
 
-        proto.addAnnounceDataList(
-                AnnounceDataOuterClass.AnnounceData.newBuilder()
-                        .setConfigId(configId)
-                        .setBeginTime(Utils.getCurrentSeconds() + 1)
-                        .setEndTime(Utils.getCurrentSeconds() + 2)
-                        .setCenterSystemFrequency(1)
-                        .build());
+    public static AnnounceData.Builder withCenterText(
+            AnnounceData.Builder announcement, String text, int frequency) {
+        return announcement.setKFAGDOEAIPP(text).setCenterSystemFrequency(Math.max(1, frequency));
+    }
 
-        this.setData(proto);
+    public static AnnounceData.Builder withCountdownText(
+            AnnounceData.Builder announcement, String text, int frequency) {
+        return announcement.setLHMGGPMCDCN(text).setCountDownFrequency(Math.max(1, frequency));
     }
 }
