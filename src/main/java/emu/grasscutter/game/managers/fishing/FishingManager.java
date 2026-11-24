@@ -157,9 +157,7 @@ public class FishingManager {
             }
         }
 
-        if (chosenFish != null) {
-            this.hookedFish = chosenFish;
-        }
+        this.hookedFish = chosenFish;
 
         // Official order of responses to FishCastRodReq:
         // FishChosenNotify -> FishAttractNotify -> FishCastRodRsp (rsp last, always sent)
