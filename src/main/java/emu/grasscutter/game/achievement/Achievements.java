@@ -10,6 +10,7 @@ import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.net.proto.AchievementOuterClass.Achievement.Status;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.event.player.PlayerCompleteAchievementEvent;
 import emu.grasscutter.server.packet.send.*;
 import java.util.*;
@@ -201,91 +202,97 @@ public class Achievements {
         return status == Status.FINISHED || status == Status.REWARD_TAKEN;
     }
 
-    public void takeReward(List<Integer> ids) {
-        List<GameItem> rewards = Lists.newArrayList();
+    public synchronized void takeReward(List<Integer> ids) {
+        List<Integer> claimed = new ArrayList<>();
+        List<GameItem> rewards = new ArrayList<>();
 
-        for (int i : ids) {
-            var target = GameData.getAchievementDataMap().get(i);
-            if (target == null) {
-                Grasscutter.getLogger().warn("null returned while taking reward!");
-                return;
-            }
-
-            if (this.isRewardTaken(i)) {
-                this.player.sendPacket(new PacketTakeAchievementRewardRsp());
-                return;
-            }
-
-            var data = GameData.getRewardDataMap().get(target.getFinishRewardId());
-            if (data == null) {
-                Grasscutter.getLogger().warn("null returned while getting reward data!");
+        for (int id : ids) {
+            if (this.isInvalid(id) || !this.isRewardLeft(id)) {
                 continue;
             }
 
-            data.getRewardItemList()
-                    .forEach(
-                            itemParamData -> {
-                                var itemData = GameData.getItemDataMap().get(itemParamData.getId());
-                                if (itemData == null) {
-                                    Grasscutter.getLogger().warn("itemData == null!");
-                                    return;
-                                }
+            var items = loadRewards(GameData.getAchievementDataMap().get(id).getFinishRewardId());
+            if (items.isEmpty()) {
+                continue;
+            }
 
-                                rewards.add(new GameItem(itemData, itemParamData.getCount()));
-                            });
-
-            var a = this.getAchievement(i);
-            a.setStatus(Status.REWARD_TAKEN);
-            this.save();
-            this.sendUpdatePacket(a);
+            var achievement = this.getAchievement(id);
+            achievement.setStatus(Status.REWARD_TAKEN);
+            claimed.add(id);
+            rewards.addAll(items);
         }
 
+        if (claimed.isEmpty()) {
+            var retcode = ids.stream().anyMatch(this::isRewardTaken)
+                    ? Retcode.RET_REWARD_HAS_TAKEN : Retcode.RET_FAIL;
+            this.player.sendPacket(new PacketTakeAchievementRewardRsp(retcode));
+            return;
+        }
+
+        this.save();
         this.player.getInventory().addItems(rewards, ActionReason.AchievementReward);
+        claimed.forEach(id -> this.sendUpdatePacket(this.getAchievement(id)));
         this.player.sendPacket(
                 new PacketTakeAchievementRewardRsp(
-                        ids, rewards.stream().map(GameItem::toItemParam).toList()));
+                        claimed, rewards.stream().map(GameItem::toItemParam).toList()));
     }
 
-    public void takeGoalReward(List<Integer> ids) {
-        List<GameItem> rewards = Lists.newArrayList();
+    public synchronized void takeGoalReward(List<Integer> ids) {
+        List<Integer> claimed = new ArrayList<>();
+        List<GameItem> rewards = new ArrayList<>();
 
-        for (int i : ids) {
-            if (this.takenGoalRewardIdList.contains(i)) {
-                this.player.sendPacket(new PacketTakeAchievementGoalRewardRsp());
-            }
-
-            var goalData = GameData.getAchievementGoalDataMap().get(i);
-            if (goalData == null) {
-                Grasscutter.getLogger().warn("null returned while getting goal reward data!");
+        for (int id : ids) {
+            var goal = GameData.getAchievementGoalDataMap().get(id);
+            if (goal == null || this.takenGoalRewardIdList.contains(id) || !this.isGoalFinished(id)) {
                 continue;
             }
 
-            var data = GameData.getRewardDataMap().get(goalData.getFinishRewardId());
-            if (data == null) {
-                Grasscutter.getLogger().warn("null returned while getting reward data!");
+            var items = loadRewards(goal.getFinishRewardId());
+            if (items.isEmpty()) {
                 continue;
             }
 
-            data.getRewardItemList()
-                    .forEach(
-                            itemParamData -> {
-                                var itemData = GameData.getItemDataMap().get(itemParamData.getId());
-                                if (itemData == null) {
-                                    Grasscutter.getLogger().warn("itemData == null!");
-                                    return;
-                                }
-
-                                rewards.add(new GameItem(itemData, itemParamData.getCount()));
-                            });
-
-            this.takenGoalRewardIdList.add(i);
-            this.save();
+            this.takenGoalRewardIdList.add(id);
+            claimed.add(id);
+            rewards.addAll(items);
         }
 
+        if (claimed.isEmpty()) {
+            var retcode = ids.stream().anyMatch(this.takenGoalRewardIdList::contains)
+                    ? Retcode.RET_REWARD_HAS_TAKEN : Retcode.RET_FAIL;
+            this.player.sendPacket(new PacketTakeAchievementGoalRewardRsp(retcode));
+            return;
+        }
+
+        this.save();
         this.player.getInventory().addItems(rewards, ActionReason.AchievementGoalReward);
         this.player.sendPacket(
                 new PacketTakeAchievementGoalRewardRsp(
-                        ids, rewards.stream().map(GameItem::toItemParam).toList()));
+                        claimed, rewards.stream().map(GameItem::toItemParam).toList()));
+    }
+
+    private boolean isGoalFinished(int goalId) {
+        var achievements = GameData.getAchievementDataMap().values().stream()
+                .filter(a -> a.getGoalId() == goalId && a.isUsed())
+                .toList();
+        return !achievements.isEmpty() && achievements.stream().allMatch(a -> this.isFinished(a.getId()));
+    }
+
+    private static List<GameItem> loadRewards(int rewardId) {
+        var reward = GameData.getRewardDataMap().get(rewardId);
+        if (reward == null) {
+            return List.of();
+        }
+
+        List<GameItem> items = new ArrayList<>();
+        for (var entry : reward.getRewardItemList()) {
+            var item = GameData.getItemDataMap().get(entry.getId());
+            if (item == null) {
+                return List.of();
+            }
+            items.add(new GameItem(item, entry.getCount()));
+        }
+        return items;
     }
 
     public boolean isRewardTaken(int achievementId) {
