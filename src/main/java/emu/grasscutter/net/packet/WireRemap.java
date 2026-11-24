@@ -34,6 +34,7 @@ public final class WireRemap {
     static {
         // server field, client field
         send(PacketOpcodes.SceneDataNotify, 1, 9); // map_layer_info
+        send(PacketOpcodes.WindSeedType1Notify, 11, 6); // payload
         send(PacketOpcodes.BuyGoodsRsp, 11, 5, 5, 8, 15, 14); // retcode, goods, goods_list
         send(PacketOpcodes.GetWidgetSlotRsp, 12, 8, 14, 15); // retcode, slot_list
         send(PacketOpcodes._GetWidgetQuickSlotListRsp, 1, 15, 4, 12); // material_id_list, retcode

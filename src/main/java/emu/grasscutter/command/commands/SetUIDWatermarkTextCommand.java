@@ -5,7 +5,6 @@ import emu.grasscutter.command.Command;
 import emu.grasscutter.command.CommandHandler;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.server.packet.send.PacketWindSeedClientNotify;
-import emu.grasscutter.server.packet.send.PacketWindSeedUID;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -41,14 +40,16 @@ public class SetUIDWatermarkTextCommand implements CommandHandler {
             CommandHandler.sendMessage(sender, "The number of characters you entered is too large!"); // TODO: add translation.
             return;
         }
-        CommandHandler.sendMessage(sender, "Successfully changed your UID to " + text);
+        CommandHandler.sendMessage(sender, "Successfully changed your UID watermark to " + text);
 
         target.sendPacket(new PacketWindSeedClientNotify(toLuacBytes(textBytes)));
     }
 
     private void setToDefault(Player sender, Player target) {
-        CommandHandler.sendMessage(sender, "Successfully restored your UID to the server-default one.");
-        target.sendPacket(new PacketWindSeedUID());
+        String text = "<color=#3e6459>LunaGC</color><color=#f4c977> | </color>"
+                + "<color=#f8ffb7>" + target.getUid() + "</color>";
+        target.sendPacket(new PacketWindSeedClientNotify(toLuacBytes(text.getBytes(StandardCharsets.UTF_8))));
+        CommandHandler.sendMessage(sender, "Successfully restored your UID watermark.");
     }
 
     private static byte[] toLuacBytes(byte[] textBytes) {
