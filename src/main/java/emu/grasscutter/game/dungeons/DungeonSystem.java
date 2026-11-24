@@ -14,7 +14,6 @@ import emu.grasscutter.server.game.*;
 import emu.grasscutter.server.packet.send.PacketDungeonEntryInfoRsp;
 import it.unimi.dsi.fastutil.ints.*;
 import java.util.List;
-import lombok.val;
 
 public final class DungeonSystem extends BaseGameSystem {
     private static final BasicDungeonSettleListener basicDungeonSettleObserver =
@@ -103,18 +102,19 @@ public final class DungeonSystem extends BaseGameSystem {
                         player.getUid(),
                         dungeonId);
 
-        var sceneId = data.getSceneId();
-        var scene = player.getScene();
-        if (savePrevious) scene.setPrevScene(scene.getId());
-
-        if (player.getWorld().transferPlayerToScene(player, sceneId, data)) {
-            scene = player.getScene();
-			scene.setDungeonManager(new DungeonManager(scene, data));
-			MissingDomainFallbackManager.install(scene, data);
-			scene.addDungeonSettleObserver(basicDungeonSettleObserver);
+        int previousScene = player.getScene().getId();
+        if (!player.getWorld().transferPlayerToScene(player, data.getSceneId(), data)) {
+            return false;
         }
 
-        if (savePrevious) scene.setPrevScenePoint(pointId);
+        var scene = player.getScene();
+        scene.setDungeonManager(new DungeonManager(scene, data));
+        MissingDomainFallbackManager.install(scene, data);
+        scene.addDungeonSettleObserver(basicDungeonSettleObserver);
+        if (savePrevious) {
+            scene.setPrevScene(previousScene);
+            scene.setPrevScenePoint(pointId);
+        }
         return true;
     }
 
@@ -154,7 +154,7 @@ public final class DungeonSystem extends BaseGameSystem {
         int prevScene = scene.getPrevScene() > 0 ? scene.getPrevScene() : 3;
 
         // Get previous position
-        val dungeonManager = scene.getDungeonManager();
+        var dungeonManager = scene.getDungeonManager();
         DungeonData dungeonData = dungeonManager != null ? dungeonManager.getDungeonData() : null;
         Position prevPos = new Position(GameConstants.START_POSITION);
 
