@@ -2,8 +2,6 @@ package emu.grasscutter.server.packet.recv;
 
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.RewardData;
-import emu.grasscutter.game.avatar.Avatar;
-import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.AvatarFetterLevelRewardReqOuterClass.AvatarFetterLevelRewardReq;
@@ -15,36 +13,32 @@ public class HandlerAvatarFetterLevelRewardReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         AvatarFetterLevelRewardReq req = AvatarFetterLevelRewardReq.parseFrom(payload);
-        if (req.getFetterLevel() < 10) {
-            // You don't have a full level of fetter level, why do you want to get a divorce certificate?
-            session.send(new PacketAvatarFetterLevelRewardRsp(req.getAvatarGuid(), req.getFetterLevel()));
-        } else {
-            long avatarGuid = req.getAvatarGuid();
+        var player = session.getPlayer();
+        long avatarGuid = req.getAvatarGuid();
+        int level = req.getFetterLevel();
+        var avatar = player.getAvatars().getAvatarByGuid(avatarGuid);
+        if (level != 10 || avatar == null || avatar.getFetterLevel() < level) {
+            session.send(new PacketAvatarFetterLevelRewardRsp(avatarGuid, level));
+            return;
+        }
 
-            Avatar avatar = session.getPlayer().getAvatars().getAvatarByGuid(avatarGuid);
+        int rewardId = avatar.getNameCardRewardId();
+        RewardData reward = GameData.getRewardDataMap().get(rewardId);
+        if (reward == null || reward.getRewardItemList().isEmpty()) {
+            session.send(new PacketAvatarFetterLevelRewardRsp(avatarGuid, level));
+            return;
+        }
 
-            int rewardId = avatar.getNameCardRewardId();
-
-            RewardData card = GameData.getRewardDataMap().get(rewardId);
-            int cardId = card.getRewardItemList().get(0).getItemId();
-
-            if (session.getPlayer().getNameCardList().contains(cardId)) {
-                // Already got divorce certificate.
-                session
-                        .getPlayer()
-                        .sendPacket(
-                                new PacketAvatarFetterLevelRewardRsp(
-                                        req.getAvatarGuid(), req.getFetterLevel(), rewardId));
+        int cardId = reward.getRewardItemList().getFirst().getItemId();
+        if (!player.getNameCardList().contains(cardId)) {
+            player.getInventory().addItem(cardId, 1, ActionReason.FetterLevelReward);
+            if (!player.getNameCardList().contains(cardId)) {
+                session.send(new PacketAvatarFetterLevelRewardRsp(avatarGuid, level));
                 return;
             }
-
-            GameItem item = new GameItem(cardId);
-            session.getPlayer().getInventory().addItem(item, ActionReason.FetterLevelReward);
-            session.getPlayer().sendPacket(new PacketUnlockNameCardNotify(cardId));
             session.send(new PacketAvatarFetterDataNotify(avatar));
-            session.send(new PacketAvatarDataNotify(avatar.getPlayer()));
-            session.send(
-                    new PacketAvatarFetterLevelRewardRsp(avatarGuid, req.getFetterLevel(), rewardId));
+            session.send(new PacketAvatarDataNotify(player));
         }
+        session.send(new PacketAvatarFetterLevelRewardRsp(avatarGuid, level, rewardId));
     }
 }
