@@ -70,13 +70,14 @@ public class CookingCompoundManager extends BasePlayerManager {
 
         // check whether the compound is available
         // TODO:add other compounds,see my pr for detail
-        if (!unlocked.contains(id)) {
+        if (compound == null || !unlocked.contains(id) || count <= 0) {
             player.sendPacket(new PacketPlayerCompoundMaterialRsp(Retcode.RET_FAIL_VALUE));
             return;
         }
         // check whether the queue is full
-        if (activeCompounds.containsKey(id)
-                && activeCompounds.get(id).getTotalCount() + count > compound.getQueueSize()) {
+        var queue = activeCompounds.get(id);
+        int queued = queue == null ? 0 : queue.getTotalCount();
+        if (count > compound.getQueueSize() - queued) {
             player.sendPacket(new PacketPlayerCompoundMaterialRsp(Retcode.RET_COMPOUND_QUEUE_FULL_VALUE));
             return;
         }
@@ -89,8 +90,8 @@ public class CookingCompoundManager extends BasePlayerManager {
         }
         ActiveCookCompoundData c;
         int currentTime = Utils.getCurrentSeconds();
-        if (activeCompounds.containsKey(id)) {
-            c = activeCompounds.get(id);
+        if (queue != null) {
+            c = queue;
             c.addCompound(count, currentTime);
         } else {
             c = new ActiveCookCompoundData(id, compound.getCostTime(), count, currentTime);
@@ -112,7 +113,7 @@ public class CookingCompoundManager extends BasePlayerManager {
         // check available queues
         boolean success = false;
         Map<Integer, GameItem> allRewards = new HashMap<>();
-        for (int id : compoundGroups.get(groupId)) {
+        for (int id : compoundGroups.getOrDefault(groupId, Set.of())) {
             if (!activeCompounds.containsKey(id)) continue;
             int quantity = activeCompounds.get(id).takeCompound(now);
             if (activeCompounds.get(id).getTotalCount() == 0) activeCompounds.remove(id);
@@ -145,7 +146,7 @@ public class CookingCompoundManager extends BasePlayerManager {
                             Retcode.RET_SUCC_VALUE));
         } else {
             player.sendPacket(
-                    new PackageTakeCompoundOutputRsp(null, Retcode.RET_COMPOUND_NOT_FINISH_VALUE));
+                    new PackageTakeCompoundOutputRsp(List.of(), Retcode.RET_COMPOUND_NOT_FINISH_VALUE));
         }
     }
 
