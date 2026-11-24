@@ -71,7 +71,8 @@
         records = '{{REPLACE_RECORDS}}'
         maxPage = '{{REPLACE_MAXPAGE}}'
 
-        mappings['default'] = mappings['en-us']; // make en-us as default/fallback option
+        var itemMappings = window.mappings || {};
+        var defaultMappings = itemMappings["en-us"] || {};
     </script>
 </head>
 <body>
@@ -124,24 +125,15 @@
     var lang = "{{LANGUAGE}}".toLowerCase();
 
     function itemMapper(itemID) {
-        if (mappings[lang] != null && mappings[lang][itemID] != null) {
-            var entry = mappings[lang][itemID];
-            if (entry) {
-                return "<span class='" + entry[1] + "'>" + entry[0] + "</span>";
-            }
-        } else {
-            if (mappings['default'][itemID] != null) {
-                var entry = mappings['default'][itemID];
-                if (entry) {
-                    return "<span class='" + entry[1] + "'>" + entry[0] + "</span>";
-                }
-            }
+        var entry = (itemMappings[lang] || {})[itemID] || defaultMappings[itemID];
+        if (entry) {
+            return "<span class='" + entry[1] + "'>" + entry[0] + "</span>";
         }
         return "<span class='blue'>" + itemID + "</span>";
     }
 
     (function () {
-        var container = document.getElementById("container");
+        var container = document.querySelector("#container tbody");
         records.forEach(element => {
             var e = document.createElement("tr");
 
@@ -149,7 +141,7 @@
             container.appendChild(e);
         });
 
-        // setup pagenation buttons
+        // Set up pagination buttons.
         var page = parseInt(new window.URLSearchParams(window.location.search).get("p"));
         if (!page) {
             page = 0;
@@ -167,17 +159,6 @@
             document.getElementById("next").style.display = "none";
         }
 
-        // setup gacha type info
-        var gachaType = new window.URLSearchParams(window.location.search).get("gachaType");
-        if (mappings[lang] != null && mappings[lang][gachaType] != null) {
-            var gachaString = mappings[lang][gachaType];
-        } else {
-            var gachaString = mappings['default'][gachaType];
-            if (gachaString == null) {
-                gachaString = gachaType;
-            }
-        }
-        document.getElementById("gacha-type").innerText = gachaString;
     })();
 </script>
 

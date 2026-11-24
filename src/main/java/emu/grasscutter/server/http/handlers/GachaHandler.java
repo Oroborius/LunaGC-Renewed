@@ -32,17 +32,26 @@ public final class GachaHandler implements Router {
             return;
         }
 
-        // Get page and gacha type.
-        int page = 0, gachaType = 0;
+        int page;
+        int gachaType;
+        try {
+            page = Integer.parseInt(Objects.toString(ctx.queryParam("p"), "0"));
+            gachaType = Integer.parseInt(
+                    Objects.toString(ctx.queryParam("gachaType"), "0"));
+        } catch (NumberFormatException e) {
+            ctx.status(400).result("Invalid Wish history query.");
+            return;
+        }
+        if (page < 0 || page > Integer.MAX_VALUE / 10 || gachaType < 0) {
+            ctx.status(400).result("Invalid Wish history query.");
+            return;
+        }
 
-        var pageStr = ctx.queryParam("p");
-        if (pageStr != null) page = Integer.parseInt(pageStr);
-
-        var gachaTypeStr = ctx.queryParam("gachaType");
-        if (gachaTypeStr != null) gachaType = Integer.parseInt(gachaTypeStr);
-
-        // Make request to dispatch server.
         var data = DispatchUtils.fetchGachaRecords(account.getId(), page, gachaType);
+        if (data == null || data.get("retcode").getAsInt() != 0) {
+            ctx.status(503).result("Wish history is unavailable.");
+            return;
+        }
         var records = data.get("records").getAsString();
         var maxPage = data.get("maxPage").getAsLong();
 

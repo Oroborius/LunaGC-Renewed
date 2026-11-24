@@ -521,7 +521,7 @@ public final class DatabaseHelper {
                 .filter(Filters.eq("ownerId", ownerId), Filters.eq("gachaType", gachaType))
                 .iterator(
                         new FindOptions()
-                                .sort(Sort.descending("transactionDate"))
+                                .sort(Sort.descending("transactionDate"), Sort.descending("_id"))
                                 .skip(pageSize * page)
                                 .limit(pageSize))
                 .toList();
@@ -537,7 +537,7 @@ public final class DatabaseHelper {
                         .find(GachaRecord.class)
                         .filter(Filters.eq("ownerId", ownerId), Filters.eq("gachaType", gachaType))
                         .count();
-        return count / 10 + (count % 10 > 0 ? 1 : 0);
+        return count / pageSize + (count % pageSize > 0 ? 1 : 0);
     }
 
     public static void saveGachaRecord(GachaRecord gachaRecord) {
