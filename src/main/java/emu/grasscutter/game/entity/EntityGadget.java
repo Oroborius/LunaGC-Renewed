@@ -270,7 +270,16 @@ public class EntityGadget extends EntityBaseGadget {
 
         String oculusKey = getOculusKey();
         if (oculusKey == null) {
-            if (getContent().onInteract(player, interactReq)) getScene().killEntity(this);
+            if (getContent().onInteract(player, interactReq)) {
+                // Collectible gather objects (oculi, flowers, local specialties) are picked up,
+                // not killed: the official client only plays the absorb/pickup animation when the
+                // gadget disappears with VISION_PICKUP. Chests/worktops keep the normal removal.
+                if (getContent() instanceof GadgetGatherObject) {
+                    getScene().removeEntity(this, VisionTypeOuterClass.VisionType.VisionType_VISION_PICKUP);
+                } else {
+                    getScene().killEntity(this);
+                }
+            }
             return;
         }
 
@@ -281,7 +290,7 @@ public class EntityGadget extends EntityBaseGadget {
             if (getContent().onInteract(player, interactReq)) {
                 progress.markOculusCollected(oculusKey);
                 player.save();
-                getScene().killEntity(this);
+                getScene().removeEntity(this, VisionTypeOuterClass.VisionType.VisionType_VISION_PICKUP);
             }
         }
     }
