@@ -464,6 +464,16 @@ public class Avatar {
             return false;
         }
 
+        if (itemEquipType == EquipType.EQUIP_WEAPON) {
+            var weaponType = item.getItemData().getWeaponType();
+            var avatarWeaponType = this.getAvatarData().getWeaponType();
+            if (weaponType != null && weaponType != WeaponType.WEAPON_NONE
+                    && avatarWeaponType != null && avatarWeaponType != WeaponType.WEAPON_NONE
+                    && weaponType != avatarWeaponType) {
+                return false;
+            }
+        }
+
         // Check if other avatars have this item equipped
         Avatar otherAvatar = getPlayer().getAvatars().getAvatarById(item.getEquipCharacter());
         if (otherAvatar != null) {
