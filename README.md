@@ -11,6 +11,16 @@
 
 </div>
 
+> **This is the ProLinux fork of LunaGC-Renewed** - a Linux-oriented fork for Genshin Impact **7.0.0 (global)**
+> with gameplay and fidelity fixes landed as ordinary commits. It is built and run by the
+> [ProLinux Toolkit](https://git.wyrd.games/oroborius/ProLinux-Toolkit) +
+> [GI-PS-Launcher](https://git.wyrd.games/oroborius/GI-PS-Launcher). Upstream:
+> [Merprose2/LunaGC-Renewed](https://github.com/Merprose2/LunaGC-Renewed).
+>
+> **Contributing:** bug reports and PRs welcome - see [`CONTRIBUTING.md`](CONTRIBUTING.md) and the issue/PR
+> templates. The goal is parity with **official Genshin 7.0**; for bugs include repro steps, your AR/quest
+> state, and a server-log snippet.
+
 > [!NOTE]
 > Features and functionality of the PS are not guaranteed. Try it yourself to
 > see what works and what doesn't.

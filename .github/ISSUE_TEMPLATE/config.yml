@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup / launcher / Wine problems
+    url: https://git.wyrd.games/oroborius/ProLinux-Toolkit
+    about: Installing, launching or running under Wine belongs with the ProLinux Toolkit + GI-PS-Launcher, not the server.
+  - name: Upstream LunaGC-Renewed
+    url: https://github.com/Merprose2/LunaGC-Renewed
+    about: If it also happens on upstream (not ProLinux-specific), it may belong upstream.
