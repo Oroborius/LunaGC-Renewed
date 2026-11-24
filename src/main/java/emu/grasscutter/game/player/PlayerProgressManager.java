@@ -27,6 +27,7 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
 
     private static final int MAP_GUIDE = 24;
     private static final int MONDSTADT_EXPLORATION = 47;
+    private static final int GLOBAL_EXPLORATION = 48;
     private static final int SONG_OF_THE_DRAGON_AND_FREEDOM = 396;
     private static final int VOLKODLAK_TUNDRA_WAYPOINT = 1842;
 
@@ -87,9 +88,8 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         // Add statue quests if necessary.
         this.addStatueQuestsOnLogin();
 
-        var prologue = this.player.getQuestManager().getMainQuestById(SONG_OF_THE_DRAGON_AND_FREEDOM);
-        if (prologue != null && prologue.getState() == ParentQuestState.PARENT_QUEST_STATE_FINISHED) {
-            this.onMainQuestFinished(SONG_OF_THE_DRAGON_AND_FREEDOM);
+        if (this.hasCompletedPrologue()) {
+            this.unlockSnezhnayaEntryWaypoint();
         }
 
         if (!GAME_OPTIONS.questing.enabled) {
@@ -131,7 +131,17 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
     /**********
      * Condition checking for setting open states.
      **********/
+    private boolean hasCompletedPrologue() {
+        var prologue = this.player.getQuestManager().getMainQuestById(SONG_OF_THE_DRAGON_AND_FREEDOM);
+        return prologue != null && prologue.getState() == ParentQuestState.PARENT_QUEST_STATE_FINISHED;
+    }
+
     private boolean areConditionsMet(OpenStateData openState) {
+        if ((openState.getId() == MONDSTADT_EXPLORATION || openState.getId() == GLOBAL_EXPLORATION)
+                && this.hasCompletedPrologue()) {
+            return true;
+        }
+
         // Check all conditions and test if at least one of them is violated.
         for (var condition : openState.getCond()) {
             switch (condition.getCondType()) {
@@ -263,8 +273,14 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
     }
 
     public void onMainQuestFinished(int questId) {
-        if (questId == SONG_OF_THE_DRAGON_AND_FREEDOM
-                && this.unlockTransPoint(3, VOLKODLAK_TUNDRA_WAYPOINT, false)) {
+        if (questId == SONG_OF_THE_DRAGON_AND_FREEDOM) {
+            this.tryUnlockOpenStates();
+            this.unlockSnezhnayaEntryWaypoint();
+        }
+    }
+
+    private void unlockSnezhnayaEntryWaypoint() {
+        if (this.unlockTransPoint(3, VOLKODLAK_TUNDRA_WAYPOINT, false)) {
             this.player.save();
         }
     }
