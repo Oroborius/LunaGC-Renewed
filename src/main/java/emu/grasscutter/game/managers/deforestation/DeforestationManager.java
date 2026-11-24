@@ -1,14 +1,14 @@
 package emu.grasscutter.game.managers.deforestation;
 
 import emu.grasscutter.Grasscutter;
-import emu.grasscutter.data.GameData;
-import emu.grasscutter.game.entity.EntityItem;
 import emu.grasscutter.game.player.*;
-import emu.grasscutter.game.world.*;
+import emu.grasscutter.game.props.ActionReason;
+import emu.grasscutter.game.world.Position;
 import emu.grasscutter.net.proto.*;
 import java.util.*;
 
 public class DeforestationManager extends BasePlayerManager {
+    private static final double MAX_HARVEST_DISTANCE = 8;
     static final int RECORD_EXPIRED_SECONDS = 60 * 5; // 5 min
     static final int RECORD_MAX_TIMES = 3; // max number of wood
     static final int RECORD_MAX_TIMES_OTHER_HIT_TREE = 10; // if hit 10 times other trees, reset wood
@@ -49,41 +49,41 @@ public class DeforestationManager extends BasePlayerManager {
     }
 
     public void onDeforestationInvoke(HitTreeNotifyOuterClass.HitTreeNotify hit) {
+        if (player.getScene() == null || !hit.hasTreePos()) {
+            return;
+        }
+
+        var tree = hit.getTreePos();
+        var position = new Position(tree.getX(), tree.getY(), tree.getZ());
+        if (!(player.getPosition().computeDistance(position) <= MAX_HARVEST_DISTANCE)) {
+            return;
+        }
+
+        Integer itemId = ColliderTypeToWoodItemID.get(hit.getTreeType());
+        if (itemId == null) {
+            Grasscutter.getLogger().warn("No wood type {} found.", hit.getTreeType());
+            return;
+        }
+
         synchronized (currentRecord) {
-            // Grasscutter.getLogger().info("onDeforestationInvoke! Wood records {}", currentRecord);
-            VectorOuterClass.Vector hitPosition = hit.getTreePos();
-            int woodType = hit.getTreeType();
-            if (ColliderTypeToWoodItemID.containsKey(woodType)) { // is a available wood type
-                Scene scene = player.getScene();
-                int itemId = ColliderTypeToWoodItemID.get(woodType);
-                int positionHash = hitPosition.hashCode();
-                HitTreeRecord record = searchRecord(positionHash);
-                if (record == null) {
-                    record = new HitTreeRecord(positionHash);
-                } else {
-                    currentRecord.remove(record); // move it to last position
-                }
-                currentRecord.add(record);
-                if (currentRecord.size() > RECORD_MAX_TIMES_OTHER_HIT_TREE) {
-                    currentRecord.remove(0);
-                }
-                if (record.record()) {
-                    EntityItem entity =
-                            new EntityItem(
-                                    scene,
-                                    null,
-                                    GameData.getItemDataMap().get(itemId),
-                                    new Position(hitPosition.getX(), hitPosition.getY(), hitPosition.getZ()),
-                                    1,
-                                    false);
-                    scene.addEntity(entity);
-                }
-                // record.record()=false : too many wood they have deforested, no more wood dropped!
+            int positionHash = tree.hashCode();
+            HitTreeRecord record = searchRecord(positionHash);
+            if (record == null) {
+                record = new HitTreeRecord(positionHash);
             } else {
-                Grasscutter.getLogger().warn("No wood type {} found.", woodType);
+                currentRecord.remove(record);
+            }
+            currentRecord.add(record);
+            if (currentRecord.size() > RECORD_MAX_TIMES_OTHER_HIT_TREE) {
+                currentRecord.remove(0);
+            }
+
+            long now = System.currentTimeMillis();
+            if (record.canHarvest(now)
+                    && player.getInventory().addItem(itemId, 1, ActionReason.HitTreeDrop)) {
+                record.harvest(now);
             }
         }
-        // unknown wood type
     }
 
     private HitTreeRecord searchRecord(int id) {

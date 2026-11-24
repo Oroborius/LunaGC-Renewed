@@ -11,29 +11,20 @@ public class HitTreeRecord {
         this.unique = unique;
     }
 
-    /** reset hit time */
-    private void resetTime() {
-        this.time = System.currentTimeMillis();
+    private boolean expired(long now) {
+        return now - time >= DeforestationManager.RECORD_EXPIRED_SECONDS * 1000L;
     }
 
-    /** commit hit behavior */
-    public boolean record() {
-        if (this.count < DeforestationManager.RECORD_MAX_TIMES) {
-            this.count++;
-            resetTime();
-            return true;
+    boolean canHarvest(long now) {
+        return count < DeforestationManager.RECORD_MAX_TIMES || expired(now);
+    }
+
+    void harvest(long now) {
+        if (expired(now)) {
+            count = 0;
         }
-        // check expired
-        boolean isWaiting =
-                System.currentTimeMillis() - this.time
-                        < DeforestationManager.RECORD_EXPIRED_SECONDS * 1000L;
-        if (isWaiting) {
-            return false;
-        } else {
-            this.count = 1;
-            resetTime();
-            return true;
-        }
+        count++;
+        time = now;
     }
 
     /** get unique id */
