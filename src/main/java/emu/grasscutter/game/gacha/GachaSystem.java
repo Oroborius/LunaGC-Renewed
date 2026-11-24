@@ -924,7 +924,7 @@ public class GachaSystem extends BaseGameSystem {
 
         long currentTime = System.currentTimeMillis() / 1000L;
 
-        Grasscutter.getLogger().info("[Gacha] Building GetGachaInfoRsp — {} total banners configured, currentTime={}",
+        Grasscutter.getLogger().debug("[Gacha] Building GetGachaInfoRsp — {} total banners configured, currentTime={}",
             getGachaBanners().size(), currentTime);
 
         // SB-06: what this player is being shown (see shownBanners).
@@ -934,21 +934,21 @@ public class GachaSystem extends BaseGameSystem {
         for (GachaBanner banner : getGachaBanners().values()) {
             if (isBannerAvailable(banner, currentTime)) {
                 var info = banner.toProto(player);
-                Grasscutter.getLogger().info("[Gacha]   INCLUDED gachaType={} scheduleId={} prefabPath='{}' previewPrefab='{}' endTime={}",
+                Grasscutter.getLogger().debug("[Gacha]   INCLUDED gachaType={} scheduleId={} prefabPath='{}' previewPrefab='{}' endTime={}",
                     info.getGachaType(), info.getScheduleId(),
                     info.getGachaPrefabPath(), info.getGachaPreviewPrefabPath(),
                     banner.getEndTime());
                 proto.addGachaInfoList(info);
                 shown.put(banner.getScheduleId(), banner);
             } else {
-                Grasscutter.getLogger().info("[Gacha]   SKIPPED gachaType={} scheduleId={} (beginTime={} endTime={} — outside window)",
+                Grasscutter.getLogger().debug("[Gacha]   SKIPPED gachaType={} scheduleId={} (beginTime={} endTime={} — outside window)",
                     banner.getGachaType(), banner.getScheduleId(),
                     banner.getBeginTime(), banner.getEndTime());
             }
         }
 
         int count = proto.getGachaInfoListCount();
-        Grasscutter.getLogger().info("[Gacha] Sending {} banner(s) to client.", count);
+        Grasscutter.getLogger().debug("[Gacha] Sending {} banner(s) to client.", count);
         if (count == 0) {
             Grasscutter.getLogger().warn("[Gacha] WARNING: zero banners in response — client will likely softlock.");
         }
