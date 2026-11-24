@@ -1440,7 +1440,10 @@ public class ScriptLib {
 
         var routeConfig = entityGadget.getRouteConfig();
         if (!(routeConfig instanceof ConfigRoute)) {
-            routeConfig = new ConfigRoute((entityGadget).getMetaGadget());
+            var metaGadget = entityGadget.getMetaGadget();
+            routeConfig = metaGadget == null
+                    ? new ConfigRoute(entityGadget.getRotation().clone(), false, false, 0)
+                    : new ConfigRoute(metaGadget);
             entityGadget.setRouteConfig(routeConfig);
         }
 

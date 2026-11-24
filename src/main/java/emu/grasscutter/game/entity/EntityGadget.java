@@ -395,6 +395,7 @@ public class EntityGadget extends EntityBaseGadget {
                     time += points[i].getPos().computeDistance(prevpos) / points[i].getTargetVelocity();
                     prevpos = points[i].getPos();
                     val I = i;
+                    boolean endOfSegment = i == points.length - 1 || (i > currIndex && points[i].isReachStop());
                     configRoute
                             .getScheduledIndexes()
                             .add(
@@ -402,6 +403,12 @@ public class EntityGadget extends EntityBaseGadget {
                                             .getScheduler()
                                             .scheduleDelayedTask(
                                                     () -> {
+                                                        configRoute.setStartIndex(I);
+                                                        this.position.set(points[I].getPos());
+                                                        if (endOfSegment) {
+                                                            configRoute.getScheduledIndexes().clear();
+                                                            configRoute.stopRoute(getScene());
+                                                        }
                                                         if (points[I].isHasReachEvent() && I > currIndex) {
                                                             this.getScene()
                                                                     .getScriptManager()
@@ -414,13 +421,9 @@ public class EntityGadget extends EntityBaseGadget {
                                                                                     .setParam3(I)
                                                                                     .setEventSource(this.getConfigId()));
                                                         }
-                                                        configRoute.setStartIndex(I);
-                                                        this.position.set(points[I].getPos());
-                                                        if (I == points.length - 1) {
-                                                            configRoute.setStarted(false);
-                                                        }
                                                     },
                                                     (int) time));
+                    if (endOfSegment) break;
                 }
             }
         }
