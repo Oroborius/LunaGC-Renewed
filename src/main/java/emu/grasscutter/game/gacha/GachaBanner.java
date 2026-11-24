@@ -249,11 +249,13 @@ public class GachaBanner {
                         .setGachaSortId(this.getSortId())
                         ;
 
-        if (bannerType == BannerType.CHRONICLE) {
-            gachaInfo.useWishSchedule(scheduleId);
-            info.setWishItemId(gachaInfo.getWishItemId())
-                    .setWishProgress(gachaInfo.getFailedChosenItemPulls())
-                    .setWishMaxProgress(wishMaxProgress);
+        if (hasEpitomized()) {
+            info.setWishMaxProgress(wishMaxProgress);
+            if (bannerType == BannerType.CHRONICLE) {
+                gachaInfo.useWishSchedule(scheduleId);
+                info.setWishItemId(gachaInfo.getWishItemId())
+                        .setWishProgress(gachaInfo.getFailedChosenItemPulls());
+            }
         }
 
         if (this.getTitlePath() != null) {
