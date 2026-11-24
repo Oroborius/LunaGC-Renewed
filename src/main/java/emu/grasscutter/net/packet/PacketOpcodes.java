@@ -301,7 +301,7 @@ public final class PacketOpcodes {
     public static final int WorldChestOpenNotify = 22712;
     public static final int ForgeFormulaDataNotify = 25033;
     public static final int ForgeStartReq = 3213;
-    public static final int ForgeStartRsp = -25; // no 7.0 entry
+    public static final int ForgeStartRsp = 20608;
     public static final int BlossomBriefInfoNotify = 28497;
     public static final int GetShopReqNew = -26; // no 7.0 entry
     public static final int GetShopRspNew = -27; // no 7.0 entry
