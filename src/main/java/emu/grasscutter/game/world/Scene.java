@@ -731,7 +731,8 @@ public class Scene {
         var team = player.getTeamManager();
         team.getActiveTeam().clear();
 
-        for (int avatarId : team.getCurrentTeamInfo().getAvatars()) {
+        var roster = team.isUsingTrialTeam() ? team.getTrialAvatarTeam() : team.getCurrentTeamInfo();
+        for (int avatarId : roster.getAvatars()) {
             Avatar avatar = team.isUsingTrialTeam() ? team.getTrialAvatars().get(avatarId) : null;
             if (avatar == null) {
                 avatar = player.getAvatars().getAvatarById(avatarId);

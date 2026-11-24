@@ -6,6 +6,7 @@ import emu.grasscutter.GameConstants;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.dungeon.DungeonData;
+import emu.grasscutter.game.dungeons.enums.DungeonType;
 import emu.grasscutter.game.entity.EntityTeam;
 import emu.grasscutter.game.entity.EntityWorld;
 import emu.grasscutter.game.player.Player;
@@ -466,6 +467,11 @@ public class World implements Iterable<Player> {
             // Don't deregister scenes if the player is going to tp back into them
             if (oldScene == newScene) {
                 oldScene.setDontDestroyWhenEmpty(true);
+            }
+            var dungeon = oldScene.getDungeonManager();
+            if (oldScene != newScene && dungeon != null
+                    && dungeon.getDungeonData().getType() == DungeonType.DUNGEON_PLOT) {
+                dungeon.unsetTrialTeam(player);
             }
             oldScene.removePlayer(player);
         }

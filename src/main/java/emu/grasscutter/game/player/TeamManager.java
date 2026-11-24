@@ -594,12 +594,19 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
     }
 
     public void setupTrialAvatars(boolean save) {
-        this.setPreviousIndex(this.getCurrentCharacterIndex());
+        if (!this.isUsingTrialTeam()) {
+            this.setPreviousIndex(this.getCurrentCharacterIndex());
+            if (save) {
+                var regular = this.getCurrentTeamInfo();
+                this.getTrialAvatarTeam().copyFrom(regular, regular.size());
+            }
+        }
 
-        if (save) {
-            var originalTeam = this.getCurrentTeamInfo();
-            this.getTrialAvatarTeam().copyFrom(originalTeam);
-        } else this.getActiveTeam().clear();
+        if (!save) {
+            this.getTrialAvatarTeam().getAvatars().clear();
+            this.getActiveTeam().clear();
+            this.getTrialAvatars().clear();
+        }
 
         this.usingTrialTeam = true;
     }
@@ -622,7 +629,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
                         .removeEntity(x, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE));
 
         this.getActiveTeam().removeIf(x -> x.getAvatar().getAvatarId() == trialAvatar.getAvatarId());
-        this.getCurrentTeamInfo().getAvatars().removeIf(x -> x == trialAvatar.getAvatarId());
+        this.getTrialAvatarTeam().getAvatars().removeIf(id -> id == trialAvatar.getAvatarId());
 
         this.getActiveTeam()
             .add(
@@ -630,8 +637,8 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
                     EntityAvatar.class,
                     new Class<?>[] {Scene.class, Avatar.class},
                     new Object[] {player.getScene(), trialAvatar}));
-        this.getCurrentTeamInfo().addAvatar(trialAvatar);
         this.getTrialAvatars().put(trialAvatar.getAvatarId(), trialAvatar);
+        this.getTrialAvatarTeam().addAvatar(trialAvatar);
     }
 
     public long getTrialAvatarGuid(int trialAvatarId) {
@@ -662,67 +669,44 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
     }
 
     public void removeTrialAvatarTeam(List<Integer> trialAvatarIds) {
-        var isTeam = trialAvatarIds.size() == this.getActiveTeam().size();
+        var removed = this.getTrialAvatars().values().removeIf(
+            avatar -> trialAvatarIds.contains(avatar.getTrialAvatarId()));
+        if (!removed) return;
 
-        var player = this.getPlayer();
-        var scene = player.getScene();
+        var scene = this.getPlayer().getScene();
+        var active = this.getActiveTeam();
+        var previousAvatar = this.getCurrentAvatarEntity();
+        active.forEach(entity -> scene.removeEntity(
+            entity, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE));
 
-        this.usingTrialTeam = false;
-        this.trialAvatarTeam = new TeamInfo();
-
-        this.getActiveTeam()
-            .forEach(
-                avatarEntity ->
-                    scene.removeEntity(
-                        avatarEntity, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE));
-
-        if (isTeam) {
-            this.getActiveTeam().clear();
-            this.getTrialAvatars().clear();
-        } else {
-            trialAvatarIds.forEach(
-                trialAvatarId -> {
-                    this.getActiveTeam().removeIf(x -> x.getAvatar().getTrialAvatarId() == trialAvatarId);
-                    this.getTrialAvatars().values().removeIf(x -> x.getTrialAvatarId() == trialAvatarId);
-                });
+        // Reuse any existing entities so their state survives the team change.
+        var entities = new Int2ObjectOpenHashMap<EntityAvatar>();
+        active.forEach(entity -> entities.put(entity.getAvatar().getAvatarId(), entity));
+        active.clear();
+        for (int id : this.getCurrentTeamInfo().getAvatars()) {
+            var avatar = this.getTrialAvatars().get(id);
+            if (avatar == null) avatar = this.getPlayer().getAvatars().getAvatarById(id);
+            if (avatar == null) continue;
+            var entity = entities.remove(id);
+            active.add(entity != null && entity.getAvatar() == avatar
+                ? entity
+                : EntityCreationEvent.call(EntityAvatar.class,
+                    new Class<?>[] {Scene.class, Avatar.class}, new Object[] {scene, avatar}));
         }
+        entities.values().stream()
+            .filter(entity -> this.getTrialAvatars().containsKey(entity.getAvatar().getAvatarId()))
+            .forEach(active::add);
 
-        if (isTeam) {
-
-            this.getCurrentTeamInfo()
-                .getAvatars()
-                .forEach(
-                    avatarId ->
-                        this.getActiveTeam()
-                            .add(
-                                EntityCreationEvent.call(
-                                    EntityAvatar.class,
-                                    new Class<?>[] {Scene.class, Avatar.class},
-                                    new Object[] {scene, player.getAvatars().getAvatarById(avatarId)})));
+        if (this.getTrialAvatars().isEmpty()) {
+            this.usingTrialTeam = false;
+            this.getTrialAvatarTeam().getAvatars().clear();
+            this.unsetTrialAvatarTeam();
         } else {
-
-            var avatars = this.getCurrentTeamInfo().getAvatars();
-            for (var index = 0; index < avatars.size() - 1; index++) {
-                var avatar = avatars.get(index);
-                if (this.getActiveTeam().stream()
-                    .map(entity -> entity.getAvatar().getAvatarId())
-                    .toList()
-                    .contains(avatar)) continue;
-
-                var avatarData = player.getAvatars().getAvatarById(avatar);
-                if (avatarData == null) continue;
-
-                this.getActiveTeam()
-                    .add(
-                        index,
-                        EntityCreationEvent.call(
-                            EntityAvatar.class,
-                            new Class<?>[] {Scene.class, Avatar.class},
-                            new Object[] {scene, avatarData}));
-            }
+            var trialRoster = this.getTrialAvatarTeam().getAvatars();
+            trialRoster.clear();
+            active.forEach(entity -> trialRoster.add(entity.getAvatar().getAvatarId()));
+            this.trialAvatarTeamPostUpdate(Math.max(0, active.indexOf(previousAvatar)));
         }
-
-        this.unsetTrialAvatarTeam();
     }
 
     public void setupTemporaryTeam(List<List<Long>> guidList) {
@@ -1245,8 +1229,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
 
     public void removeTrialAvatar() {
         this.removeTrialAvatar(
-            this.getActiveTeam().stream()
-                .map(EntityAvatar::getAvatar)
+            this.getTrialAvatars().values().stream()
                 .map(Avatar::getTrialAvatarId)
                 .toList());
     }
@@ -1259,13 +1242,14 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
 
         if (!this.isUsingTrialTeam()) return;
 
-        this.getPlayer()
-            .sendPacket(
-                new PacketAvatarDelNotify(
-                    trialAvatarIds.stream().map(this::getTrialAvatarGuid).toList()));
+        var guids = trialAvatarIds.stream()
+            .map(this::getTrialAvatarGuid)
+            .filter(guid -> guid != 0)
+            .toList();
+        if (guids.isEmpty()) return;
+        this.getPlayer().sendPacket(new PacketAvatarDelNotify(guids));
         this.removeTrialAvatarTeam(trialAvatarIds);
-
-        if (trialAvatarIds.size() == 1) this.getPlayer().sendPacket(new PacketAvatarTeamUpdateNotify());
+        this.getPlayer().sendPacket(new PacketAvatarTeamUpdateNotify(this.getPlayer()));
     }
 
 	private boolean isUsableTeam(TeamInfo teamInfo) {
