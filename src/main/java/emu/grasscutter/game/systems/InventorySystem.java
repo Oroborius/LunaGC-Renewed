@@ -50,28 +50,18 @@ public class InventorySystem extends BaseGameSystem {
         super(server);
     }
 
-    public static synchronized int checkPlayerAvatarConstellationLevel(Player player, int id) {
-        // Try to accept itemId OR avatarId
-        int avatarId = 0;
-        if (GameData.getAvatarDataMap().containsKey(id)) {
-            avatarId = id;
-        } else {
-            avatarId =
-                    Optional.ofNullable(GameData.getItemDataMap().get(id))
-                            .map(itemData -> itemData.getItemUseActions())
-                            .flatMap(
-                                    actions ->
-                                            actions.stream()
-                                                    .filter(action -> action.getItemUseOp() == ItemUseOp.ITEM_USE_GAIN_AVATAR)
-                                                    .map(
-                                                            action ->
-                                                                    ((emu.grasscutter.game.props.ItemUseAction.ItemUseGainAvatar)
-                                                                                    action)
-                                                                            .getI())
-                                                    .findFirst())
-                            .orElse(0);
+    public static int resolveAvatarRewardId(int id) {
+        if (GameData.getAvatarDataMap().containsKey(id)) return id;
+        var item = GameData.getItemDataMap().get(id);
+        if (item == null || item.getItemUseActions() == null) return 0;
+        for (var action : item.getItemUseActions()) {
+            if (action instanceof ItemUseGainAvatar gainAvatar) return gainAvatar.getI();
         }
+        return 0;
+    }
 
+    public static synchronized int checkPlayerAvatarConstellationLevel(Player player, int id) {
+        int avatarId = resolveAvatarRewardId(id);
         if (avatarId == 0) return -2; // Not an Avatar
 
         Avatar avatar = player.getAvatars().getAvatarById(avatarId);

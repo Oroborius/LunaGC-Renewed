@@ -800,17 +800,20 @@ public class GachaSystem extends BaseGameSystem {
                             pools.removeFromAllPools(new int[] {itemId});
                         }
                         addStarglitter = (itemData.getRankLevel() == 5) ? 10 : 2;
-                        int constItemId =
-                                itemId + 100; // This may not hold true for future characters. Examples of strictly
-                        // correct constellation item lookup are elsewhere for now.
-                        boolean haveConstItem =
-                                inventory.getInventoryTab(ItemType.ITEM_MATERIAL).getItemById(constItemId) == null;
-                        gachaItem.addTransferItems(
-                                GachaTransferItem.newBuilder()
-                                        .setItem(ItemParam.newBuilder().setItemId(constItemId).setCount(1))
-                                        .setIsTransferItemNew(haveConstItem));
-                        // inventory.addItem(constItemId, 1);  // This is now managed by the avatar card item
-                        // itself
+                        int avatarId = InventorySystem.resolveAvatarRewardId(itemId);
+                        var ownedAvatar = player.getAvatars().getAvatarById(avatarId);
+                        var depot = ownedAvatar == null
+                                ? GameData.getAvatarDataMap().get(avatarId).getSkillDepot()
+                                : ownedAvatar.getSkillDepot();
+                        int constItemId = depot == null ? 0 : depot.getTalentCostItemId();
+                        if (constItemId > 0 && GameData.getItemDataMap().containsKey(constItemId)) {
+                            boolean newConstItem =
+                                    inventory.getInventoryTab(ItemType.ITEM_MATERIAL).getItemById(constItemId) == null;
+                            gachaItem.addTransferItems(
+                                    GachaTransferItem.newBuilder()
+                                            .setItem(ItemParam.newBuilder().setItemId(constItemId).setCount(1))
+                                            .setIsTransferItemNew(newConstItem));
+                        }
                     }
                     isTransferItem = true;
                     break;
