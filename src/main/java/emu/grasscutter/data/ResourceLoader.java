@@ -614,35 +614,36 @@ public final class ResourceLoader {
     }
 
     private static void mergeDynamicAbilitiesIntoEmbryos() {
+        for (var entry : GameData.getAbilityEmbryoInfo().entrySet()) {
+            String avatarName = entry.getKey();
+            var embryo = entry.getValue();
+            var configured = embryo.getAbilities();
+            var abilities = new LinkedHashSet<>(Arrays.asList(configured));
 
-    for (Map.Entry<String, AbilityEmbryoEntry> entry : GameData.getAbilityEmbryoInfo().entrySet()) {
-
-        String avatarName = entry.getKey();
-
-        AbilityEmbryoEntry embryo = entry.getValue();
-
-        List<String> mergedAbilities = new ArrayList<>(Arrays.asList(embryo.getAbilities()));
-
-        for (AbilityData abilityData : GameData.getAbilityDataMap().values()) {
-            if (!abilityData.isDynamicAbility) {
-                continue;
-            }
-
-            if (abilityData.abilityName.startsWith("Avatar_" + avatarName)) {
-                if (!mergedAbilities.contains(abilityData.abilityName)) {
-                    mergedAbilities.add(abilityData.abilityName);
+            // Some Columbina configurations repeat abilities and include names from other kits.
+            // Use her character ability definitions to recover the playable set.
+            if ("Columbina".equals(avatarName) && abilities.size() < configured.length
+                    && !abilities.contains("Avatar_Columbina_3C")) {
+                var characterAbilities = parseAbilityModifiers(
+                                getResourcePath("BinOutput/Ability/Temp/AvatarAbilities/ConfigAbility_Avatar_Columbina.json"))
+                        .stream()
+                        .map(data -> data.abilityName)
+                        .filter(name -> name.startsWith("Avatar_Columbina_"))
+                        .toList();
+                if (!characterAbilities.isEmpty()) {
+                    abilities.clear();
+                    abilities.addAll(characterAbilities);
                 }
             }
+
+            for (var ability : GameData.getAbilityDataMap().values()) {
+                if (ability.isDynamicAbility && ability.abilityName.startsWith("Avatar_" + avatarName)) {
+                    abilities.add(ability.abilityName);
+                }
+            }
+            entry.setValue(new AbilityEmbryoEntry(avatarName, abilities.toArray(String[]::new)));
         }
-
-        AbilityEmbryoEntry mergedEntry = new AbilityEmbryoEntry(
-            embryo.getName(),
-            mergedAbilities.toArray(new String[mergedAbilities.size()])
-        );
-
-        GameData.getAbilityEmbryoInfo().put(avatarName, mergedEntry);
     }
-}
 
     private static void loadAbilityData(AbilityData data) {
         GameData.getAbilityDataMap().put(data.abilityName, data);
