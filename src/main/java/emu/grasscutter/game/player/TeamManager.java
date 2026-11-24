@@ -898,7 +898,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
                     return false;
                 }
 
-                entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, 1f);
+                entity.revive();
 
                 player.getSatiationManager().removeSatiationDirectly(entity.getAvatar(), 15000);
                 this.getPlayer()

@@ -156,6 +156,11 @@ public class EntityAvatar extends GameEntity {
             this.getScene().getWorld().getHost().getAbilityManager().addAbilityToEntity(this, data);
     }
 
+    public void revive() {
+        this.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, 1f);
+        this.setDead(false);
+    }
+
     @Override
     public float heal(float amount, boolean mute) {
 
