@@ -52,16 +52,6 @@ public class CookingManager extends BasePlayerManager {
     /********************
      * Perform cooking.
      ********************/
-    private double getSpecialtyChance(ItemData cookedItem) {
-        // Chances taken from the Wiki.
-        return switch (cookedItem.getRankLevel()) {
-            case 1 -> 0.25;
-            case 2 -> 0.2;
-            case 3 -> 0.15;
-            default -> 0;
-        };
-    }
-
     /**
      * qualityOutputVec is a fixed-size 5-slot array, but recipes don't all have 5 real quality
      * tiers - lower-rank recipes only fill the first 2-4 slots and pad the rest with {count: 0,
@@ -129,35 +119,39 @@ public class CookingManager extends BasePlayerManager {
             return;
         }
 
-        // Handle character's specialties.
-        //
-        // CookBonusExcelConfigData's paramVec[0] is a *substitute ingredient* id (matching the
-        // recipe's own inputVec numbering - e.g. recipe 1004's inputVec ends at 108009 and its
-        // bonus entry's paramVec[0] is 108010), not a reward/output item id. There's currently no
-        // way to tell from the request whether the player actually swapped in that ingredient, so
-        // treating paramVec[0] as a replacement output item (as before) just handed back a random
-        // raw material instead of food. The specialty bonus is instead applied as extra copies of
-        // the correctly resolved dish, matching how companionship cooking bonuses actually work.
-        int bonusCount = 0;
-        var bonusData = GameData.getCookBonusDataMap().get(avatar);
-        if (bonusData != null && recipeId == bonusData.getRecipeId()) {
-            double bonusChance = this.getSpecialtyChance(resultItemData);
-            for (int i = 0; i < count; i++) {
-                if (ThreadLocalRandom.current().nextDouble() <= bonusChance) {
-                    bonusCount++;
+        var bonus = GameData.getCookBonusDataMap().get(avatar);
+        ItemData specialty = null;
+        int specialtyCount = 0;
+        if (bonus != null && bonus.getRecipeId() == recipeId
+                && this.player.getAvatars().getAvatarById(avatar) != null) {
+            specialty = GameData.getItemDataMap().get(bonus.getReplacementItemId());
+            int[] odds = bonus.getComplexParamVec();
+            if (specialty != null && odds != null && odds.length > 0) {
+                int chance = odds[Math.min(qualityIndex, odds.length - 1)];
+                for (int i = 0; i < count; i++) {
+                    if (ThreadLocalRandom.current().nextInt(100) < chance) {
+                        specialtyCount++;
+                    }
                 }
             }
         }
 
-        // Obtain results.
-        List<GameItem> cookResults = new ArrayList<>();
-
-        int totalCount = count + bonusCount;
-        GameItem cookResult = new GameItem(resultItemData, resultParam.getCount() * totalCount);
-        cookResults.add(cookResult);
-        boolean received = this.player.getInventory().addItem(cookResult);
-        if (received && quality == MANUAL_SUSPICIOUS_COOK_QUALITY) {
-            this.player.getAchievements().onSuspiciousDishCooked(count);
+        List<GameItem> cookResults = new ArrayList<>(2);
+        int normalCount = count - specialtyCount;
+        if (normalCount > 0) {
+            GameItem dish = new GameItem(resultItemData, resultParam.getCount() * normalCount);
+            if (this.player.getInventory().addItem(dish)) {
+                cookResults.add(dish);
+                if (quality == MANUAL_SUSPICIOUS_COOK_QUALITY) {
+                    this.player.getAchievements().onSuspiciousDishCooked(normalCount);
+                }
+            }
+        }
+        if (specialtyCount > 0) {
+            GameItem dish = new GameItem(specialty, specialtyCount);
+            if (this.player.getInventory().addItem(dish)) {
+                cookResults.add(dish);
+            }
         }
 
         // Advance Battle Pass "Cook 20 Dishes" (ID: 73010)

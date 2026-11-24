@@ -34,7 +34,7 @@ public class CookBonusData extends GameResource {
     }
 
     public int getReplacementItemId() {
-        return this.paramVec[0];
+        return this.paramVec == null || this.paramVec.length == 0 ? 0 : this.paramVec[0];
     }
 
     @Override
