@@ -746,6 +746,8 @@ public class GachaSystem extends BaseGameSystem {
         }
 
         var items = new ArrayList<PlayerWishEvent.WishCompute>();
+        // Rewards are delivered after the batch, so count character copies as they are rolled.
+        var rolledCharacters = new Int2IntOpenHashMap();
         for (int i = 0; i < times; i++) {
             int itemId;
             if (guaranteeNoelle && i == times - 1) {
@@ -773,6 +775,10 @@ public class GachaSystem extends BaseGameSystem {
 
             // Const check
             int constellation = InventorySystem.checkPlayerAvatarConstellationLevel(player, itemId);
+            if (constellation >= -1) {
+                int earlierCopies = rolledCharacters.addTo(itemId, 1);
+                constellation += earlierCopies;
+            }
             switch (constellation) {
                 case -2: // Is weapon
                     switch (itemData.getRankLevel()) {
