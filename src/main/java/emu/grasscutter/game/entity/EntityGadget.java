@@ -596,8 +596,8 @@ public class EntityGadget extends EntityBaseGadget {
 
     /** Day (06:00 - 18:00) vs Night (18:00 - 06:00) according to the in-game clock. */
     private boolean isSceneDayTime() {
-        int secondsOfDay = (int) ((this.getScene().getWorld().getWorldTime() / 1000L) % 86400L);
-        return secondsOfDay >= 21600 && secondsOfDay < 64800;
+        int hour = this.getScene().getWorld().getGameTimeHours();
+        return hour >= 6 && hour < 18;
     }
 
     private boolean spawnFishInPool(int fishId) {
