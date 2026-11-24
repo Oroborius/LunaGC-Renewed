@@ -30,6 +30,8 @@ public class TowerManager extends BasePlayerManager {
 
     private int currentPossibleStars = 0;
     private int rewardGroup;
+    private int selectedScheduleId;
+    private long selectedScheduleStart;
     @Getter private boolean inProgress;
     @Getter private int currentTimeLimit;
 
@@ -125,19 +127,48 @@ public class TowerManager extends BasePlayerManager {
         inProgress = false;
     }
 
-    public Map<Integer, TowerLevelRecord> getRecordMap() {
+    public synchronized Map<Integer, TowerLevelRecord> getRecordMap() {
         Map<Integer, TowerLevelRecord> recordMap = getTowerData().recordMap;
         if (recordMap == null || recordMap.size() == 0) {
             recordMap = new HashMap<>();
             recordMap.put(1001, new TowerLevelRecord(1001));
             getTowerData().recordMap = recordMap;
         }
+        var system = player.getServer().getTowerSystem();
+        var schedule = system.getCurrentTowerScheduleData();
+        if (schedule == null) return recordMap;
+
+        var data = getTowerData();
+        int scheduleId = schedule.getScheduleId();
+        long scheduleStart = system.getScheduleStartTime().getTime();
+        if (data.recordScheduleId != scheduleId || data.recordScheduleStart != scheduleStart) {
+            var retainedFloors = new HashSet<>(schedule.getEntranceFloorId());
+            if (data.recordScheduleId == 0) {
+                // Existing saves have no cycle marker. Retain records for the currently offered floors.
+                retainedFloors.addAll(system.getScheduleFloors());
+            }
+            recordMap.keySet().retainAll(retainedFloors);
+            data.recordScheduleId = scheduleId;
+            data.recordScheduleStart = scheduleStart;
+            player.save();
+        }
         return recordMap;
+    }
+
+    public boolean canContinueSelectedFloor() {
+        var system = player.getServer().getTowerSystem();
+        var schedule = system.getCurrentTowerScheduleData();
+        return schedule != null
+                && (schedule.getEntranceFloorId().contains(getCurrentFloorId())
+                        || (selectedScheduleId == schedule.getScheduleId()
+                                && selectedScheduleStart == system.getScheduleStartTime().getTime()
+                                && system.getScheduleFloors().contains(getCurrentFloorId())));
     }
 
     public boolean canSelectFloor(int floorId) {
         var system = player.getServer().getTowerSystem();
         var floors = system.getAllFloors();
+        var records = getRecordMap();
         if (!GameData.getTowerFloorDataMap().containsKey(floorId) || !floors.contains(floorId)) {
             return false;
         }
@@ -145,10 +176,11 @@ public class TowerManager extends BasePlayerManager {
         if (!spireFloors.isEmpty() && spireFloors.getFirst() == floorId) {
             return canEnterScheduleFloor();
         }
-        return floors.getFirst() == floorId || getRecordMap().containsKey(floorId);
+        return floors.getFirst() == floorId || records.containsKey(floorId);
     }
 
     public void teamSelect(int floor, List<List<Long>> towerTeams) {
+        getRecordMap();
         resetBenedictions();
         var floorData = GameData.getTowerFloorDataMap().get(floor);
         getTowerData().currentFloorId = floorData.getFloorId();
@@ -165,8 +197,11 @@ public class TowerManager extends BasePlayerManager {
             getTowerData().entryScene = player.getSceneId();
         }
 
-        var schedule = player.getServer().getTowerSystem().getCurrentTowerScheduleData();
+        var system = player.getServer().getTowerSystem();
+        var schedule = system.getCurrentTowerScheduleData();
         rewardGroup = schedule == null ? 0 : schedule.getRewardGroup();
+        selectedScheduleId = schedule == null ? 0 : schedule.getScheduleId();
+        selectedScheduleStart = system.getScheduleStartTime().getTime();
         player.getTeamManager().setupTemporaryTeam(towerTeams);
     }
 
@@ -181,6 +216,10 @@ public class TowerManager extends BasePlayerManager {
 
     public void enterLevel(int enterPointId) {
         var levelData = getCurrentTowerLevelDataMap();
+        if (levelData == null || !canContinueSelectedFloor()) {
+            player.sendPacket(new PacketTowerEnterLevelRsp(Retcode.RET_TOWER_FLOOR_NOT_OPEN));
+            return;
+        }
 
         var dungeonId = levelData.getDungeonId();
 

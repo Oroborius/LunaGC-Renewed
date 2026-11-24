@@ -35,6 +35,9 @@ public class TowerDungeonSettleListener implements DungeonSettleListener {
         var stars = towerManager.getCurLevelStars();
 
         List<ItemParam> rewards = List.of();
+        if (endReason == DungeonEndReason.COMPLETED && !towerManager.canContinueSelectedFloor()) {
+            endReason = DungeonEndReason.FAILED;
+        }
         if (endReason == DungeonEndReason.COMPLETED) {
             rewards = towerManager.grantChamberReward();
             // Update star record only when challenge completes successfully.

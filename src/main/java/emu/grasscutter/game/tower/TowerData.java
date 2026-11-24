@@ -14,5 +14,8 @@ public class TowerData {
     /** floorId - Record */
     Map<Integer, TowerLevelRecord> recordMap;
 
+    int recordScheduleId;
+    long recordScheduleStart;
+
     @Transient int entryScene;
 }
