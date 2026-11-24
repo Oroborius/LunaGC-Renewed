@@ -1,6 +1,8 @@
 package emu.grasscutter.game.gacha;
 
 import dev.morphia.annotations.Entity;
+import emu.grasscutter.database.DatabaseHelper;
+import emu.grasscutter.game.gacha.GachaBanner.BannerType;
 
 @Entity
 public class PlayerGachaInfo {
@@ -41,10 +43,20 @@ public class PlayerGachaInfo {
         return this.chronicleBanner;
     }
 
-    public PlayerGachaBannerInfo getBannerInfo(GachaBanner banner) {
+    public PlayerGachaBannerInfo getBannerInfo(GachaBanner banner, int ownerId) {
+        if (banner.isBeginnerBanner()) {
+            if (this.beginnerBanner == null) {
+                // Older Beginner banners used the character event state. Recover their count
+                // from the dedicated history so completed banners remain completed.
+                int recorded = DatabaseHelper.getGachaRecords(
+                        ownerId, 0, BannerType.BEGINNER.gachaType, 20).size();
+                this.getBeginnerBanner().setTotalPulls(recorded);
+            }
+            return this.beginnerBanner;
+        }
         return switch (banner.getBannerType()) {
             case STANDARD -> this.getStandardBanner();
-            case BEGINNER -> this.getBeginnerBanner();
+            case BEGINNER -> throw new IllegalStateException("Beginner banner must have dedicated state");
             case EVENT, CHARACTER, CHARACTER2 -> this.getEventCharacterBanner();
             case WEAPON -> this.getEventWeaponBanner();
             case CHRONICLE -> this.getChronicleBanner();

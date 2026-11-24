@@ -117,6 +117,10 @@ public class GachaBanner {
         this.deprecated = true;
     }
 
+    public boolean isBeginnerBanner() {
+        return this.bannerType == BannerType.BEGINNER || this.gachaType == BannerType.BEGINNER.gachaType;
+    }
+
     public void onLoad() {
         // Handle deprecated configs
         if (eventChance != -1) warnDeprecated("eventChance", "eventChance4 & eventChance5");
@@ -217,7 +221,7 @@ public class GachaBanner {
                         + scheduleId;
 
         // Grasscutter.getLogger().info("record = " + record);
-        PlayerGachaBannerInfo gachaInfo = player.getGachaInfo().getBannerInfo(this);
+        PlayerGachaBannerInfo gachaInfo = player.getGachaInfo().getBannerInfo(this, player.getUid());
         int leftGachaTimes =
                 switch (gachaTimesLimit) {
                     case Integer.MAX_VALUE -> Integer.MAX_VALUE;

@@ -33,6 +33,7 @@ import org.greenrobot.eventbus.Subscribe;
 public class GachaSystem extends BaseGameSystem {
     private static final int starglitterId = 221;
     private static final int stardustId = 222;
+    private static final int NOELLE_AVATAR_ITEM_ID = 1034;
 
     // How long each banner set stays active when rotating through a data/Banners/ folder.
     private static final long BANNER_ROTATION_INTERVAL_MS = 5 * 60_000L; // 5 minutes
@@ -583,7 +584,7 @@ public class GachaSystem extends BaseGameSystem {
             return;
         }
 
-        var state = player.getGachaInfo().getBannerInfo(banner);
+        var state = player.getGachaInfo().getBannerInfo(banner, player.getUid());
         if (banner.getBannerType() == BannerType.CHRONICLE) state.useWishSchedule(schedule);
         Retcode result = Retcode.RET_SUCC;
         if (target != 0 && Arrays.stream(banner.getRateUpItems5()).noneMatch(id -> id == target)) {
@@ -677,7 +678,7 @@ public class GachaSystem extends BaseGameSystem {
         }
 
         // Check against total limit
-        PlayerGachaBannerInfo gachaInfo = player.getGachaInfo().getBannerInfo(banner);
+        PlayerGachaBannerInfo gachaInfo = player.getGachaInfo().getBannerInfo(banner, player.getUid());
         if (banner.getBannerType() == BannerType.CHRONICLE) {
             long now = System.currentTimeMillis() / 1000L;
             if (now < banner.getBeginTime() || now > banner.getEndTime()) {
@@ -727,6 +728,8 @@ public class GachaSystem extends BaseGameSystem {
             return;
         }
 
+        boolean guaranteeNoelle = banner.isBeginnerBanner() && gachaInfo.getTotalPulls() == 0 && times == 10;
+
         // Add to character
         gachaInfo.addTotalPulls(times);
         BannerPools pools = new BannerPools(banner);
@@ -744,8 +747,16 @@ public class GachaSystem extends BaseGameSystem {
 
         var items = new ArrayList<PlayerWishEvent.WishCompute>();
         for (int i = 0; i < times; i++) {
-            // Roll
-            int itemId = doPull(banner, gachaInfo, pools);
+            int itemId;
+            if (guaranteeNoelle && i == times - 1) {
+                gachaInfo.incPityAll();
+                gachaInfo.setPity4(0);
+                gachaInfo.setFailedFeaturedItemPulls(4, 0);
+                itemId = NOELLE_AVATAR_ITEM_ID;
+            } else {
+                itemId = doPull(banner, gachaInfo, pools);
+                if (itemId == NOELLE_AVATAR_ITEM_ID) guaranteeNoelle = false;
+            }
             ItemData itemData = GameData.getItemDataMap().get(itemId);
             if (itemData == null) {
                 continue; // Maybe we should bail out if an item fails instead of rolling the rest?
