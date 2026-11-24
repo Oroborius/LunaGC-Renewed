@@ -6,6 +6,7 @@ import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.CombineData;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.inventory.ItemType;
+import emu.grasscutter.game.managers.ResinManager;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.net.proto.RetcodeOuterClass;
@@ -68,6 +69,25 @@ public class CombineManger extends BaseGameSystem {
             return null;
         }
 
+        if (combineData.getResultItemId() == ResinManager.CONDENSED_RESIN_ITEM_ID) {
+            synchronized (player.getResinManager()) {
+                if (!combineData.isDefaultShow() && !player.getUnlockedCombines().contains(cid)) {
+                    player.sendPacket(new PacketCombineRsp(Retcode.RET_COMBINE_IS_LOCKED_VALUE));
+                    return null;
+                }
+                int held = player.getInventory().getItemCountById(ResinManager.CONDENSED_RESIN_ITEM_ID);
+                if (count > (ResinManager.MAX_CONDENSED_RESIN - held) / combineData.getResultItemCount()) {
+                    player.sendPacket(new PacketCombineRsp(Retcode.RET_COMBINE_COUNT_TOO_LARGE_VALUE));
+                    return null;
+                }
+                return performCombine(player, combineData, count);
+            }
+        }
+
+        return performCombine(player, combineData, count);
+    }
+
+    private CombineResult performCombine(Player player, CombineData combineData, int count) {
         // consume items
         List<ItemParamData> material = new ArrayList<>(combineData.getMaterialItems());
         material.add(new ItemParamData(202, combineData.getScoinCost()));

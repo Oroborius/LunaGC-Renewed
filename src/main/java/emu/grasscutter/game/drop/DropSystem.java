@@ -158,11 +158,11 @@ public final class DropSystem extends BaseGameSystem {
         return dropData.getDropId();
     }
 
-    public List<GameItem> handleDungeonRewardDrop(int dropId, boolean doubleReward) {
+    public List<GameItem> handleDungeonRewardDrop(int dropId, int rewardCount) {
         if (!dropTable.containsKey(dropId)) return List.of();
         var dropData = dropTable.get(dropId);
         List<GameItem> items = new ArrayList<>();
-        processDrop(dropData, doubleReward ? 2 : 1, items);
+        processDrop(dropData, rewardCount, items);
         return items;
     }
 

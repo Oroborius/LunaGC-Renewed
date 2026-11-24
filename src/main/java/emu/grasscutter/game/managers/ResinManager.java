@@ -10,6 +10,9 @@ import emu.grasscutter.server.packet.send.*;
 import emu.grasscutter.utils.Utils;
 
 public class ResinManager extends BasePlayerManager {
+    public static final int CONDENSED_RESIN_ITEM_ID = 220007;
+    public static final int CONDENSED_RESIN_REWARD_MULTIPLIER = 3;
+    public static final int MAX_CONDENSED_RESIN = 5;
     public static final int MAX_RESIN_BUYING_COUNT = 6;
     public static final int AMOUNT_TO_ADD = 60;
     public static final int[] HCOIN_NUM_TO_BUY_RESIN = new int[] {50, 100, 100, 150, 200, 200};
@@ -59,7 +62,7 @@ public class ResinManager extends BasePlayerManager {
     public synchronized boolean useCondensedResin(int amount) {
         // Don't deduct if resin disabled.
         if (!GAME_OPTIONS.resinOptions.resinUsage) return true;
-        return this.player.getInventory().payItem(220007, amount);
+        return this.player.getInventory().payItem(CONDENSED_RESIN_ITEM_ID, amount);
     }
 
     public synchronized void addResin(int amount) {

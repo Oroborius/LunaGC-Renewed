@@ -9,6 +9,7 @@ import emu.grasscutter.game.dungeons.dungeon_results.BaseDungeonResult;
 import emu.grasscutter.game.dungeons.enums.DungeonPassConditionType;
 import emu.grasscutter.game.dungeons.fallback.MissingDomainFallbackManager;
 import emu.grasscutter.game.inventory.GameItem;
+import emu.grasscutter.game.managers.ResinManager;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.*;
 import emu.grasscutter.game.quest.enums.*;
@@ -154,10 +155,11 @@ public final class DungeonManager {
             return false;
         }
 
+        int rewardCount = useCondensed ? ResinManager.CONDENSED_RESIN_REWARD_MULTIPLIER : 1;
         // Get and roll rewards.
         List<GameItem> rewards;
         if (usesLegacyLostValleyDrops(dungeonData.getId())) {
-            rewards = new ArrayList<>(this.rollRewards(useCondensed));
+            rewards = new ArrayList<>(this.rollRewards(rewardCount));
         } else {
             int statueDropId = dungeonData.getStatueDrop();
 
@@ -171,13 +173,13 @@ public final class DungeonManager {
             rewards =
                     player.getServer()
                             .getDropSystem()
-                            .handleDungeonRewardDrop(statueDropId, useCondensed);
+                            .handleDungeonRewardDrop(statueDropId, rewardCount);
 
             if (rewards.isEmpty()) {
                 // Fallback to legacy drop system.
                 Grasscutter.getLogger().debug("dungeon drop failed for {}", dungeonData.getId());
 
-                rewards = new ArrayList<>(this.rollRewards(useCondensed));
+                rewards = new ArrayList<>(this.rollRewards(rewardCount));
             }
         }
         // Add rewards to player and send notification.
@@ -221,7 +223,7 @@ public final class DungeonManager {
         return true;
     }
 
-    private List<GameItem> rollRewards(boolean useCondensed) {
+    private List<GameItem> rollRewards(int rewardCount) {
         List<GameItem> rewards = new ArrayList<>();
         int dungeonId = this.dungeonData.getId();
         // If we have specific drop data for this dungeon, we use it.
@@ -235,9 +237,8 @@ public final class DungeonManager {
                 int end = entry.getCounts().get(entry.getCounts().size() - 1);
                 var candidateAmounts = IntStream.range(start, end + 1).boxed().collect(Collectors.toList());
 
-                int amount = Utils.drawRandomListElement(candidateAmounts, entry.getProbabilities());
-
-                if (useCondensed) {
+                int amount = 0;
+                for (int i = 0; i < rewardCount; i++) {
                     amount += Utils.drawRandomListElement(candidateAmounts, entry.getProbabilities());
                 }
 
@@ -271,7 +272,7 @@ public final class DungeonManager {
             Grasscutter.getLogger()
                     .info("No drop data found or dungeon {}, falling back to preview data ...", dungeonId);
             for (ItemParamData param : dungeonData.getRewardPreviewData().getPreviewItems()) {
-                rewards.add(new GameItem(param.getId(), Math.max(param.getCount(), 1)));
+                rewards.add(new GameItem(param.getId(), Math.max(param.getCount(), 1) * rewardCount));
             }
         }
 

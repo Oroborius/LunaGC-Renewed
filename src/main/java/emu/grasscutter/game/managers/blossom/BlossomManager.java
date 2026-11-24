@@ -9,6 +9,7 @@ import emu.grasscutter.data.excels.RewardPreviewData;
 import emu.grasscutter.game.entity.*;
 import emu.grasscutter.game.entity.gadget.GadgetWorktop;
 import emu.grasscutter.game.inventory.GameItem;
+import emu.grasscutter.game.managers.ResinManager;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.game.world.SpawnDataEntry.SpawnGroupEntry;
@@ -1133,12 +1134,9 @@ public class BlossomManager {
                             return null;
                         }
                         var rewards = blossomRewards.getPreviewItems();
+                        int multiplier = useCondensedResin ? ResinManager.CONDENSED_RESIN_REWARD_MULTIPLIER : 1;
                         for (ItemParamData blossomReward : rewards) {
-                            int rewardCount = blossomReward.getCount();
-                            if (useCondensedResin) {
-                                rewardCount += blossomReward.getCount(); // Double!
-                            }
-                            items.add(new GameItem(blossomReward.getItemId(), rewardCount));
+                            items.add(new GameItem(blossomReward.getItemId(), blossomReward.getCount() * multiplier));
                         }
                         it.remove();
                         recycleGadgetEntity(List.of(gadget));
