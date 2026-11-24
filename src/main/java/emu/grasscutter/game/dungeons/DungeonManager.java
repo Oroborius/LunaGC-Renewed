@@ -152,10 +152,6 @@ public final class DungeonManager {
             return false;
         }
 
-        if (!handleCost(player, useCondensed)) {
-            return false;
-        }
-
         int rewardCount = useCondensed ? ResinManager.CONDENSED_RESIN_REWARD_MULTIPLIER : 1;
         // Get and roll rewards.
         List<GameItem> rewards;
@@ -183,6 +179,11 @@ public final class DungeonManager {
                 rewards = new ArrayList<>(this.rollRewards(rewardCount));
             }
         }
+        rewards = rewards.stream().filter(item -> item.getCount() > 0).toList();
+        if (rewards.isEmpty() || !handleCost(player, useCondensed)) {
+            return false;
+        }
+
         // Add rewards to player and send notification.
         player.getInventory().addItems(rewards, ActionReason.DungeonStatueDrop);
         player.sendPacket(new PacketGadgetAutoPickDropInfoNotify(rewards));
