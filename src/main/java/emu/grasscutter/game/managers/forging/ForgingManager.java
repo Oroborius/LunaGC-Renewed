@@ -276,7 +276,7 @@ public final class ForgingManager extends BasePlayerManager {
 
         // Return forge points to the player.
         int requiredPoints = data.getForgePoint() * forge.getCount();
-        int newPoints = Math.min(this.player.getForgePoints() + requiredPoints, 300_000);
+        int newPoints = Math.min(this.player.getForgePoints() + requiredPoints, PlayerProperty.PROP_PLAYER_FORGE_POINT.getMax());
 
         this.player.setForgePoints(newPoints);
 

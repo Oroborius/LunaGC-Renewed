@@ -1449,7 +1449,7 @@ public class Player implements PlayerHook, FieldFetch {
             return;
         }
 
-        this.setForgePoints(300_000);
+        this.setForgePoints(PlayerProperty.PROP_PLAYER_FORGE_POINT.getMax());
 
         this.getBattlePassManager().resetDailyMissions();
 
