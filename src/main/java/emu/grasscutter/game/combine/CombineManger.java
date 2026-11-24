@@ -5,6 +5,7 @@ import emu.grasscutter.data.*;
 import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.CombineData;
 import emu.grasscutter.game.inventory.GameItem;
+import emu.grasscutter.game.inventory.ItemType;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.net.proto.RetcodeOuterClass;
@@ -101,43 +102,39 @@ public class CombineManger extends BaseGameSystem {
 
     public synchronized void decomposeReliquaries(
             Player player, int configId, int count, List<Long> input) {
-        // Check if the configId is legal.
         List<Integer> possibleDrops = reliquaryDecomposeData.get(configId);
-        if (possibleDrops == null) {
+        if (possibleDrops == null || possibleDrops.isEmpty()
+                || count <= 0 || input.size() % 3 != 0 || count != input.size() / 3
+                || new HashSet<>(input).size() != input.size()) {
             player.sendPacket(
                     new PacketReliquaryDecomposeRsp(Retcode.RET_RELIQUARY_DECOMPOSE_PARAM_ERROR));
             return;
         }
 
-        // Check if the number of input items matches the output count.
-        if (input.size() != count * 3) {
-            player.sendPacket(
-                    new PacketReliquaryDecomposeRsp(Retcode.RET_RELIQUARY_DECOMPOSE_PARAM_ERROR));
-            return;
-        }
-
-        // Check if all the input reliquaries actually are in the player's inventory.
+        var inventory = player.getInventory();
         for (long guid : input) {
-            if (player.getInventory().getItemByGuid(guid) == null) {
+            GameItem artifact = inventory.getItemByGuid(guid);
+            if (artifact == null || artifact.getItemType() != ItemType.ITEM_RELIQUARY
+                    || artifact.getItemData().getRankLevel() != 5 || !artifact.isDestroyable()) {
                 player.sendPacket(
                         new PacketReliquaryDecomposeRsp(Retcode.RET_RELIQUARY_DECOMPOSE_PARAM_ERROR));
                 return;
             }
         }
 
-        // Delete the input reliquaries.
-        for (long guid : input) {
-            player.getInventory().removeItem(guid);
+        List<GameItem> rewards = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            rewards.add(new GameItem(Utils.drawRandomListElement(possibleDrops), 1));
         }
 
-        // Generate outoput reliquaries.
-        List<Long> resultItems = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            int itemId = Utils.drawRandomListElement(possibleDrops);
-            GameItem newReliquary = new GameItem(itemId, 1);
+        for (long guid : input) {
+            inventory.removeItem(guid);
+        }
 
-            player.getInventory().addItem(newReliquary);
-            resultItems.add(newReliquary.getGuid());
+        List<Long> resultItems = new ArrayList<>(count);
+        for (GameItem reward : rewards) {
+            inventory.addItem(reward);
+            resultItems.add(reward.getGuid());
         }
 
         // Send packet.
