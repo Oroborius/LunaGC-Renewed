@@ -1,5 +1,8 @@
 package emu.grasscutter.server.packet.recv;
 
+import static emu.grasscutter.net.proto.AvatarExpeditionStateOuterClass.AvatarExpeditionState.AvatarExpeditionState_AVATAR_EXPEDITION_FINISH_WAIT_REWARD_VALUE;
+import static emu.grasscutter.net.proto.RetcodeOuterClass.Retcode.RET_AVATAR_EXPEDITION_NO_AVATAR_CAN_TAKE_REWARD;
+
 import emu.grasscutter.game.expedition.*;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.props.ActionReason;
@@ -17,6 +20,11 @@ public class HandlerAvatarExpeditionGetRewardReq extends PacketHandler {
         var player = session.getPlayer();
 
         ExpeditionInfo expInfo = player.getExpeditionInfo(req.getAvatarGuid());
+        if (expInfo == null || expInfo.getState() != AvatarExpeditionState_AVATAR_EXPEDITION_FINISH_WAIT_REWARD_VALUE) {
+            session.send(new PacketAvatarExpeditionGetRewardRsp(
+                    player.getExpeditionInfo(), RET_AVATAR_EXPEDITION_NO_AVATAR_CAN_TAKE_REWARD));
+            return;
+        }
         List<GameItem> items = new ArrayList<>();
         List<ExpeditionRewardDataList> expeditionRewardDataLists =
                 session
@@ -37,6 +45,6 @@ public class HandlerAvatarExpeditionGetRewardReq extends PacketHandler {
 
         player.removeExpeditionInfo(req.getAvatarGuid());
         player.save();
-        session.send(new PacketAvatarExpeditionGetRewardRsp(player.getExpeditionInfo(), items));
+        session.send(new PacketAvatarExpeditionGetRewardRsp(player.getExpeditionInfo()));
     }
 }
