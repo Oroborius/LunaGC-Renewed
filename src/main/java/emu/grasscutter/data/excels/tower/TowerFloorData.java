@@ -8,6 +8,7 @@ import lombok.Getter;
 public class TowerFloorData extends GameResource {
     private int floorId;
     private int floorIndex;
+    private int unlockStarCount;
     private int levelGroupId;
     private int overrideMonsterLevel;
     private int teamNum;

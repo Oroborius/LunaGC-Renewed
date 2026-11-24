@@ -134,6 +134,13 @@ public class TowerManager extends BasePlayerManager {
         return recordMap;
     }
 
+    public boolean canSelectFloor(int floorId) {
+        var floors = player.getServer().getTowerSystem().getAllFloors();
+        return GameData.getTowerFloorDataMap().containsKey(floorId)
+                && floors.contains(floorId)
+                && (floors.getFirst() == floorId || getRecordMap().containsKey(floorId));
+    }
+
     public void teamSelect(int floor, List<List<Long>> towerTeams) {
         resetBenedictions();
         var floorData = GameData.getTowerFloorDataMap().get(floor);
@@ -350,13 +357,22 @@ public class TowerManager extends BasePlayerManager {
                     .triggerMission(WatcherTriggerType.TRIGGER_TOWER_STARS_NUM_CROSS_BP_SCHEDULE, 0, bpStars);
         }
 
+        var nextFloorId = this.getNextFloorId();
+        var floor = GameData.getTowerFloorDataMap().get(currentFloorId);
+        var record = recordMap.get(currentFloorId);
+        if (nextFloorId > 0
+                && floor != null
+                && record.getPassedLevelMap().size() >= 3
+                && record.getStarCount() >= floor.getUnlockStarCount()) {
+            recordMap.computeIfAbsent(nextFloorId, TowerLevelRecord::new);
+        }
+
         this.getTowerData().currentLevel++;
 
         if (!this.hasNextLevel()) {
-            // set up the next floor
-            var nextFloorId = this.getNextFloorId();
-            recordMap.computeIfAbsent(nextFloorId, TowerLevelRecord::new);
-            player.getSession().send(new PacketTowerCurLevelRecordChangeNotify(nextFloorId, 1));
+            if (hasNextFloor()) {
+                player.getSession().send(new PacketTowerCurLevelRecordChangeNotify(nextFloorId, 1));
+            }
         } else {
             player
                     .getSession()
@@ -376,11 +392,7 @@ public class TowerManager extends BasePlayerManager {
     }
 
     public boolean hasNextFloor() {
-        return this.player
-                        .getServer()
-                        .getTowerSystem()
-                        .getNextFloorId(this.getTowerData().currentFloorId)
-                > 0;
+        return canSelectFloor(getNextFloorId());
     }
 
     public void clearEntry() {
