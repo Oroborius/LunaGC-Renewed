@@ -225,11 +225,14 @@ public class EntityAvatar extends GameEntity {
     }
 
     public boolean addEnergy(float amount) {
-        var curEnergyProp = this.getAvatar().getSkillDepot().getElementType().getCurEnergyProp();
-        var curEnergy = this.getFightProperty(curEnergyProp);
-        if (curEnergy == amount) return false;
+        var element = this.getAvatar().getSkillDepot().getElementType();
+        var curEnergyProp = element.getCurEnergyProp();
+        float current = this.getFightProperty(curEnergyProp);
+        float maximum = this.getFightProperty(element.getMaxEnergyProp());
+        float updated = Math.min(current + amount, maximum);
+        if (updated == current) return false;
 
-        this.getAvatar().setCurrentEnergy(curEnergyProp, curEnergy + amount);
+        this.getAvatar().setCurrentEnergy(curEnergyProp, updated);
 
         this.getScene().broadcastPacket(new PacketEntityFightPropUpdateNotify(this, curEnergyProp));
         return true;
