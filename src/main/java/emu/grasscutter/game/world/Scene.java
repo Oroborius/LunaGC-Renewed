@@ -2040,61 +2040,51 @@ public class Scene {
         return true;
     }
 
-    public void onRegisterGroups() {
-        var sceneGroups = this.loadedGroups;
-        var sceneGroupMap =
-                sceneGroups.stream().collect(Collectors.toMap(item -> item.id, item -> item));
-        var sceneGroupsIds = sceneGroups.stream().map(group -> group.id).toList();
-        var dynamicGroups =
-                sceneGroups.stream().filter(group -> group.dynamic_load).map(group -> group.id).toList();
+    public synchronized void onRegisterGroups() {
+        var sceneGroupMap = this.loadedGroups.stream()
+                .collect(Collectors.toMap(group -> group.id, group -> group));
+        var dynamicGroups = sceneGroupMap.values().stream()
+                .filter(group -> group.dynamic_load)
+                .map(group -> group.id)
+                .collect(Collectors.toSet());
 
         var nodes = new ArrayList<KahnsSort.Node>();
-        var groupList = new ArrayList<Integer>();
+        var groupIds = new LinkedHashSet<Integer>();
         GameData.getGroupReplacements().values().stream()
                 .filter(replacement -> dynamicGroups.contains(replacement.id))
-                .forEach(
-                        replacement -> {
-                            Grasscutter.getLogger().debug("Graph ordering replacement {}", replacement);
-                            replacement.replace_groups.forEach(
-                                    group -> {
-                                        nodes.add(new KahnsSort.Node(replacement.id, group));
-                                        if (!groupList.contains(group)) groupList.add(group);
-                                    });
-
-                            if (!groupList.contains(replacement.id)) groupList.add(replacement.id);
-                        });
-
-        KahnsSort.Graph graph = new KahnsSort.Graph(nodes, groupList);
-        List<Integer> dynamicGroupsOrdered = KahnsSort.doSort(graph);
-
-        dynamicGroupsOrdered.forEach(
-                group -> {
-                    if (GameData.getGroupReplacements().containsKey((int) group)) {
-                        var data = GameData.getGroupReplacements().get((int) group);
-                        var sceneGroupReplacement =
-                                this.loadedGroups.stream().filter(g -> g.id == group).findFirst().orElseThrow();
-                        if (sceneGroupReplacement.is_replaceable != null) {
-                            var it = data.replace_groups.iterator();
-                            while (it.hasNext()) {
-                                var replace_group = it.next();
-                                if (!sceneGroupsIds.contains(replace_group)) continue;
-
-                                SceneGroup sceneGroup = sceneGroupMap.get(replace_group);
-                                if (sceneGroup != null
-                                        && sceneGroup.is_replaceable != null
-                                        && ((sceneGroup.is_replaceable.value
-                                                        && sceneGroup.is_replaceable.version
-                                                                <= sceneGroupReplacement.is_replaceable.version)
-                                                || sceneGroup.is_replaceable.new_bin_only)) {
-                                    this.unloadGroup(
-                                            scriptManager.getBlocks().get(sceneGroup.block_id), replace_group);
-                                    it.remove();
-                                    Grasscutter.getLogger().debug("Graph ordering: unloaded {}", replace_group);
-                                }
-                            }
-                        }
+                .forEach(replacement -> {
+                    for (int replacedId : replacement.replace_groups) {
+                        nodes.add(new KahnsSort.Node(replacement.id, replacedId));
+                        groupIds.add(replacedId);
                     }
+                    groupIds.add(replacement.id);
                 });
+
+        var graph = new KahnsSort.Graph(nodes, new ArrayList<>(groupIds));
+        for (int replacementId : KahnsSort.doSort(graph)) {
+            var data = GameData.getGroupReplacements().get(replacementId);
+            var replacement = sceneGroupMap.get(replacementId);
+            if (data == null || replacement == null || replacement.is_replaceable == null
+                    || !this.loadedGroups.contains(replacement)) {
+                continue;
+            }
+
+            for (int replacedId : data.replace_groups) {
+                var replaced = sceneGroupMap.get(replacedId);
+                if (replaced == null || replaced.is_replaceable == null
+                        || !this.loadedGroups.contains(replaced)) {
+                    continue;
+                }
+                var block = scriptManager.getBlocks().get(replaced.block_id);
+                var rule = replaced.is_replaceable;
+                if (rule.new_bin_only
+                        || (rule.value && rule.version <= replacement.is_replaceable.version)) {
+                    this.unloadGroup(block, replacedId);
+                    sceneGroupMap.remove(replacedId);
+                    Grasscutter.getLogger().debug("Graph ordering: unloaded {}", replacedId);
+                }
+            }
+        }
     }
 
     public void loadTriggerFromGroup(SceneGroup group, String triggerName) {
