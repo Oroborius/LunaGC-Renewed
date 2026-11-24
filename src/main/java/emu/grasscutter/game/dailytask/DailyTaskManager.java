@@ -41,7 +41,7 @@ import java.util.concurrent.ConcurrentMap;
 import lombok.Getter;
 import org.bson.types.ObjectId;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.LocalDateTime;
 import java.io.IOException;
 import java.util.regex.Pattern;
 
@@ -49,6 +49,7 @@ import java.util.regex.Pattern;
 @Entity(value = "dailytasks", useDiscriminator = false)
 public class DailyTaskManager {
     private static final int DAILY_TASK_COUNT = 4;
+    private static final int DAILY_RESET_HOUR = 4;
 
 	private static final int RANDOM_CITY_ID = 0;
 	private static final int DEFAULT_CITY_ID = RANDOM_CITY_ID;
@@ -201,15 +202,8 @@ public class DailyTaskManager {
 		 * If a set was already generated today, absolutely nothing about
 		 * restarting/relogging may generate another one.
 		 */
-		if (this.lastGenerationDate == today) {
-			Grasscutter.getLogger()
-					.debug(
-							"[DailyTask] UID {} already has today's commission quota "
-									+ "(date={}, tasks={}).",
-							this.ownerUid,
-							today,
-							this.dailyTasks.size());
-
+		// Preserve sets already issued by servers that used midnight as the reset.
+		if (this.lastGenerationDate >= today) {
 			return this.dailyTasks.size();
 		}
 
@@ -241,7 +235,7 @@ public class DailyTaskManager {
 	}
 
 	/**
-	 * Called by Player.doDailyReset().
+	 * Called by the online player tick.
 	 *
 	 * Despite Player already having lastDailyReset, DailyTaskManager performs
 	 * its own persisted date check as a second and authoritative safeguard.
@@ -1579,8 +1573,14 @@ public class DailyTaskManager {
 	}
 
 	private static int getCurrentDateKey() {
-		LocalDate today =
-				LocalDate.now(ZoneId.systemDefault());
+		return getDateKey(LocalDateTime.now());
+	}
+
+	static int getDateKey(LocalDateTime serverTime) {
+		LocalDate today = serverTime.toLocalDate();
+		if (serverTime.getHour() < DAILY_RESET_HOUR) {
+			today = today.minusDays(1);
+		}
 
 		return today.getYear() * 10000
 				+ today.getMonthValue() * 100

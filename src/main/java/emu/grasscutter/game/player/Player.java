@@ -1414,6 +1414,7 @@ public class Player implements PlayerHook, FieldFetch {
         }
 
         this.doDailyReset();
+        this.getDailyTaskManager().resetDailyTasksForNewDay();
 
         var timeNow = Utils.getCurrentSeconds();
         var needNotify = false;
@@ -1458,16 +1459,6 @@ public class Player implements PlayerHook, FieldFetch {
         this.setResinBuyCount(0);
 
 		BirthdayMailSystem.checkAndSend(this, currentDate);
-
-		if (this.getDailyTaskManager() != null) {
-			/*
-			 * Never force a commission reroll from Player.lastDailyReset.
-			 *
-			 * DailyTaskManager has its own persisted calendar-day quota and will
-			 * regenerate only if its current set genuinely belongs to an older day.
-			 */
-			this.getDailyTaskManager().resetDailyTasksForNewDay();
-		}
 
 		this.setLastDailyReset(currentTime);
 
