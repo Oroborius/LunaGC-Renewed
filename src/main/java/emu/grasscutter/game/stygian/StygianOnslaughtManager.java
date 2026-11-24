@@ -167,6 +167,32 @@ public final class StygianOnslaughtManager extends BasePlayerManager {
                 : map.get(5269011); // schedule from the capture; stable fallback
     }
 
+    /**
+     * Ley Line Challenge is a permanent mode, but the shipped schedule rows only cover fixed
+     * ~42-day seasons that all end in 2026. Against a later clock every window lies in the past, so
+     * the Events list renders the mode as ended and unselectable. Project the selected schedule's
+     * window forward by whole multiples of its own length until it brackets the current time, so the
+     * mode stays continuously available on the same cadence the schedule defines. The real schedule
+     * id is kept (level lists, the reward watcher and dungeon groups are keyed by it).
+     *
+     * @return {beginTime, endTime} in epoch seconds covering the present, or the raw window when it
+     *     carries no usable length.
+     */
+    private int[] projectedWindow(LeyLineChallengeData schedule) {
+        if (schedule == null) {
+            return new int[] {0, 0};
+        }
+        int begin = schedule.getStartTime();
+        int end = schedule.getEndTime();
+        int length = end - begin;
+        int now = (int) (System.currentTimeMillis() / 1000L);
+        if (length <= 0 || (now >= begin && now < end)) {
+            return new int[] {begin, end};
+        }
+        int periods = Math.floorDiv(now - begin, length);
+        return new int[] {begin + periods * length, end + periods * length};
+    }
+
     private LeyLineChallengeConstData getConstData() {
         var map = GameData.getLeyLineChallengeConstDataMap();
         return map == null || map.isEmpty() ? null : map.values().iterator().next();
@@ -1178,8 +1204,9 @@ public final class StygianOnslaughtManager extends BasePlayerManager {
     public ActivityInfoOuterClass.ActivityInfo buildActivityInfo() {
         var schedule = getScheduleData();
         int scheduleId = schedule != null ? schedule.getScheduleId() : 5269011;
-        int beginTime = schedule != null ? schedule.getStartTime() : 0;
-        int endTime = schedule != null ? schedule.getEndTime() : 0;
+        int[] window = projectedWindow(schedule);
+        int beginTime = window[0];
+        int endTime = window[1];
 
         var detail =
                 _LeyLineChallengeDetailInfoOuterClass._LeyLineChallengeDetailInfo.newBuilder()
