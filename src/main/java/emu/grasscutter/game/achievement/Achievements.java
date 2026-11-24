@@ -9,6 +9,7 @@ import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
+import emu.grasscutter.game.props.WatcherTriggerType;
 import emu.grasscutter.net.proto.AchievementOuterClass.Achievement.Status;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.event.player.PlayerCompleteAchievementEvent;
@@ -24,6 +25,7 @@ import org.bson.types.ObjectId;
 @Data
 @Builder(builderMethodName = "of")
 public class Achievements {
+    private static final String SUSPICIOUS_DISH_WATCHER_QUALITY = "2";
     private static final IntSupplier currentTimeSecs =
             () -> (int) (System.currentTimeMillis() / 1000L);
     private static final Achievement INVALID = new Achievement(Status.INVALID, -1, 0, 0, 0);
@@ -102,6 +104,39 @@ public class Achievements {
 
         a.setCurProgress(progress);
         return AchievementControlReturns.success(this.notifyOtherAchievements(a));
+    }
+
+    public synchronized void onSuspiciousDishCooked(int count) {
+        var updated = new ArrayList<Achievement>();
+        for (var data : GameData.getAchievementDataMap().values()) {
+            var trigger = data.getTriggerConfig();
+            if (!data.isUsed() || trigger == null
+                    || trigger.getTriggerType() != WatcherTriggerType.TRIGGER_DO_COOK) {
+                continue;
+            }
+
+            var params = trigger.getParamList();
+            if (params == null || params.length == 0
+                    || !SUSPICIOUS_DISH_WATCHER_QUALITY.equals(params[0])) {
+                continue;
+            }
+
+            var achievement = this.getAchievement(data.getId());
+            if (achievement.getStatus() != Status.UNFINISHED) {
+                continue;
+            }
+
+            achievement.setCurProgress(achievement.getCurProgress()
+                    + Math.min(count, achievement.getTotalProgress() - achievement.getCurProgress()));
+            this.update(achievement);
+            updated.add(achievement);
+        }
+
+        if (!updated.isEmpty()) {
+            this.computeFinishedAchievementNum();
+            this.save();
+            this.sendUpdatePacket(updated);
+        }
     }
 
     private int notifyOtherAchievements(Achievement a) {

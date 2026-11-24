@@ -17,6 +17,7 @@ import io.netty.util.internal.ThreadLocalRandom;
 import java.util.*;
 
 public class CookingManager extends BasePlayerManager {
+    private static final int MANUAL_SUSPICIOUS_COOK_QUALITY = 1;
     private static final int MANUAL_PERFECT_COOK_QUALITY = 3;
     private static Set<Integer> defaultUnlockedRecipies;
 
@@ -160,7 +161,10 @@ public class CookingManager extends BasePlayerManager {
         int totalCount = count + bonusCount;
         GameItem cookResult = new GameItem(resultItemData, resultParam.getCount() * totalCount);
         cookResults.add(cookResult);
-        this.player.getInventory().addItem(cookResult);
+        boolean received = this.player.getInventory().addItem(cookResult);
+        if (received && quality == MANUAL_SUSPICIOUS_COOK_QUALITY) {
+            this.player.getAchievements().onSuspiciousDishCooked(count);
+        }
 
         // Advance Battle Pass "Cook 20 Dishes" (ID: 73010)
         this.player.getBattlePassManager().triggerMission(WatcherTriggerType.TRIGGER_DO_COOK, 0, count);
