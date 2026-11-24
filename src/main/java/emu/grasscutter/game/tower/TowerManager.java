@@ -135,10 +135,16 @@ public class TowerManager extends BasePlayerManager {
     }
 
     public boolean canSelectFloor(int floorId) {
-        var floors = player.getServer().getTowerSystem().getAllFloors();
-        return GameData.getTowerFloorDataMap().containsKey(floorId)
-                && floors.contains(floorId)
-                && (floors.getFirst() == floorId || getRecordMap().containsKey(floorId));
+        var system = player.getServer().getTowerSystem();
+        var floors = system.getAllFloors();
+        if (!GameData.getTowerFloorDataMap().containsKey(floorId) || !floors.contains(floorId)) {
+            return false;
+        }
+        var spireFloors = system.getScheduleFloors();
+        if (!spireFloors.isEmpty() && spireFloors.getFirst() == floorId) {
+            return canEnterScheduleFloor();
+        }
+        return floors.getFirst() == floorId || getRecordMap().containsKey(floorId);
     }
 
     public void teamSelect(int floor, List<List<Long>> towerTeams) {
@@ -401,14 +407,13 @@ public class TowerManager extends BasePlayerManager {
     }
 
     public boolean canEnterScheduleFloor() {
-        Map<Integer, TowerLevelRecord> recordMap = this.getRecordMap();
-        if (!recordMap.containsKey(this.player.getServer().getTowerSystem().getLastEntranceFloor())) {
-            return false;
-        }
-        return recordMap
-                        .get(this.player.getServer().getTowerSystem().getLastEntranceFloor())
-                        .getStarCount()
-                >= 6;
+        int lastEntranceFloor = player.getServer().getTowerSystem().getLastEntranceFloor();
+        var floor = GameData.getTowerFloorDataMap().get(lastEntranceFloor);
+        var record = getRecordMap().get(lastEntranceFloor);
+        return floor != null
+                && record != null
+                && record.getPassedLevelMap().size() >= 3
+                && record.getStarCount() >= floor.getUnlockStarCount();
     }
 
     public void mirrorTeamSetUp(int teamId) {
