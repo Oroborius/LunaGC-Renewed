@@ -1319,8 +1319,10 @@ public class Avatar {
                             this.getEquips().put(relic.getEquipSlot(), relic);
                         });
 
-        // Add costume if avatar has a costume.
-        if (GAME_OPTIONS.trialCostumes) {
+        // Story trials use the character's default outfit for quest scenes.
+        if (this.getGrantReason() == GrantReasonOuterClass.GrantReason.GRANT_REASON_BY_QUEST.getNumber()) {
+            this.setCostume(0);
+        } else if (GAME_OPTIONS.trialCostumes) {
             GameData.getAvatarCostumeDataItemIdMap()
                     .values()
                     .forEach(
