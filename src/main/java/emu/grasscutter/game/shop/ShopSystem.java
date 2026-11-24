@@ -63,11 +63,13 @@ public class ShopSystem extends BaseGameSystem {
                 GameData.getShopGoodsDataEntries()
                         .forEach(
                                 (k, v) -> {
-                                    if (!getShopData().containsKey(k.intValue()))
-                                        getShopData().put(k.intValue(), new ArrayList<>());
-                                    for (ShopGoodsData sgd : v) {
-                                        var shopInfo = new ShopInfo(sgd);
-                                        getShopData().get(k.intValue()).add(shopInfo);
+                                    var stock = getShopData().computeIfAbsent(k.intValue(), id -> new ArrayList<>());
+                                    var goodsIds = new IntOpenHashSet();
+                                    stock.forEach(goods -> goodsIds.add(goods.getGoodsId()));
+                                    for (ShopGoodsData goods : v) {
+                                        if (goods.getItemId() > 0 && goodsIds.add(goods.getGoodsId())) {
+                                            stock.add(new ShopInfo(goods));
+                                        }
                                     }
                                 });
             }
