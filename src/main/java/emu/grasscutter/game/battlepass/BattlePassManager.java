@@ -221,7 +221,7 @@ public class BattlePassManager extends BasePlayerDataManager {
         }
     }
 
-    public void takeReward(List<BattlePassRewardTakeOption> takeOptionList) {
+    public synchronized void takeReward(List<BattlePassRewardTakeOption> takeOptionList) {
         if (takeOptionList == null || takeOptionList.isEmpty()) {
             getPlayer().sendPacket(new PacketTakeBattlePassRewardRsp(List.of(), null));
             return;
@@ -281,8 +281,8 @@ public class BattlePassManager extends BasePlayerDataManager {
                 continue;
             }
 
-            if (tag.getRewardId() != 0 && candidateList.contains(tag.getRewardId())) {
-                if (!this.getTakenRewards().containsKey(tag.getRewardId())) {
+            if (tag.getRewardId() != 0) {
+                if (candidateList.contains(tag.getRewardId()) && !this.getTakenRewards().containsKey(tag.getRewardId())) {
                     rewardIdsToGrant.add(tag.getRewardId());
                 }
             } else {
@@ -302,9 +302,10 @@ public class BattlePassManager extends BasePlayerDataManager {
                 RewardData reward = GameData.getRewardDataMap().get(rid);
                 if (reward == null) continue;
 
+                int previousItemCount = rewardItems.size();
                 for (var entry : reward.getRewardItemList()) {
                     ItemData itemData = GameData.getItemDataMap().get(entry.getItemId());
-                    if (itemData == null) continue;
+                    if (itemData == null || entry.getItemCount() <= 0) continue;
 
                     if (itemData.getMaterialType() == MaterialType.MATERIAL_SELECTABLE_CHEST) {
                         this.takeRewardsFromSelectChest(itemData, option.getOptionIdx(), entry, rewardItems);
@@ -312,6 +313,8 @@ public class BattlePassManager extends BasePlayerDataManager {
                         rewardItems.add(new GameItem(itemData, entry.getItemCount()));
                     }
                 }
+
+                if (rewardItems.size() == previousItemCount) continue;
 
                 BattlePassReward bpReward = new BattlePassReward(level, rid, isPaidReward);
                 this.getTakenRewards().put(rid, bpReward);
