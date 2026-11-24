@@ -4,6 +4,7 @@ import emu.grasscutter.game.expedition.ExpeditionInfo;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.AvatarExpeditionStartRspOuterClass.AvatarExpeditionStartRsp;
 import emu.grasscutter.net.proto._AvatarExpeditionBasicInfoOuterClass._AvatarExpeditionBasicInfo;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import java.util.List;
 import java.util.Map;
 
@@ -14,9 +15,15 @@ public class PacketAvatarExpeditionStartRsp extends BasePacket {
 
     public PacketAvatarExpeditionStartRsp(
             Map<Long, ExpeditionInfo> expeditionInfo, List<_AvatarExpeditionBasicInfo> startedInfoList) {
+        this(expeditionInfo, startedInfoList, Retcode.RET_SUCC);
+    }
+
+    public PacketAvatarExpeditionStartRsp(
+            Map<Long, ExpeditionInfo> expeditionInfo, List<_AvatarExpeditionBasicInfo> startedInfoList,
+            Retcode retcode) {
         super(PacketOpcodes.AvatarExpeditionStartRsp);
 
-        AvatarExpeditionStartRsp.Builder proto = AvatarExpeditionStartRsp.newBuilder();
+        AvatarExpeditionStartRsp.Builder proto = AvatarExpeditionStartRsp.newBuilder().setRetcode(retcode.getNumber());
         expeditionInfo.forEach((key, e) -> proto.putExpeditionInfoMap(key, e.toProto()));
         // The client uses this echoed list to update the expedition slots immediately,
         // without it the UI only reflects the change after re-opening the menu.

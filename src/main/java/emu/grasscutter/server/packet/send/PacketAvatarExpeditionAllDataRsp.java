@@ -8,13 +8,9 @@ import java.util.stream.Collectors;
 
 public class PacketAvatarExpeditionAllDataRsp extends BasePacket {
     public PacketAvatarExpeditionAllDataRsp(
-            Map<Long, ExpeditionInfo> expeditionInfo, int expeditionCountLimit) {
+            Map<Long, ExpeditionInfo> expeditionInfo, int expeditionCountLimit,
+            List<Integer> openExpeditionList) {
         super(PacketOpcodes.AvatarExpeditionAllDataRsp);
-
-        var openExpeditionList =
-                List.of(
-                        306, 305, 304, 303, 302, 301, 206, 105, 204, 104, 203, 103, 202, 101, 102, 201, 106,
-                        205, 401, 402, 403, 404, 405, 406);
 
         this.setData(
                 AvatarExpeditionAllDataRsp.newBuilder()

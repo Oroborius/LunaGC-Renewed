@@ -4,6 +4,7 @@ import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.DataLoader;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.game.avatar.Avatar;
+import emu.grasscutter.game.player.Player;
 import emu.grasscutter.server.game.*;
 import it.unimi.dsi.fastutil.ints.*;
 import java.util.List;
@@ -19,6 +20,17 @@ public class ExpeditionSystem extends BaseGameSystem {
 
     public Int2ObjectMap<List<ExpeditionRewardDataList>> getExpeditionRewardDataList() {
         return expeditionRewardData;
+    }
+
+    public synchronized List<Integer> getUnlockedRoutes(Player player) {
+        return expeditionRewardData.keySet().intStream()
+                .filter(routeId -> {
+                    var route = GameData.getExpeditionDataMap().get(routeId);
+                    return route != null && route.isUnlocked(player);
+                })
+                .sorted()
+                .boxed()
+                .toList();
     }
 
     public void applyPassives(Avatar avatar, ExpeditionInfo assignment) {

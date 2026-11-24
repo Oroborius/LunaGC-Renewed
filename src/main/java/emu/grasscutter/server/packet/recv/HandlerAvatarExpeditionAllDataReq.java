@@ -11,6 +11,7 @@ public class HandlerAvatarExpeditionAllDataReq extends PacketHandler {
         var player = session.getPlayer();
         session.send(
                 new PacketAvatarExpeditionAllDataRsp(
-                        player.getExpeditionInfo(), player.getExpeditionLimit()));
+                        player.getExpeditionInfo(), player.getExpeditionLimit(),
+                        session.getServer().getExpeditionSystem().getUnlockedRoutes(player)));
     }
 }
