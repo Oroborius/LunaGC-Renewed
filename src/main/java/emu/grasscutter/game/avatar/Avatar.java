@@ -766,7 +766,7 @@ public class Avatar {
 
         var player = this.getPlayer();
         if (player != null && player.getTeamManager() != null) {
-            player.getTeamManager().applyFerventFlames(this);
+            player.getTeamManager().applyResonanceStats(this);
         }
 
         // Set % stats

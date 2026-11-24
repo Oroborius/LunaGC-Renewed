@@ -36,7 +36,7 @@ public final class TeamManager extends BasePlayerDataManager {
     @Transient @Getter private final Set<EntityBaseGadget> gadgets;
     @Transient @Getter private final IntSet teamResonances;
     @Transient @Getter private final IntSet teamResonancesConfig;
-    @Transient private Set<Avatar> ferventFlamesAvatars = Set.of();
+    @Transient private Set<Avatar> resonanceStatAvatars = Set.of();
     @Transient @Getter @Setter private Set<String> teamAbilityEmbryos;
 
     @Getter private LinkedHashMap<Integer, TeamInfo> teams;
@@ -355,25 +355,36 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
         }
     }
 
-    public void applyFerventFlames(Avatar avatar) {
-        if (!this.ferventFlamesAvatars.contains(avatar)) {
+    public void applyResonanceStats(Avatar avatar) {
+        if (!this.resonanceStatAvatars.contains(avatar)) {
             return;
         }
 
-        var resonance = GameData.getTeamResonanceDataMap().get(ElementType.Fire.getTeamResonanceId());
+        applyResonanceStat(avatar, ElementType.Fire, FightProperty.FIGHT_PROP_ATTACK_PERCENT);
+        applyResonanceStat(avatar, ElementType.Water, FightProperty.FIGHT_PROP_HP_PERCENT);
+    }
+
+    private void applyResonanceStat(Avatar avatar, ElementType element, FightProperty property) {
+        int resonanceId = element.getTeamResonanceId();
+        if (!this.teamResonances.contains(resonanceId)) {
+            return;
+        }
+
+        var resonance = GameData.getTeamResonanceDataMap().get(resonanceId);
         if (resonance != null) {
-            avatar.addFightProperty(FightProperty.FIGHT_PROP_ATTACK_PERCENT, resonance.getPrimaryBonus());
+            avatar.addFightProperty(property, resonance.getPrimaryBonus());
         }
     }
 
     public void updateTeamProperties() {
         this.updateTeamResonances();
-        var affectedAvatars = new HashSet<>(this.ferventFlamesAvatars);
+        var affectedAvatars = new HashSet<>(this.resonanceStatAvatars);
         var currentAvatars = new HashSet<Avatar>();
-        if (this.teamResonances.contains(ElementType.Fire.getTeamResonanceId())) {
+        if (this.teamResonances.contains(ElementType.Fire.getTeamResonanceId())
+                || this.teamResonances.contains(ElementType.Water.getTeamResonanceId())) {
             this.getActiveTeam().forEach(entity -> currentAvatars.add(entity.getAvatar()));
         }
-        this.ferventFlamesAvatars = currentAvatars;
+        this.resonanceStatAvatars = currentAvatars;
         affectedAvatars.addAll(currentAvatars);
         affectedAvatars.forEach(Avatar::recalcStats);
 
