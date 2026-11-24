@@ -473,8 +473,8 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
     }
 
     public synchronized boolean payItem(int id, int count) {
-        if (this.getVirtualItemCount(id) < count) return false;
-        this.payVirtualItem(id, count);
+        if (count < 0 || this.getVirtualItemCount(id) < count) return false;
+        if (count > 0) this.payVirtualItem(id, count);
         return true;
     }
 
@@ -492,19 +492,7 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
 
     public synchronized boolean payItems(
             ItemParamData[] costItems, int quantity, ActionReason reason) {
-        // Make sure player has requisite items
-        for (ItemParamData cost : costItems)
-            if (this.getVirtualItemCount(cost.getId()) < (cost.getCount() * quantity)) return false;
-        // All costs are satisfied, now remove them all
-        for (ItemParamData cost : costItems) {
-            this.payVirtualItem(cost.getId(), cost.getCount() * quantity);
-        }
-
-        if (reason != null) { // Do we need these?
-            // getPlayer().sendPacket(new PacketItemAddHintNotify(changedItems, reason));
-        }
-        // getPlayer().sendPacket(new PacketStoreItemChangeNotify(changedItems));
-        return true;
+        return this.payItems(Arrays.asList(costItems), quantity, reason);
     }
 
     public boolean payItems(Iterable<ItemParamData> costItems) {
@@ -517,12 +505,18 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
 
     public synchronized boolean payItems(
             Iterable<ItemParamData> costItems, int quantity, ActionReason reason) {
-        // Make sure player has requisite items
-        for (ItemParamData cost : costItems)
-            if (getVirtualItemCount(cost.getId()) < (cost.getCount() * quantity)) return false;
-        // All costs are satisfied, now remove them all
-        costItems.forEach(cost -> this.payVirtualItem(cost.getId(), cost.getCount() * quantity));
-        // TODO:handle the reason(need to send certain package)
+        if (quantity < 0) return false;
+
+        Map<Integer, Integer> totals = new LinkedHashMap<>();
+        for (ItemParamData cost : costItems) {
+            if (cost.getCount() < 0) return false;
+            int itemId = cost.getId();
+            long total = totals.getOrDefault(itemId, 0) + (long) cost.getCount() * quantity;
+            if (total > getVirtualItemCount(itemId)) return false;
+            if (total > 0) totals.put(itemId, (int) total);
+        }
+
+        totals.forEach(this::payVirtualItem);
         return true;
     }
 
