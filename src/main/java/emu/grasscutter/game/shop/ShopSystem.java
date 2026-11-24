@@ -25,13 +25,14 @@ public class ShopSystem extends BaseGameSystem {
     }
 
     public static int getShopNextRefreshTime(ShopInfo shopInfo) {
+        int refreshInterval = Math.max(1, shopInfo.getShopRefreshParam());
         return switch (shopInfo.getShopRefreshType()) {
             case SHOP_REFRESH_DAILY -> Utils.getNextTimestampOfThisHour(
-                    REFRESH_HOUR, TIME_ZONE, shopInfo.getShopRefreshParam());
+                    REFRESH_HOUR, TIME_ZONE, refreshInterval);
             case SHOP_REFRESH_WEEKLY -> Utils.getNextTimestampOfThisHourInNextWeek(
-                    REFRESH_HOUR, TIME_ZONE, shopInfo.getShopRefreshParam());
+                    REFRESH_HOUR, TIME_ZONE, refreshInterval);
             case SHOP_REFRESH_MONTHLY -> Utils.getNextTimestampOfThisHourInNextMonth(
-                    REFRESH_HOUR, TIME_ZONE, shopInfo.getShopRefreshParam());
+                    REFRESH_HOUR, TIME_ZONE, refreshInterval);
             default -> 0;
         };
     }
