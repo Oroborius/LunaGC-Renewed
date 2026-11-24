@@ -22,7 +22,7 @@ import lombok.EqualsAndHashCode;
 
 public final class Language {
     private static final Map<String, Language> cachedLanguages = new ConcurrentHashMap<>();
-    private static final int TEXTMAP_CACHE_VERSION = 0x9CCACE04;
+    private static final int TEXTMAP_CACHE_VERSION = 0x9CCACE05;
     private static final Pattern textMapKeyValueRegex = Pattern.compile("\"(\\d+)\": \"(.+)\"");
     private static final Path TEXTMAP_CACHE_PATH = getCachePath("TextMap/TextMapCache.bin");
     private static boolean scannedTextmaps =
@@ -222,10 +222,19 @@ public final class Language {
     }
 
     private static Int2ObjectMap<String> loadTextMapFile(String language, IntSet nameHashes) {
-        Int2ObjectMap<String> output = new Int2ObjectOpenHashMap<>();
+        var strings = readTextMapFile("TextMap" + language, nameHashes);
+        var medium = readTextMapFile("TextMap_Medium" + language, nameHashes);
+        medium.int2ObjectEntrySet().forEach(entry -> strings.putIfAbsent(entry.getIntKey(), entry.getValue()));
+        return strings;
+    }
+
+    private static Int2ObjectMap<String> readTextMapFile(String fileName, IntSet nameHashes) {
+        var path = getResourcePath("TextMap/" + fileName + ".json");
+        if (!Files.isRegularFile(path)) return new Int2ObjectOpenHashMap<>();
+
         try (BufferedReader file =
                 Files.newBufferedReader(
-                        getResourcePath("TextMap/TextMap" + language + ".json"), StandardCharsets.UTF_8)) {
+                        path, StandardCharsets.UTF_8)) {
             Matcher matcher = textMapKeyValueRegex.matcher("");
             return new Int2ObjectOpenHashMap<>(
                     file.lines()
@@ -241,10 +250,10 @@ public final class Language {
                                             m -> (int) Long.parseLong(m.group(1)),
                                             m -> m.group(2).replace("\\\"", "\""))));
         } catch (Exception e) {
-            Grasscutter.getLogger().error("Error loading textmap: " + language);
+            Grasscutter.getLogger().error("Error loading textmap: " + fileName);
             Grasscutter.getLogger().error(e.toString());
         }
-        return output;
+        return new Int2ObjectOpenHashMap<>();
     }
 
     private static Int2ObjectMap<TextStrings> loadTextMapFiles(IntSet nameHashes) {

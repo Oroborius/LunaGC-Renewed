@@ -42,13 +42,16 @@ public final class Tools {
      * @throws Exception If an error occurs while generating the handbooks.
      */
     public static void createGmHandbooks(boolean message) throws Exception {
-        // Check if the GM Handbook directory exists.
-        val handbookDir = new File("GM Handbook");
-        if (handbookDir.exists()) return;
-
-        val languages = Language.TextStrings.getLanguages();
+        var handbookDir = Path.of("GM Handbook");
+        var versionFile = handbookDir.resolve(".version");
+        var handbookVersion = "2";
+        if (Files.isRegularFile(versionFile) && Files.readString(versionFile).equals(handbookVersion)
+                && TextStrings.LIST_LANGUAGES.stream()
+                        .allMatch(language -> Files.isRegularFile(
+                                handbookDir.resolve("GM Handbook - " + language + ".txt")))) return;
 
         ResourceLoader.loadAll();
+        val languages = TextStrings.getLanguages();
         val mainQuestTitles =
                 new Int2IntRBTreeMap(
                         GameData.getMainQuestDataMap().int2ObjectEntrySet().stream()
@@ -196,19 +199,12 @@ public final class Tools {
                                     data.getDescTextMapHash());
                         });
 
-        // Write txt files
+        Files.createDirectories(handbookDir);
         for (int i = 0; i < TextStrings.NUM_LANGUAGES; i++) {
-            File GMHandbookOutputpath = new File("./GM Handbook");
-            GMHandbookOutputpath.mkdir();
-            final String fileName =
-                    "./GM Handbook/GM Handbook - %s.txt".formatted(TextStrings.ARR_LANGUAGES[i]);
-            try (PrintWriter writer =
-                    new PrintWriter(
-                            new OutputStreamWriter(new FileOutputStream(fileName), StandardCharsets.UTF_8),
-                            false)) {
-                writer.write(handbookBuilders.get(i).toString());
-            }
+            var file = handbookDir.resolve("GM Handbook - " + TextStrings.ARR_LANGUAGES[i] + ".txt");
+            Files.writeString(file, handbookBuilders.get(i).toString(), StandardCharsets.UTF_8);
         }
+        Files.writeString(versionFile, handbookVersion);
 
         if (message) Grasscutter.getLogger().info("GM Handbooks generated!");
     }
