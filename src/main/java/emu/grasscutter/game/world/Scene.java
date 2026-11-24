@@ -1945,6 +1945,16 @@ public class Scene {
                 unloadGroup(scriptManager.getBlocks().get(group.block_id), group.id);
         }
 
+        var replacedVersions = new HashMap<Integer, Integer>();
+        for (var group : this.loadedGroups) {
+            var rule = GameData.getGroupReplacements().get(group.id);
+            if (group.dynamic_load && group.is_replaceable != null && rule != null) {
+                for (int replacedId : rule.replace_groups) {
+                    replacedVersions.merge(replacedId, group.is_replaceable.version, Math::max);
+                }
+            }
+        }
+
         var toLoad =
                 visible.stream()
                         .filter(g -> this.loadedGroups.stream().noneMatch(gr -> gr.id == g))
@@ -1954,6 +1964,11 @@ public class Scene {
                                         loadBlock(b);
                                         SceneGroup group = b.groups.getOrDefault(g, null);
                                         if (group != null) {
+                                            var replacementVersion = replacedVersions.get(group.id);
+                                            if (replacementVersion != null
+                                                    && canBeReplaced(group, replacementVersion)) {
+                                                return null;
+                                            }
                                             // 1. OLD REGIONS (Mondstadt, Liyue, Inazuma):
                                             // 100% original stock behavior! Only static groups load via proximity.
                                             // Quests handle all dynamic groups, and past events never load.
@@ -2040,6 +2055,11 @@ public class Scene {
         return true;
     }
 
+    private static boolean canBeReplaced(SceneGroup group, int replacementVersion) {
+        var rule = group.is_replaceable;
+        return rule != null && (rule.new_bin_only || (rule.value && rule.version <= replacementVersion));
+    }
+
     public synchronized void onRegisterGroups() {
         var sceneGroupMap = this.loadedGroups.stream()
                 .collect(Collectors.toMap(group -> group.id, group -> group));
@@ -2071,15 +2091,11 @@ public class Scene {
 
             for (int replacedId : data.replace_groups) {
                 var replaced = sceneGroupMap.get(replacedId);
-                if (replaced == null || replaced.is_replaceable == null
-                        || !this.loadedGroups.contains(replaced)) {
+                if (replaced == null || !this.loadedGroups.contains(replaced)) {
                     continue;
                 }
-                var block = scriptManager.getBlocks().get(replaced.block_id);
-                var rule = replaced.is_replaceable;
-                if (rule.new_bin_only
-                        || (rule.value && rule.version <= replacement.is_replaceable.version)) {
-                    this.unloadGroup(block, replacedId);
+                if (canBeReplaced(replaced, replacement.is_replaceable.version)) {
+                    this.unloadGroup(scriptManager.getBlocks().get(replaced.block_id), replacedId);
                     sceneGroupMap.remove(replacedId);
                     Grasscutter.getLogger().debug("Graph ordering: unloaded {}", replacedId);
                 }
