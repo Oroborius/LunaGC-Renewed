@@ -25,7 +25,10 @@ import emu.grasscutter.scripts.ScriptLoader;
 import emu.grasscutter.scripts.data.SceneGroup;
 import emu.grasscutter.utils.FileUtils;
 import emu.grasscutter.server.packet.send.PacketDailyTaskDataNotify;
+import emu.grasscutter.server.packet.send.PacketDailyTaskFilterCityRsp;
 import emu.grasscutter.server.packet.send.PacketDailyTaskProgressNotify;
+import emu.grasscutter.server.packet.send.PacketDailyTaskUnlockedCitiesNotify;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.packet.send.PacketWorldOwnerDailyTaskNotify;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -172,6 +175,10 @@ public class DailyTaskManager {
 
 		this.player.sendPacket(
 				new PacketDailyTaskDataNotify(this.player));
+        this.player.sendPacket(new PacketDailyTaskUnlockedCitiesNotify(this.getSupportedCityIds()));
+        if (this.cityId != RANDOM_CITY_ID) {
+            this.player.sendPacket(new PacketDailyTaskFilterCityRsp(Retcode.RET_SUCC, this.cityId));
+        }
 	}
 
 	/**
@@ -365,6 +372,17 @@ public class DailyTaskManager {
 
 		return this.dailyTasks.size();
 	}
+
+    public synchronized boolean setPreferredCity(int cityId) {
+        if (cityId != RANDOM_CITY_ID && !this.getSupportedCityIds().contains(cityId)) {
+            return false;
+        }
+        if (this.cityId != cityId) {
+            this.cityId = cityId;
+            this.save();
+        }
+        return true;
+    }
 
 	public synchronized boolean setCityIdAndReset(int newCityId) {
 		/*

@@ -864,6 +864,7 @@ public final class PacketOpcodes {
     public static final int CutSceneEndNotify = 4092;
     public static final int CutSceneFinishNotify = 380;
     public static final int DailyTaskDataNotify = 7522;
+    public static final int DailyTaskFilterCityReq = 3094;
     public static final int DailyTaskFilterCityRsp = 3571;
     public static final int DailyTaskProgressNotify = 23872;
     public static final int DailyTaskScoreRewardNotify = 4079;
