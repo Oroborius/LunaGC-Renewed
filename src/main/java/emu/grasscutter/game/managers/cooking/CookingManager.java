@@ -1,6 +1,5 @@
 package emu.grasscutter.game.managers.cooking;
 
-import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.ItemData;
@@ -99,38 +98,33 @@ public class CookingManager extends BasePlayerManager {
             return;
         }
 
-        // Get proficiency for player.
-        int proficiency = this.player.getUnlockedRecipies().getOrDefault(recipeId, 0);
-
-        // Try consuming materials.
-        boolean success =
-                player.getInventory().payItems(recipeData.getInputVec(), count, ActionReason.Cook);
-        if (!success) {
-            Grasscutter.getLogger()
-                    .warn(
-                            "Player {} failed to pay ingredients for recipe {}, aborting cook.",
-                            this.player.getUid(),
-                            recipeId);
+        var recipes = this.player.getUnlockedRecipies();
+        if (!recipeData.isDefaultUnlocked() && !recipes.containsKey(recipeId)) {
             this.player.sendPacket(new PacketPlayerCookRsp(Retcode.RET_FAIL));
             return;
         }
 
-        // Get result item information.
+        int proficiency = recipes.getOrDefault(recipeId, 0);
+        if (quality == 0 && proficiency < recipeData.getMaxProficiency()) {
+            this.player.sendPacket(new PacketPlayerCookRsp(Retcode.RET_FAIL));
+            return;
+        }
+
         var qualityOutputVec = recipeData.getQualityOutputVec();
         int qualityIndex = resolveQualityIndex(qualityOutputVec, quality);
+        if (qualityIndex < 0 || qualityIndex >= qualityOutputVec.size()) {
+            this.player.sendPacket(new PacketPlayerCookRsp(Retcode.RET_FAIL));
+            return;
+        }
 
         ItemParamData resultParam = qualityOutputVec.get(qualityIndex);
         ItemData resultItemData = GameData.getItemDataMap().get(resultParam.getItemId());
+        if (resultItemData == null || resultParam.getCount() <= 0) {
+            this.player.sendPacket(new PacketPlayerCookRsp(Retcode.RET_FAIL));
+            return;
+        }
 
-        if (resultItemData == null) {
-            // Safety net: covers the case where a recipe references an item id that's genuinely
-            // missing/wrong in the data, as opposed to the padding-slot issue resolveQualityIndex
-            // now avoids.
-            Grasscutter.getLogger()
-                    .warn(
-                            "Recipe {} references unknown result item id {}, aborting cook.",
-                            recipeId,
-                            resultParam.getItemId());
+        if (!player.getInventory().payItems(recipeData.getInputVec(), count, ActionReason.Cook)) {
             this.player.sendPacket(new PacketPlayerCookRsp(Retcode.RET_FAIL));
             return;
         }
