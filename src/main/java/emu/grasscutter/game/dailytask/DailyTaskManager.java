@@ -64,7 +64,7 @@ public class DailyTaskManager {
 
     private static final String MONSTER_FINISH_TYPE = "DAILY_FINISH_MONSTER_NUM";
     private static final String CHALLENGE_FINISH_TYPE = "DAILY_FINISH_CHALLENGE";
-    private static final Set<Integer> BALLOON_TASK_IDS = Set.of(10700);
+    private static final Set<Integer> BALLOON_TASK_IDS = Set.of(10700, 16501);
 
 	private static final double DAILY_GROUP_LOAD_RADIUS = 500.0;
 	private static final double DAILY_GROUP_UNLOAD_RADIUS = 1200.0;
