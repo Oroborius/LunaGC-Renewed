@@ -27,6 +27,8 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
 
     private static final int MAP_GUIDE = 24;
     private static final int MONDSTADT_EXPLORATION = 47;
+    private static final int SONG_OF_THE_DRAGON_AND_FREEDOM = 396;
+    private static final int VOLKODLAK_TUNDRA_WAYPOINT = 1842;
 
     // Set of open states that are never unlocked, whether they fulfill the conditions or not.
     // (Previously blocked 48 = OPEN_STATE_LIMIT_REGION_GLOBAL, which also gates the co-op UI — so
@@ -84,6 +86,11 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
 
         // Add statue quests if necessary.
         this.addStatueQuestsOnLogin();
+
+        var prologue = this.player.getQuestManager().getMainQuestById(SONG_OF_THE_DRAGON_AND_FREEDOM);
+        if (prologue != null && prologue.getState() == ParentQuestState.PARENT_QUEST_STATE_FINISHED) {
+            this.onMainQuestFinished(SONG_OF_THE_DRAGON_AND_FREEDOM);
+        }
 
         if (!GAME_OPTIONS.questing.enabled) {
             // Auto-unlock the first statue and map area.
@@ -255,16 +262,18 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         }
     }
 
-    public boolean unlockTransPoint(int sceneId, int pointId, boolean isStatue) {
-        // Check whether the unlocked point exists and whether it is still locked.
-        ScenePointEntry scenePointEntry = GameData.getScenePointEntryById(sceneId, pointId);
+    public void onMainQuestFinished(int questId) {
+        if (questId == SONG_OF_THE_DRAGON_AND_FREEDOM
+                && this.unlockTransPoint(3, VOLKODLAK_TUNDRA_WAYPOINT, false)) {
+            this.player.save();
+        }
+    }
 
-        if (scenePointEntry == null || this.player.getUnlockedScenePoints(sceneId).contains(pointId)) {
+    public boolean unlockTransPoint(int sceneId, int pointId, boolean isStatue) {
+        ScenePointEntry scenePointEntry = GameData.getScenePointEntryById(sceneId, pointId);
+        if (scenePointEntry == null || !this.player.getUnlockedScenePoints(sceneId).add(pointId)) {
             return false;
         }
-
-        // Add the point to the list of unlocked points for its scene.
-        this.player.getUnlockedScenePoints(sceneId).add(pointId);
 
         // Give primogems  and Adventure EXP for unlocking.
         this.player.getInventory().addItem(201, 5, ActionReason.UnlockPointReward);
@@ -278,10 +287,11 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         this.player
                 .getQuestManager()
                 .queueEvent(QuestContent.QUEST_CONTENT_UNLOCK_TRANS_POINT, sceneId, pointId);
-        this.player
-                .getScene()
-                .getScriptManager()
-                .callEvent(new ScriptArgs(0, EVENT_UNLOCK_TRANS_POINT, sceneId, pointId));
+        var scene = this.player.getScene();
+        if (scene != null && scene.getId() == sceneId) {
+            scene.getScriptManager()
+                    .callEvent(new ScriptArgs(0, EVENT_UNLOCK_TRANS_POINT, sceneId, pointId));
+        }
 
         // Send packet.
         this.player.sendPacket(new PacketScenePointUnlockNotify(sceneId, pointId));

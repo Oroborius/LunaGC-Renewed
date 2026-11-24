@@ -190,6 +190,7 @@ public class GameMainQuest {
         }
 
         this.getOwner().onAscensionQuestFinished(this.getParentQuestId());
+        this.getOwner().getProgressManager().onMainQuestFinished(this.getParentQuestId());
 
         // handoff main quest
         // if (mainQuestData.getSuggestTrackMainQuestList() != null) {
