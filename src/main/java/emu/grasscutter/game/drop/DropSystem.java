@@ -502,58 +502,25 @@ public final class DropSystem extends BaseGameSystem {
         return handleChestDrop(dropId, 1, bornFrom);
     }
 
-    public boolean handleBossChestDrop(String dropTag, Player player) {
-		int worldLevel =
-				Math.max(0, Math.min(player.getWorldLevel(), bossLevel.length - 1));
+    public List<GameItem> rollBossChestRewards(String dropTag, int monsterId, int worldLevel) {
+        if (isPre33OverworldBoss(monsterId)) {
+            return generatePre33BossChestRewards(dropTag, monsterId, worldLevel);
+        }
 
-		int dropId =
-				queryDropData(dropTag, bossLevel[worldLevel], chestReward);
+        int level = Math.max(0, Math.min(worldLevel, bossLevel.length - 1));
+        int dropId = queryDropData(dropTag, bossLevel[level], chestReward);
+        if (dropId <= 0) return List.of();
 
-		if (dropId <= 0) {
-			return false;
-		}
-
-		List<GameItem> items = new ArrayList<>();
-
-		var localDropData = dropTable.get(dropId);
-		if (localDropData != null) {
-			processDrop(localDropData, 1, items);
-		} else {
-			var nativeDropData = serverDropTable.get(dropId);
-			if (nativeDropData == null) {
-				return false;
-			}
-
-			processDrop(nativeDropData, 1, items);
-		}
-
-		if (items.isEmpty()) {
-			return false;
-		}
-
-		grantBossChestRewards(player, items);
-		return true;
-	}
-
-	public boolean handleBossChestDrop(
-			String dropTag, int monsterId, Player player) {
-		if (!isPre33OverworldBoss(monsterId)) {
-			return handleBossChestDrop(dropTag, player);
-		}
-
-		var items =
-				generatePre33BossChestRewards(
-						dropTag,
-						monsterId,
-						player.getWorldLevel());
-
-		if (items.isEmpty()) {
-			return false;
-		}
-
-		grantBossChestRewards(player, items);
-		return true;
-	}
+        List<GameItem> items = new ArrayList<>();
+        var localDrop = dropTable.get(dropId);
+        if (localDrop != null) {
+            processDrop(localDrop, 1, items);
+        } else {
+            var serverDrop = serverDropTable.get(dropId);
+            if (serverDrop != null) processDrop(serverDrop, 1, items);
+        }
+        return items;
+    }
 
 	public List<GameItem> generatePre33BossChestRewards(
 			String luaDropTag, int monsterId, int worldLevel) {
@@ -792,7 +759,7 @@ public final class DropSystem extends BaseGameSystem {
 		return rand.nextInt(max - min + 1) + min;
 	}
 
-    private void grantBossChestRewards(Player player, List<GameItem> items) {
+    public void grantBossChestRewards(Player player, List<GameItem> items) {
         player.getInventory().addItems(items, ActionReason.OpenWorldBossChest);
         player.sendPacket(new PacketGadgetAutoPickDropInfoNotify(items));
     }

@@ -12,11 +12,17 @@ import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
 import emu.grasscutter.net.proto.InterOpTypeOuterClass.InterOpType;
 import emu.grasscutter.net.proto.InteractTypeOuterClass.InteractType;
 import emu.grasscutter.net.proto.SceneGadgetInfoOuterClass.SceneGadgetInfo;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.scripts.constants.ScriptGadgetState;
 import emu.grasscutter.scripts.data.SceneGadget;
 import emu.grasscutter.server.packet.send.*;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class GadgetChest extends GadgetContent {
+    private final Set<Integer> claimedBossRewards = ConcurrentHashMap.newKeySet();
+    private volatile List<Integer> qualifiedBossPlayers;
 
     public GadgetChest(EntityGadget gadget) {
         super(gadget);
@@ -33,47 +39,7 @@ public class GadgetChest extends GadgetContent {
             if (chest != null) {
                 DropSystem dropSystem = player.getServer().getDropSystem();
                 if (chest.boss_chest != null && chest.drop_tag != null) {
-                    // Boss chest drop
-                    // TODO: check for blossom chests
-                    if (req.getOpType() == InterOpType.InterOpType_INTER_OP_START) {
-                        // Two steps
-                        player.sendPacket(
-                                new PacketGadgetInteractRsp(
-                                        getGadget(),
-                                        InteractType.InteractType_INTERACT_OPEN_CHEST,
-                                        InterOpType.InterOpType_INTER_OP_START));
-                        return false;
-                    }
-                    // TODO: check for take_num.(some boss rewards can only be claimed once a week.). Handle boss respawn.
-                    // TODO: should return Retcode.RET_RESIN_NOT_ENOUGH ?
-                    int bossMonsterId = 0;
-                    if (chest.group != null && chest.group.monsters != null) {
-                        var bossMonster =
-                                chest.group.monsters.get(chest.boss_chest.monster_config_id);
-                        if (bossMonster != null) {
-                            bossMonsterId = bossMonster.monster_id;
-                        }
-                    }
-
-                    if (player.getResinManager().useResin(chest.boss_chest.resin)
-                            && dropSystem.handleBossChestDrop(
-                                    chest.drop_tag, bossMonsterId, player)) {
-                        // Is it correct?
-                        player
-                                .getBattlePassManager()
-                                .triggerMission(
-                                        WatcherTriggerType.TRIGGER_WORLD_BOSS_REWARD,
-                                        chest.boss_chest.monster_config_id,
-                                        1);
-                        getGadget().updateState(ScriptGadgetState.ChestOpened);
-                        player.sendPacket(
-                                new PacketGadgetInteractRsp(
-                                        this.getGadget(),
-                                        InteractTypeOuterClass.InteractType.InteractType_INTERACT_OPEN_CHEST,
-                                        InterOpType.InterOpType_INTER_OP_FINISH));
-                        return true;
-                    }
-                    // if failed, fallback to legacy drop system.
+                    return claimScriptedBossReward(player, req, chest, dropSystem);
                 } else if (chest.drop_tag != null || chest.chest_drop_id != 0) {
                     // Normal chest drop
                     // only the owner of the world can open chests.
@@ -167,6 +133,60 @@ public class GadgetChest extends GadgetContent {
         }
     }
 
+    private List<Integer> bossRewardPlayers() {
+        var qualified = qualifiedBossPlayers;
+        return qualified == null
+                ? getGadget().getScene().getPlayers().stream().map(Player::getUid).distinct().toList()
+                : qualified;
+    }
+
+    private synchronized boolean claimScriptedBossReward(
+            Player player, GadgetInteractReq req, SceneGadget chest, DropSystem drops) {
+        var gadget = getGadget();
+        var interact = InteractType.InteractType_INTERACT_OPEN_CHEST;
+        var eligible = bossRewardPlayers();
+        if (!eligible.contains(player.getUid()) || claimedBossRewards.contains(player.getUid())) {
+            player.sendPacket(new PacketGadgetInteractRsp(gadget.getId(), gadget.getGadgetId(),
+                    interact, Retcode.RET_GADGET_NOT_EXIST_VALUE));
+            return false;
+        }
+        if (req.getOpType() == InterOpType.InterOpType_INTER_OP_START) {
+            player.sendPacket(new PacketGadgetInteractRsp(gadget, interact, req.getOpType()));
+            return false;
+        }
+
+        int monsterId = 0;
+        if (chest.group != null && chest.group.monsters != null) {
+            var monster = chest.group.monsters.get(chest.boss_chest.monster_config_id);
+            if (monster != null) monsterId = monster.monster_id;
+        }
+        var rewards = drops.rollBossChestRewards(chest.drop_tag, monsterId, player.getWorldLevel());
+        if (rewards.isEmpty()) {
+            player.sendPacket(new PacketGadgetInteractRsp(gadget.getId(), gadget.getGadgetId(),
+                    interact, Retcode.RET_SVR_ERROR_VALUE));
+            return false;
+        }
+        if (!player.getResinManager().useResin(chest.boss_chest.resin)) {
+            player.sendPacket(new PacketGadgetInteractRsp(gadget.getId(), gadget.getGadgetId(),
+                    interact, Retcode.RET_RESIN_NOT_ENOUGH_VALUE));
+            return false;
+        }
+
+        qualifiedBossPlayers = eligible;
+        claimedBossRewards.add(player.getUid());
+        drops.grantBossChestRewards(player, rewards);
+        player.getBattlePassManager().triggerMission(WatcherTriggerType.TRIGGER_WORLD_BOSS_REWARD,
+                chest.boss_chest.monster_config_id, 1);
+        player.sendPacket(new PacketGadgetInteractRsp(gadget, interact, InterOpType.InterOpType_INTER_OP_FINISH));
+
+        if (claimedBossRewards.containsAll(eligible)) {
+            gadget.updateState(ScriptGadgetState.ChestOpened);
+            return true;
+        }
+        gadget.getScene().updateEntity(gadget);
+        return false;
+    }
+
     public void onBuildProto(SceneGadgetInfo.Builder gadgetInfo) {
         if (getGadget().getMetaGadget() == null) {
             return;
@@ -174,14 +194,14 @@ public class GadgetChest extends GadgetContent {
 
         var bossChest = getGadget().getMetaGadget().boss_chest;
         if (bossChest != null) {
-            var players = getGadget().getScene().getPlayers().stream().map(Player::getUid).toList();
+            var players = bossRewardPlayers();
 
             gadgetInfo.setBossChest(
                     BossChestInfo.newBuilder()
                             .setMonsterConfigId(bossChest.monster_config_id)
                             .setResin(bossChest.resin)
                             .addAllQualifyUidList(players)
-                            .addAllRemainUidList(players)
+                            .addAllRemainUidList(players.stream().filter(uid -> !claimedBossRewards.contains(uid)).toList())
                             .build());
         }
     }
