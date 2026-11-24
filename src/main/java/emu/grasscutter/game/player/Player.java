@@ -1651,6 +1651,7 @@ public class Player implements PlayerHook, FieldFetch {
         // ArgumentNullException and broke input. An empty 25355 creates the (empty) dictionary.
         session.send(new emu.grasscutter.net.packet.BasePacket(
                 emu.grasscutter.net.packet.PacketOpcodes.ItemModuleData70Notify));
+        session.send(new PacketArtifactTransmuterStateNotify());
         session.send(new PacketAvatarDataNotify(this));
 
         this.getProgressManager().onPlayerLogin();
