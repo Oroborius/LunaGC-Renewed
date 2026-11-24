@@ -922,6 +922,10 @@ public class SceneScriptManager {
     }
 
     public Future<?> callEvent(@Nonnull ScriptArgs params) {
+        return this.callEvent(params, null);
+    }
+
+    public Future<?> callEvent(@Nonnull ScriptArgs params, Runnable afterEvent) {
         /**
          * We use ThreadLocal to trans SceneScriptManager context to ScriptLib, to avoid eval script for
          * every groups' trigger in every scene instances. But when callEvent is called in a ScriptLib
@@ -929,7 +933,10 @@ public class SceneScriptManager {
          * not get it. e.g. CallEvent -> set -> ScriptLib.xxx -> CallEvent -> set -> remove -> NPE ->
          * (remove) So we use thread pool to clean the stack to avoid this new issue.
          */
-        return eventExecutor.submit(() -> this.realCallEvent(params));
+        return eventExecutor.submit(() -> {
+            this.realCallEvent(params);
+            if (afterEvent != null) afterEvent.run();
+        });
     }
 
     private void realCallEvent(@Nonnull ScriptArgs params) {

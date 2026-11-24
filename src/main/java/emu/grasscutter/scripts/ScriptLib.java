@@ -6,6 +6,7 @@ import emu.grasscutter.game.activity.ActivityManager;
 import emu.grasscutter.game.dungeons.challenge.DungeonChallenge;
 import emu.grasscutter.game.dungeons.challenge.FatherChallenge;
 import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
+import emu.grasscutter.game.dungeons.challenge.enums.ChallengeType;
 import emu.grasscutter.game.dungeons.challenge.enums.FatherChallengeProperty;
 import emu.grasscutter.game.dungeons.challenge.factory.ChallengeFactory;
 import emu.grasscutter.game.entity.*;
@@ -1600,6 +1601,29 @@ public class ScriptLib {
         return 0;
     }
 
+    public synchronized int StartChallenge(int challengeIndex, int challengeId, int[] params) {
+        var manager = sceneScriptManager.getIfExists();
+        var group = currentGroup.getIfExists();
+        var data = GameData.getDungeonChallengeConfigDataMap().get(challengeId);
+        if (manager == null || group == null || data == null || params == null || params.length != 6
+                || data.getChallengeType() != ChallengeType.CHALLENGE_TRIGGER2_AVOID_TRIGGER1) {
+            return 1;
+        }
+
+        var scene = manager.getScene();
+        var active = scene.getChallenge();
+        if (active != null && active.inProgress()) {
+            return 1;
+        }
+
+        // Balloon routes settle through their gadget death and platform point scripts.
+        var challenge = new WorldChallenge(scene, group, challengeId, challengeIndex,
+                Arrays.stream(params).boxed().toList(), 0, 0, List.of());
+        scene.setChallenge(challenge);
+        challenge.start();
+        return 0;
+    }
+
     public int StartFatherChallenge(int fatherIndex) {
         var manager = sceneScriptManager.getIfExists();
         var group = currentGroup.getIfExists();
@@ -1665,6 +1689,16 @@ public class ScriptLib {
                         .remove(Scene.fatherChallengeKey(group.id, challengeIndex));
         if (fatherChallenge != null) {
             fatherChallenge.finish(result == 1);
+            return 0;
+        }
+        var challenge = manager.getScene().getChallenge();
+        if (challenge != null && challenge.getGroup().id == group.id
+                && challenge.getChallengeIndex() == challengeIndex) {
+            if (result == 1) {
+                challenge.done();
+            } else {
+                challenge.fail();
+            }
         }
         return 0;
     }

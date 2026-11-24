@@ -125,7 +125,14 @@ public class WorldChallenge {
         scriptManager.callEvent(
                 new ScriptArgs(this.getGroup().id, EventType.EVENT_CHALLENGE_SUCCESS)
                         .setParam2(finishedTime)
-                        .setEventSource(this.getChallengeIndex()));
+                        .setEventSource(this.getChallengeIndex()),
+                () -> {
+                    var host = scene.getWorld().getHost();
+                    if (host != null && host.getDailyTaskManager() != null) {
+                        host.getDailyTaskManager().onChallengeSucceeded(
+                                scene, this.getGroup().id, this.getChallengeId());
+                    }
+                });
 
         this.getScene()
                 .triggerDungeonEvent(

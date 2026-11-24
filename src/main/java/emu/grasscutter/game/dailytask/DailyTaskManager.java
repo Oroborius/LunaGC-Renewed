@@ -62,8 +62,9 @@ public class DailyTaskManager {
     private static final String SUPPORTED_TASK_TYPE =
             "DAILY_TASK_SCENE";
 
-    private static final String SUPPORTED_FINISH_TYPE =
-            "DAILY_FINISH_MONSTER_NUM";
+    private static final String MONSTER_FINISH_TYPE = "DAILY_FINISH_MONSTER_NUM";
+    private static final String CHALLENGE_FINISH_TYPE = "DAILY_FINISH_CHALLENGE";
+    private static final Set<Integer> BALLOON_TASK_IDS = Set.of(10700);
 
 	private static final double DAILY_GROUP_LOAD_RADIUS = 500.0;
 	private static final double DAILY_GROUP_UNLOAD_RADIUS = 1200.0;
@@ -408,7 +409,11 @@ public class DailyTaskManager {
 	private static boolean isBaseSupportedTask(DailyTaskData data) {
 		return data != null
 				&& SUPPORTED_TASK_TYPE.equals(data.getType())
-				&& SUPPORTED_FINISH_TYPE.equals(data.getFinishType())
+				&& (MONSTER_FINISH_TYPE.equals(data.getFinishType())
+                        || (CHALLENGE_FINISH_TYPE.equals(data.getFinishType())
+                                && BALLOON_TASK_IDS.contains(data.getId())
+                                && data.getFinishParam1() > 0
+                                && data.getFinishParam2() > 0))
 				&& data.getFinishProgress() > 0
 				&& data.getTaskRewardId() > 0
 				&& data.getNewGroupVec() != null
@@ -1103,7 +1108,7 @@ public class DailyTaskManager {
 					GameData.getDailyTaskDataMap()
 							.get(task.getTaskId());
 
-			if (!isSupportedTask(data)) {
+			if (!isSupportedTask(data) || !MONSTER_FINISH_TYPE.equals(data.getFinishType())) {
 				continue;
 			}
 
@@ -1429,6 +1434,21 @@ public class DailyTaskManager {
 						task.getFinishProgress(),
 						data.getNewGroupVec());
 	}
+
+    public synchronized void onChallengeSucceeded(Scene scene, int groupId, int challengeId) {
+        if (this.player == null || this.player.getScene() != scene
+                || scene.getId() != TEYVAT_SCENE_ID || this.dailyTasks == null) {
+            return;
+        }
+
+        for (var task : this.dailyTasks) {
+            var data = GameData.getDailyTaskDataMap().get(task.getTaskId());
+            if (isSupportedTask(data) && CHALLENGE_FINISH_TYPE.equals(data.getFinishType())
+                    && data.getFinishParam1() == challengeId && data.getFinishParam2() == groupId) {
+                this.finishDailyTask(task.getTaskId());
+            }
+        }
+    }
 
 	public synchronized boolean finishDailyTask(int taskId) {
 		DailyTask task =

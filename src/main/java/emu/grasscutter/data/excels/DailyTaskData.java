@@ -15,6 +15,8 @@ public class DailyTaskData extends GameResource {
     private List<Integer> newGroupVec;
     private String finishType;
     private int finishProgress;
+    private int finishParam1;
+    private int finishParam2;
     private int taskRewardId;
 
     @Override
