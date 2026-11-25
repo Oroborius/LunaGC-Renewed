@@ -17,6 +17,8 @@ public class GachaBanner {
     static final int[][] DEFAULT_WEIGHTS_5 = {{1, 75}, {73, 150}, {90, 10000}};
     static final int[][] DEFAULT_WEIGHTS_5_CHARACTER = {{1, 80}, {73, 80}, {90, 10000}};
     static final int[][] DEFAULT_WEIGHTS_5_WEAPON = {{1, 100}, {62, 100}, {73, 7800}, {80, 10000}};
+    // Chronicled Wish: 0.6% base 5-star rate with soft pity from 73 and a guarantee at 90.
+    static final int[][] DEFAULT_WEIGHTS_5_CHRONICLE = {{1, 60}, {73, 60}, {90, 10000}};
     static final int[] DEFAULT_FALLBACK_ITEMS_4_POOL_1 = {
         1014, 1020, 1023, 1024, 1025, 1027, 1031, 1032, 1034, 1036, 1039, 1043, 1044, 1045, 1048, 1053,
         1055, 1056, 1059, 1064, 1065, 1067, 1068, 1072
@@ -356,8 +358,8 @@ public class GachaBanner {
         CHRONICLE(
                 500,
                 223,
-                DEFAULT_WEIGHTS_4_WEAPON,
-                DEFAULT_WEIGHTS_5_WEAPON,
+                DEFAULT_WEIGHTS_4,
+                DEFAULT_WEIGHTS_5_CHRONICLE,
                 50,
                 50,
                 EMPTY_POOL,

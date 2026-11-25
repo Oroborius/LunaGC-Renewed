@@ -104,5 +104,7 @@
   "poolBalanceWeights4":[[1,255],[17,255],[21,10455]],
   "poolBalanceWeights5":[[1,30],[147,150],[181,10230]],
   "bannerType":"CHRONICLE",
-  "autoStripRateUpFromFallback":false
+  "autoStripRateUpFromFallback":false,
+  "eventChance4":50,
+  "eventChance5":50
 }]
