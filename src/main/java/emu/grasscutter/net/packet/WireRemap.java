@@ -61,6 +61,7 @@ public final class WireRemap {
         recv(PacketOpcodes.SetPlayerPropReq, 11, 14); // prop_list
         recv(PacketOpcodes.GetFriendShowAvatarInfoReq, 6, 4); // uid
         recv(PacketOpcodes.CombineReq, 13, 7, 4, 12); // avatar_guid, combine_count (combine_id is 8 on both)
+        recv(PacketOpcodes.HomeKickPlayerReq, 1, 8, 15, 2); // target_uid, is_kick_all
     }
 
     public static byte[] outgoing(int opcode, byte[] data) {

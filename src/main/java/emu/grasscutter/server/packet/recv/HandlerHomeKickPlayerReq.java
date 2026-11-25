@@ -13,6 +13,16 @@ public class HandlerHomeKickPlayerReq extends PacketHandler {
         var req = HomeKickPlayerReqOuterClass.HomeKickPlayerReq.parseFrom(payload);
 
         var success = new AtomicBoolean();
+        if (req.getIsKickAll()) {
+            var guests = new java.util.ArrayList<>(session.getPlayer().getCurHomeWorld().getGuests());
+            boolean all = !guests.isEmpty();
+            for (var guest : guests) {
+                all &= session.getServer().getHomeWorldMPSystem().kickPlayerFromHome(session.getPlayer(), guest.getUid());
+            }
+            session.send(
+                    new PacketHomeKickPlayerRsp(all ? 0 : RetcodeOuterClass.Retcode.RET_FAIL_VALUE, req));
+            return;
+        }
         session.getPlayer().getCurHomeWorld().getGuests().stream()
                 .filter(player -> player.getUid() == req.getTargetUid())
                 .findFirst()
