@@ -33,7 +33,14 @@ public final class WireRemap {
 
     static {
         // server field, client field
-        send(PacketOpcodes.SceneDataNotify, 1, 9); // map_layer_info
+        send(PacketOpcodes.SceneDataNotify, 1, 9, 8, 1, 12, 7); // map_layer_info, scene_tag_id_list, level_config_name_list
+        send(PacketOpcodes.ChapterStateNotify, 8, 6, 14, 10); // chapter_id, chapter_state
+        send(PacketOpcodes.ActivityInfoNotify, 10, 14); // activity_info
+        // ActivityScheduleInfoNotify is intentionally NOT remapped yet: its schedule entries use
+        // client fields {2,5,6,10,12} while the generated entry type writes {3,4,5,7,13}; delivering
+        // the list with the old entry layout makes the client fail while loading the scene.
+        send(PacketOpcodes.GetChatEmojiCollectionRsp, 10, 11, 2, 13); // chat_emoji_collection_data, retcode
+        send(PacketOpcodes.GetPlayerBlacklistRsp, 13, 5, 15, 14); // retcode, blacklist
         send(PacketOpcodes.WindSeedType1Notify, 11, 6); // payload
         send(PacketOpcodes.BuyGoodsRsp, 11, 5, 5, 8, 15, 14); // retcode, goods, goods_list
         send(PacketOpcodes.GetWidgetSlotRsp, 12, 8, 14, 15); // retcode, slot_list
