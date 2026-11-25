@@ -20,7 +20,7 @@ public class ExecRollbackQuest extends QuestExecHandler {
         var targetPosition = targetQuest.getMainQuest().rewindTo(targetQuest, true);
         if (targetPosition == null) {
             // Rolled back without a rewind position: the player stays where they are.
-            return targetQuest.getState() == QuestState.QUEST_STATE_UNFINISHED;
+            return targetQuest.getState() != QuestState.QUEST_STATE_FINISHED;
         }
         quest.getOwner().getPosition().set(targetPosition.get(0));
         quest.getOwner().getRotation().set(targetPosition.get(1));
