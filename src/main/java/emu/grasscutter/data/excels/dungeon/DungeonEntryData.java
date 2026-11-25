@@ -14,6 +14,8 @@ public class DungeonEntryData extends GameResource {
 
     private int dungeonEntryId;
     private int sceneId;
+    /** Listed on the Domains page of the Adventurer Handbook. */
+    private boolean isShowInAdvHandbook;
     private DungunEntryType type;
     private DungeonEntryCondCombType condComb;
     private List<DungeonEntryCondition> satisfiedCond;

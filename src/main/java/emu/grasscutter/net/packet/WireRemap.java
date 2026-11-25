@@ -49,7 +49,6 @@ public final class WireRemap {
         send(PacketOpcodes.TakeAchievementRewardRsp, 1, 5, 9, 12, 10, 13); // retcode, id_list, item_list
         send(PacketOpcodes.TakeAchievementGoalRewardRsp, 4, 3, 13, 6, 5, 12);
         send(PacketOpcodes.DungeonWayPointActivateRsp, 8, 9, 5, 13); // way_point_id, retcode
-        send(PacketOpcodes.GetDailyDungeonEntryInfoRsp, 3, 8, 5, 12); // retcode, list
         // retcode, avatar_guid, combine_count, combine_id, result list, cost list
         send(PacketOpcodes.CombineRsp, 14, 9, 4, 10, 8, 1, 5, 11, 6, 4, 15, 13);
         send(PacketOpcodes.HomeKickPlayerRsp, 3, 4, 13, 8, 2, 12); // target_uid, retcode, is_kick_all
