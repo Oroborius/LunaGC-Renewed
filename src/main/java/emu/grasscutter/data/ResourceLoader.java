@@ -212,7 +212,7 @@ public final class ResourceLoader {
 
         // ---- Dependent stages: scheduled as soon as their inputs are ready. ----
         val mergedEmbryos =
-                CompletableFuture.allOf(abilityEmbryos, abilityModifiers)
+                CompletableFuture.allOf(abilityEmbryos, abilityModifiers, openConfig)
                         .thenRun(
                                 safeStage(
                                         "MergeDynamicAbilities",
@@ -614,35 +614,62 @@ public final class ResourceLoader {
     }
 
     private static void mergeDynamicAbilitiesIntoEmbryos() {
+        // Abilities granted by constellations and passive talents are attached when they unlock,
+        // so they must not be part of a character's spawn kit.
+        var unlockGated = new HashSet<String>();
+        for (var openConfig : GameData.getOpenConfigEntries().values()) {
+            if (openConfig.getAddAbilities() != null) {
+                unlockGated.addAll(Arrays.asList(openConfig.getAddAbilities()));
+            }
+        }
+
         for (var entry : GameData.getAbilityEmbryoInfo().entrySet()) {
             String avatarName = entry.getKey();
+            String prefix = "Avatar_" + avatarName + "_";
             var embryo = entry.getValue();
             var configured = embryo.getAbilities();
             var abilities = new LinkedHashSet<>(Arrays.asList(configured));
 
-            // Some Columbina configurations repeat abilities and include names from other kits.
-            // Use her character ability definitions to recover the playable set.
-            if ("Columbina".equals(avatarName) && abilities.size() < configured.length
-                    && !abilities.contains("Avatar_Columbina_3C")) {
-                var characterAbilities = parseAbilityModifiers(
-                                getResourcePath("BinOutput/Ability/Temp/AvatarAbilities/ConfigAbility_Avatar_Columbina.json"))
-                        .stream()
-                        .map(data -> data.abilityName)
-                        .filter(name -> name.startsWith("Avatar_Columbina_"))
-                        .toList();
-                if (!characterAbilities.isEmpty()) {
-                    abilities.clear();
-                    abilities.addAll(characterAbilities);
+            // Some character configurations ship a damaged ability list: the same names repeated
+            // many times and mixed with other characters' kits. Rebuild the kit from the
+            // character's own ability definitions instead.
+            if (abilities.size() < configured.length) {
+                var own =
+                        parseAbilityModifiers(
+                                getResourcePath(
+                                        "BinOutput/Ability/Temp/AvatarAbilities/ConfigAbility_Avatar_"
+                                                + avatarName
+                                                + ".json"));
+                var rebuilt = new LinkedHashSet<String>();
+                for (var data : own) {
+                    String name = data.abilityName;
+                    if (name == null || !name.startsWith(prefix) || data.isDynamicAbility) continue;
+                    if (isStoryOnlyAbility(name) || unlockGated.contains(name)) continue;
+                    // Top-level kit entries, plus sub-abilities the configuration really lists.
+                    if (abilities.contains(name) || !name.substring(prefix.length()).contains("_")) {
+                        rebuilt.add(name);
+                    }
+                }
+                if (!rebuilt.isEmpty()) {
+                    abilities = rebuilt;
                 }
             }
 
             for (var ability : GameData.getAbilityDataMap().values()) {
-                if (ability.isDynamicAbility && ability.abilityName.startsWith("Avatar_" + avatarName)) {
+                if (ability.isDynamicAbility
+                        && ability.abilityName.startsWith("Avatar_" + avatarName)
+                        && !isStoryOnlyAbility(ability.abilityName)
+                        && !unlockGated.contains(ability.abilityName)) {
                     abilities.add(ability.abilityName);
                 }
             }
             entry.setValue(new AbilityEmbryoEntry(avatarName, abilities.toArray(String[]::new)));
         }
+    }
+
+    /** Abilities that only belong to story quests (they change the character's look and lock actions). */
+    private static boolean isStoryOnlyAbility(String name) {
+        return name.contains("_MainQuest") || name.endsWith("_Quest") || name.contains("_Quest_");
     }
 
     private static void loadAbilityData(AbilityData data) {
