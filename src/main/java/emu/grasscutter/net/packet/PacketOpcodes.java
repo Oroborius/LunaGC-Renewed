@@ -1827,7 +1827,7 @@ public final class PacketOpcodes {
     public static final int _StrangerChatRsp = 26174;
     public static final int _TakeAllForgeOutputRsp = 21083;
     public static final int TakeAllForgeOutputReq = 25566; // SB-40: identified on the wire (empty, sent on "Claim All")
-    public static final int CraftingAvatarDataNotify = 4061; // crafting avatar lists, sent at login
+    public static final int CraftingAvatarDataNotify = 3787; // crafting avatar lists, sent at login
     public static final int ItemModuleData70Notify = 25355; // SB-30: 7.0 item data notify, tested live (name unknown)
     public static final int ArtifactTransmuterStateNotify = 26781;
     public static final int ReliquaryOfferDefineReq = 1486;
