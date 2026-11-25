@@ -171,6 +171,9 @@ public class GameMainQuest {
 
         this.getOwner().getSession().send(new PacketFinishedParentQuestUpdateNotify(this));
         this.getOwner().getSession().send(new PacketCodexDataUpdateNotify(this));
+        if (emu.grasscutter.data.excels.FetterData.isUnlockQuest(this.getParentQuestId(), true)) {
+            this.getOwner().sendPacket(new PacketAvatarFetterDataNotify(this.getOwner().getAvatars()));
+        }
 
         this.save();
 

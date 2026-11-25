@@ -7,7 +7,7 @@ import java.util.stream.Stream;
 public enum FetterState {
     NONE(0),
     NOT_OPEN(1),
-    OPEN(1),
+    OPEN(2),
     FINISH(3);
 
     private static final Int2ObjectMap<FetterState> map = new Int2ObjectOpenHashMap<>();

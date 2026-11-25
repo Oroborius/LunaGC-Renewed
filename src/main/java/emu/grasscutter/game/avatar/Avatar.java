@@ -1065,7 +1065,8 @@ public class Avatar {
         DatabaseHelper.saveAvatar(this);
     }
 
-    public AvatarInfo toProto() {
+    /** Builds the friendship info, unlocking each story/voice/profile entry only when its open conditions are met. */
+    public AvatarFetterInfo.Builder buildFetterInfo() {
         int fetterLevel = this.getFetterLevel();
         AvatarFetterInfo.Builder avatarFetter = AvatarFetterInfo.newBuilder().setExpLevel(fetterLevel);
 
@@ -1079,14 +1080,77 @@ public class Avatar {
                             avatarFetter.addFetterList(
                                     FetterData.newBuilder()
                                             .setFetterId(fetterId)
-                                            .setFetterState(FetterState.FINISH.getValue())));
+                                            .setFetterState(this.getFetterState(fetterId).getValue())));
         }
 
         int cardId = this.getNameCardId();
 
-        if (this.getPlayer().getNameCardList().contains(cardId)) {
+        if (this.getPlayer() != null && this.getPlayer().getNameCardList().contains(cardId)) {
             avatarFetter.addRewardedFetterLevelList(10);
         }
+
+        return avatarFetter;
+    }
+
+    public FetterState getFetterState(int fetterId) {
+        var data = GameData.getFetterDataMap().get(fetterId);
+        if (data == null || data.getOpenConds() == null) return FetterState.FINISH;
+        for (var cond : data.getOpenConds()) {
+            if (!this.isFetterCondMet(cond)) return FetterState.NOT_OPEN;
+        }
+        return FetterState.FINISH;
+    }
+
+    private boolean isFetterCondMet(emu.grasscutter.data.common.OpenCondData cond) {
+        var type = cond.getCondType();
+        if (type == null) return true;
+        var params = cond.getParamList();
+        int p0 = params != null && params.size() > 0 ? params.get(0) : 0;
+        int p1 = params != null && params.size() > 1 ? params.get(1) : 0;
+        var player = this.getPlayer();
+        switch (type) {
+            case "FETTER_COND_NONE":
+                return true;
+            case "FETTER_COND_NOT_OPEN":
+                return false;
+            case "FETTER_COND_FETTER_LEVEL":
+                return this.getFetterLevel() >= p0;
+            case "FETTER_COND_AVATAR_PROMOTE_LEVEL":
+                return this.getPromoteLevel() >= p0;
+            case "FETTER_COND_FINISH_QUEST":
+                {
+                    if (player == null) return false;
+                    var qm = player.getQuestManager();
+                    if (!qm.isQuestingEnabled()) return true;
+                    var quest = qm.getQuestById(p0);
+                    return quest != null && quest.getState() == emu.grasscutter.game.quest.enums.QuestState.QUEST_STATE_FINISHED;
+                }
+            case "FETTER_COND_FINISH_PARENT_QUEST":
+                {
+                    if (player == null) return false;
+                    var qm = player.getQuestManager();
+                    if (!qm.isQuestingEnabled()) return true;
+                    var mainQuest = qm.getMainQuestById(p0);
+                    return mainQuest != null && mainQuest.isFinished();
+                }
+            case "FETTER_COND_UNLOCK_TRANS_POINT":
+                return player != null && player.getUnlockedScenePoints(p0).contains(p1);
+            case "FETTER_COND_PLAYER_BIRTHDAY":
+                {
+                    if (player == null || player.getBirthday() == null) return false;
+                    var birthday = player.getBirthday();
+                    if (birthday.getDay() <= 0) return false;
+                    var today = java.time.LocalDate.now();
+                    return today.getMonthValue() == birthday.getMonth()
+                            && today.getDayOfMonth() == birthday.getDay();
+                }
+            default:
+                return true;
+        }
+    }
+
+    public AvatarInfo toProto() {
+        AvatarFetterInfo.Builder avatarFetter = this.buildFetterInfo();
 
         AvatarInfo.Builder avatarInfo =
                 AvatarInfo.newBuilder()

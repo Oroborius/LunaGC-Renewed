@@ -611,6 +611,7 @@ public class InventorySystem extends BaseGameSystem {
 
         // Update promote level
         avatar.setPromoteLevel(nextPromoteLevel);
+        player.sendPacket(new PacketAvatarFetterDataNotify(avatar));
 
         // Update proud skills
         Optional.ofNullable(GameData.getAvatarSkillDepotDataMap().get(avatar.getSkillDepotId()))

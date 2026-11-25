@@ -87,6 +87,9 @@ public class GameQuest {
         }
 
         this.getOwner().sendPacket(new PacketQuestListUpdateNotify(this));
+        if (emu.grasscutter.data.excels.FetterData.isUnlockQuest(this.getSubQuestId(), false)) {
+            this.getOwner().sendPacket(new PacketAvatarFetterDataNotify(this.getOwner().getAvatars()));
+        }
 
         if (ChapterData.getBeginQuestChapterMap().containsKey(subQuestId)) {
             this.getOwner()
