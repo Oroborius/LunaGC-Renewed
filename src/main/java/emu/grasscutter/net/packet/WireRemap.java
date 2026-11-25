@@ -36,9 +36,8 @@ public final class WireRemap {
         send(PacketOpcodes.SceneDataNotify, 1, 9, 8, 1, 12, 7); // map_layer_info, scene_tag_id_list, level_config_name_list
         send(PacketOpcodes.ChapterStateNotify, 8, 6, 14, 10); // chapter_id, chapter_state
         send(PacketOpcodes.ActivityInfoNotify, 10, 14); // activity_info
-        // ActivityScheduleInfoNotify is intentionally NOT remapped yet: its schedule entries use
-        // client fields {2,5,6,10,12} while the generated entry type writes {3,4,5,7,13}; delivering
-        // the list with the old entry layout makes the client fail while loading the scene.
+        // ActivityScheduleInfoNotify is not remapped here: its nested entries also changed numbers,
+        // so PacketActivityScheduleInfoNotify writes the 7.0 layout directly.
         send(PacketOpcodes.GetChatEmojiCollectionRsp, 10, 11, 2, 13); // chat_emoji_collection_data, retcode
         send(PacketOpcodes.GetPlayerBlacklistRsp, 13, 5, 15, 14); // retcode, blacklist
         send(PacketOpcodes.WindSeedType1Notify, 11, 6); // payload
