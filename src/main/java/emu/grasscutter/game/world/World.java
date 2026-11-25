@@ -465,9 +465,14 @@ public class World implements Iterable<Player> {
             return true;
         }
 
+        // Don't deregister scenes if the player is going to tp back into them. The flag is put back
+        // once the player is in again; otherwise a domain the player re-spawned in (revive,
+        // restart point) was never torn down when they left and the next entry reused its used-up
+        // groups and triggers.
+        boolean sameScene = oldScene != null && oldScene == newScene;
+        boolean keptWhenEmpty = sameScene && oldScene.isDontDestroyWhenEmpty();
         if (oldScene != null) {
-            // Don't deregister scenes if the player is going to tp back into them
-            if (oldScene == newScene) {
+            if (sameScene) {
                 oldScene.setDontDestroyWhenEmpty(true);
             }
             var dungeon = oldScene.getDungeonManager();
@@ -480,6 +485,9 @@ public class World implements Iterable<Player> {
 
         if (newScene != null) {
             newScene.addPlayer(player);
+            if (sameScene) {
+                newScene.setDontDestroyWhenEmpty(keptWhenEmpty);
+            }
 
             player.getTeamManager().applyAbilities(newScene);
 
