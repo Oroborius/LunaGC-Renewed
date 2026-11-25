@@ -32,6 +32,9 @@ import lombok.*;
 
 @Entity
 public final class TeamManager extends BasePlayerDataManager {
+    // Set when a full party wipe was reported to quests; cleared once anyone is up again.
+    @lombok.Getter @lombok.Setter private transient boolean teamWipeReported;
+
     @Transient private final List<EntityAvatar> avatars;
     @Transient @Getter private final Set<EntityBaseGadget> gadgets;
     @Transient @Getter private final IntSet teamResonances;

@@ -149,17 +149,21 @@ public class EntityAvatar extends GameEntity {
         this.notifyTeamWipeIfNeeded();
     }
 
-    // Set once this avatar's death has been reported as the one that wiped the team.
-    private transient boolean teamWipeReported;
 
     /** Quest steps that fail on a party wipe: report it once, when the last active avatar falls. */
     private void notifyTeamWipeIfNeeded() {
-        if (this.teamWipeReported || this.isAlive()) return;
+        if (this.isAlive()) return;
         var owner = this.getPlayer();
         if (owner == null || owner.getQuestManager() == null || owner.getTeamManager() == null) return;
-        var team = owner.getTeamManager().getActiveTeam();
-        if (!team.isEmpty() && team.stream().allMatch(member -> member != null && !member.isAlive())) {
-            this.teamWipeReported = true;
+        var teamManager = owner.getTeamManager();
+        var team = teamManager.getActiveTeam();
+        if (team.isEmpty() || !team.stream().allMatch(member -> member != null && !member.isAlive())) {
+            // Someone is still standing: the next time everyone is down is a new wipe.
+            teamManager.setTeamWipeReported(false);
+            return;
+        }
+        if (!teamManager.isTeamWipeReported()) {
+            teamManager.setTeamWipeReported(true);
             Grasscutter.getLogger().debug("TEAM_DEAD uid={} avatar={}", owner.getUid(), this.getAvatar().getAvatarId());
             owner.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_TEAM_DEAD, 1);
         }
@@ -175,7 +179,6 @@ public class EntityAvatar extends GameEntity {
     }
 
     public void revive() {
-        this.teamWipeReported = false;
         this.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, 1f);
         this.setDead(false);
     }
@@ -190,7 +193,6 @@ public class EntityAvatar extends GameEntity {
 
         if (currentHp > 0 && this.isDead()) {
             this.setDead(false);
-            this.teamWipeReported = false;
             mute = false;
         }
 
