@@ -305,6 +305,13 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
             return false;
         }
 
+        // Statues of The Seven are recognised from their gadget, whichever path unlocks them.
+        var pointData = scenePointEntry.getPointData();
+        var gadget = GameData.getGadgetDataMap().get(pointData.getGadgetId());
+        if (gadget != null && gadget.getJsonName() != null && gadget.getJsonName().contains("Goddess")) {
+            isStatue = true;
+        }
+
         // Give primogems  and Adventure EXP for unlocking.
         this.player.getInventory().addItem(201, 5, ActionReason.UnlockPointReward);
         this.player.getInventory().addItem(102, isStatue ? 50 : 10, ActionReason.UnlockPointReward);
@@ -325,6 +332,13 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
 
         // Send packet.
         this.player.sendPacket(new PacketScenePointUnlockNotify(sceneId, pointId));
+
+        // Activating a statue reveals the map area it stands in.
+        if (isStatue
+                && pointData.getAreaId() > 0
+                && !this.player.getUnlockedSceneAreas(sceneId).contains(pointData.getAreaId())) {
+            this.unlockSceneArea(sceneId, pointData.getAreaId());
+        }
         ProgressTriggers.onStateChanged(this.player);
         return true;
     }
