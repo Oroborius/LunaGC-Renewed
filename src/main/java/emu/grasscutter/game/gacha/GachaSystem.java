@@ -525,8 +525,9 @@ public class GachaSystem extends BaseGameSystem {
             GachaBanner banner,
             PlayerGachaBannerInfo gachaInfo) {
         int itemId = 0;
-        boolean epitomized =
-                (banner.hasEpitomized()) && (rarity == 5) && (gachaInfo.getWishItemId() != 0);
+        int target = banner.hasEpitomized() && rarity == 5
+                ? gachaInfo.getWishItemForSchedule(banner.getScheduleId(), featured)
+                : 0;
         boolean pityEpitomized =
                 (gachaInfo.getFailedChosenItemPulls()
                         >= banner.getWishMaxProgress()); // Maximum fate points reached
@@ -536,10 +537,10 @@ public class GachaSystem extends BaseGameSystem {
                 (this.randomRange(1, 100) <= banner.getEventChance(rarity)); // Won this coinflip
         boolean pullFeatured = pityFeatured || rollFeatured;
 
-        if (epitomized && pityEpitomized) { // Auto pick item when epitomized points reached
+        if (target != 0 && pityEpitomized) { // Auto pick item when epitomized points reached
             gachaInfo.setFailedFeaturedItemPulls(
                     rarity, 0); // Epitomized item will always be a featured one
-            itemId = gachaInfo.getWishItemId();
+            itemId = target;
         } else {
             if (pullFeatured && (featured.length > 0)) {
                 gachaInfo.setFailedFeaturedItemPulls(rarity, 0);
@@ -552,8 +553,8 @@ public class GachaSystem extends BaseGameSystem {
             }
         }
 
-        if (epitomized) {
-            if (itemId == gachaInfo.getWishItemId()) { // Reset epitomized points when got wished item
+        if (target != 0) {
+            if (itemId == target) { // Reset epitomized points when got wished item
                 gachaInfo.setFailedChosenItemPulls(0);
             } else { // Add epitomized points if not get wished item
                 gachaInfo.addFailedChosenItemPulls(1);
@@ -592,7 +593,7 @@ public class GachaSystem extends BaseGameSystem {
         }
 
         var state = player.getGachaInfo().getBannerInfo(banner, player.getUid());
-        if (banner.getBannerType() == BannerType.CHRONICLE) state.useWishSchedule(schedule);
+        state.useWishSchedule(schedule, banner.getRateUpItems5());
         Retcode result = Retcode.RET_SUCC;
         if (target != 0 && Arrays.stream(banner.getRateUpItems5()).noneMatch(id -> id == target)) {
             result = Retcode.RET_GACHA_WISH_INVALID_ITEM;
@@ -691,13 +692,12 @@ public class GachaSystem extends BaseGameSystem {
 
         // Check against total limit
         PlayerGachaBannerInfo gachaInfo = player.getGachaInfo().getBannerInfo(banner, player.getUid());
-        if (banner.getBannerType() == BannerType.CHRONICLE) {
-            gachaInfo.useWishSchedule(scheduleId);
-            int target = gachaInfo.getWishItemId();
-            if (target == 0 || Arrays.stream(banner.getRateUpItems5()).noneMatch(id -> id == target)) {
-                player.sendPacket(new PacketDoGachaRsp(Retcode.RET_GACHA_WISH_IS_NEEDED_BEFORE_GACHA));
-                return;
-            }
+        if (banner.hasEpitomized()) {
+            gachaInfo.useWishSchedule(scheduleId, banner.getRateUpItems5());
+        }
+        if (banner.getBannerType() == BannerType.CHRONICLE && gachaInfo.getWishItemId() == 0) {
+            player.sendPacket(new PacketDoGachaRsp(Retcode.RET_GACHA_WISH_IS_NEEDED_BEFORE_GACHA));
+            return;
         }
         // Call pre-PlayerWishEvent.
         var event =
