@@ -212,7 +212,7 @@ public final class ResourceLoader {
 
         // ---- Dependent stages: scheduled as soon as their inputs are ready. ----
         val mergedEmbryos =
-                CompletableFuture.allOf(abilityEmbryos, abilityModifiers, openConfig)
+                CompletableFuture.allOf(abilityEmbryos, abilityModifiers, openConfig, excels)
                         .thenRun(
                                 safeStage(
                                         "MergeDynamicAbilities",
@@ -616,9 +616,12 @@ public final class ResourceLoader {
     private static void mergeDynamicAbilitiesIntoEmbryos() {
         // Abilities granted by constellations and passive talents are attached when they unlock,
         // so they must not be part of a character's spawn kit.
+        var unlockConfigs = new HashSet<String>();
+        GameData.getAvatarTalentDataMap().values().forEach(t -> unlockConfigs.add(t.getOpenConfig()));
+        GameData.getProudSkillDataMap().values().forEach(p -> unlockConfigs.add(p.getOpenConfig()));
         var unlockGated = new HashSet<String>();
         for (var openConfig : GameData.getOpenConfigEntries().values()) {
-            if (openConfig.getAddAbilities() != null) {
+            if (openConfig.getAddAbilities() != null && unlockConfigs.contains(openConfig.getName())) {
                 unlockGated.addAll(Arrays.asList(openConfig.getAddAbilities()));
             }
         }
