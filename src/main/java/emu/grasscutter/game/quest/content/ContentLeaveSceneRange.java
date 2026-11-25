@@ -26,7 +26,15 @@ public class ContentLeaveSceneRange extends BaseContent {
         var scene = player.getScene();
         if (scene == null || scene.getId() != expected[0]) return false;
         var center = parsePoint(condition.getParamStr(), expected[0]);
-        return center != null && player.getPosition().computeDistance(center) > expected[1];
+        double distance = center == null ? -1 : player.getPosition().computeDistance(center);
+        emu.grasscutter.Grasscutter.getLogger()
+                .debug(
+                        "LEAVE_SCENE_RANGE quest={} centre={} distance={} radius={}",
+                        quest.getSubQuestId(),
+                        center,
+                        distance,
+                        expected[1]);
+        return center != null && distance > expected[1];
     }
 
     static Position parsePoint(String spec, int sceneId) {

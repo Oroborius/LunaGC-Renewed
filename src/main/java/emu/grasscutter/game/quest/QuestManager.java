@@ -473,7 +473,18 @@ public final class QuestManager extends BasePlayerManager {
                     quest -> {
                         if (quest.getState() != QuestState.QUEST_STATE_UNFINISHED) return;
                         for (var region : quest.getEnterRegions(scene.getId())) {
-                            if (region.contains(position)) this.getPlayer().onEnterRegion(region);
+                            boolean inside = region.contains(position);
+                            Grasscutter.getLogger()
+                                    .debug(
+                                            "Quest region check uid={} quest={} region={}/{} at {} player {} inside={}",
+                                            this.getPlayer().getUid(),
+                                            quest.getSubQuestId(),
+                                            region.getGroupId(),
+                                            region.config_id,
+                                            region.pos,
+                                            position,
+                                            inside);
+                            if (inside) this.getPlayer().onEnterRegion(region);
                         }
                     });
         } catch (Exception e) {
