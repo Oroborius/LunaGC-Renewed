@@ -122,6 +122,16 @@ public class MonsterData extends GameResource {
      */
     public int resolveSpecialNameId(int scriptSpecialNameId) {
         if (isValidSpecialName(scriptSpecialNameId)) return scriptSpecialNameId;
+        // Legacy ids number the story boss names in order (1, 2 = Stormterror, 5 = Childe,
+        // 7 = La Signora ...); the current boss names are the 20xxxxx entries in the same order.
+        if (scriptSpecialNameId > 0) {
+            int[] bossNames =
+                    GameData.getMonsterSpecialNameDataMap().keySet().intStream()
+                            .filter(id -> id >= 2_010_000 && id < 2_020_000)
+                            .sorted()
+                            .toArray();
+            if (scriptSpecialNameId <= bossNames.length) return bossNames[scriptSpecialNameId - 1];
+        }
         return this.specialNameId;
     }
 
