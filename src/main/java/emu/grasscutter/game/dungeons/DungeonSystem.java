@@ -188,15 +188,26 @@ public final class DungeonSystem extends BaseGameSystem {
         player.getWorld().queueTransferPlayerToScene(player, prevScene, prevPos, 200);
     }
 
-    public void restartDungeon(Player player) {
-        var scene = player.getScene();
+    /** Restarts the player's domain run. Returns true once the player is in a fresh run. */
+    public boolean restartDungeon(Player player) {
+        var scene = player == null ? null : player.getScene();
         if (scene == null) {
-            return;
+            return false;
         }
         var dungeonManager = scene.getDungeonManager();
         if (dungeonManager == null || dungeonManager.getDungeonData() == null) {
-            return;
+            return false;
         }
+        // One restart at a time per run (a repeated request must not tear down the new run).
+        synchronized (dungeonManager) {
+            if (player.getScene() != scene || scene.getDungeonManager() != dungeonManager) {
+                return false;
+            }
+            return this.restartDungeon(player, scene, dungeonManager);
+        }
+    }
+
+    private boolean restartDungeon(Player player, Scene scene, DungeonManager dungeonManager) {
         var dungeonData = dungeonManager.getDungeonData();
         var sceneId = dungeonData.getSceneId();
         var isTower = dungeonManager.isTowerDungeon();
@@ -212,7 +223,8 @@ public final class DungeonSystem extends BaseGameSystem {
 
         // Force teardown so the scene is rebuilt fresh instead of reused stale.
         scene.setDontDestroyWhenEmpty(false);
-        scene.getPlayers().forEach(scene::removePlayer);
+        // Snapshot first: removing a player changes the scene's player list.
+        List.copyOf(scene.getPlayers()).forEach(scene::removePlayer);
 
         if (player.getWorld().transferPlayerToScene(player, sceneId, dungeonData)) {
             scene = player.getScene();
@@ -227,6 +239,8 @@ public final class DungeonSystem extends BaseGameSystem {
 				MissingDomainFallbackManager.install(scene, dungeonData);
                 scene.addDungeonSettleObserver(basicDungeonSettleObserver);
             }
+            return true;
         }
+        return false;
     }
 }
