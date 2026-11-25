@@ -137,6 +137,7 @@ public class EntityAvatar extends GameEntity {
         this.killedType = PlayerDieType.PlayerDieType_PLAYER_DIE_KILL_BY_MONSTER;
         this.killedBy = killerId;
         clearEnergy(ChangeEnergyReason.ChangeEnergyReason_CHANGE_ENERGY_NONE);
+        this.notifyTeamWipeIfNeeded();
     }
 
     public void onDeath(PlayerDieType dieType, int killerId) {
@@ -145,6 +146,22 @@ public class EntityAvatar extends GameEntity {
         this.killedType = dieType;
         this.killedBy = killerId;
         clearEnergy(ChangeEnergyReason.ChangeEnergyReason_CHANGE_ENERGY_NONE);
+        this.notifyTeamWipeIfNeeded();
+    }
+
+    // Set once this avatar's death has been reported as the one that wiped the team.
+    private transient boolean teamWipeReported;
+
+    /** Quest steps that fail on a party wipe: report it once, when the last active avatar falls. */
+    private void notifyTeamWipeIfNeeded() {
+        if (this.teamWipeReported || this.isAlive()) return;
+        var owner = this.getPlayer();
+        if (owner == null || owner.getQuestManager() == null || owner.getTeamManager() == null) return;
+        var team = owner.getTeamManager().getActiveTeam();
+        if (!team.isEmpty() && team.stream().allMatch(member -> member != null && !member.isAlive())) {
+            this.teamWipeReported = true;
+            owner.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_TEAM_DEAD, 1);
+        }
     }
 
     @Override
@@ -157,6 +174,7 @@ public class EntityAvatar extends GameEntity {
     }
 
     public void revive() {
+        this.teamWipeReported = false;
         this.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, 1f);
         this.setDead(false);
     }
@@ -171,6 +189,7 @@ public class EntityAvatar extends GameEntity {
 
         if (currentHp > 0 && this.isDead()) {
             this.setDead(false);
+            this.teamWipeReported = false;
             mute = false;
         }
 
