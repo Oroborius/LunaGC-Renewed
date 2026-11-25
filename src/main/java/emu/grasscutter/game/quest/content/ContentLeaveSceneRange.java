@@ -1,0 +1,48 @@
+package emu.grasscutter.game.quest.content;
+
+import static emu.grasscutter.game.quest.enums.QuestContent.QUEST_CONTENT_LEAVE_SCENE_RANGE;
+
+import emu.grasscutter.data.excels.quest.QuestData;
+import emu.grasscutter.game.quest.*;
+import emu.grasscutter.game.world.Position;
+import java.util.regex.Pattern;
+
+/**
+ * Met once the player is in scene param[0] and farther than param[1] from the point given in the
+ * param string ("[scene_point:x,y,z,...]"). Usually a fail condition ("you left the area").
+ */
+@QuestValueContent(QUEST_CONTENT_LEAVE_SCENE_RANGE)
+public class ContentLeaveSceneRange extends BaseContent {
+    private static final Pattern POINT =
+            Pattern.compile("\\[(\\d+)_[^:]+:([^,]+),([^,]+),([^,\\]]+)(?:,[^\\]]*)?\\]");
+
+    @Override
+    public boolean execute(
+            GameQuest quest, QuestData.QuestContentCondition condition, String paramStr, int... params) {
+        var expected = condition.getParam();
+        if (expected == null || expected.length < 2 || expected[1] < 0) return false;
+        if (params.length > 0 && params[0] != expected[0]) return false;
+        var player = quest.getOwner();
+        var scene = player.getScene();
+        if (scene == null || scene.getId() != expected[0]) return false;
+        var center = parsePoint(condition.getParamStr(), expected[0]);
+        return center != null && player.getPosition().computeDistance(center) > expected[1];
+    }
+
+    static Position parsePoint(String spec, int sceneId) {
+        if (spec == null) return null;
+        var match = POINT.matcher(spec.trim());
+        if (!match.matches()) return null;
+        try {
+            if (Integer.parseInt(match.group(1)) != sceneId) return null;
+            float x = Float.parseFloat(match.group(2));
+            float y = Float.parseFloat(match.group(3));
+            float z = Float.parseFloat(match.group(4));
+            return Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z)
+                    ? new Position(x, y, z)
+                    : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+}

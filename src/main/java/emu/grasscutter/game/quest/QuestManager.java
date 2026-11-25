@@ -446,7 +446,17 @@ public final class QuestManager extends BasePlayerManager {
         this.checkTimeVars();
         // trigger game time tick for quests
         this.queueEvent(QuestContent.QUEST_CONTENT_GAME_TIME_TICK);
+
+        // "Leave the area" conditions are position based: re-check them at most once a second.
+        long now = System.currentTimeMillis();
+        var scene = this.getPlayer().getScene();
+        if (scene != null && now >= this.nextRangeCheckTime) {
+            this.nextRangeCheckTime = now + 1000;
+            this.queueEvent(QuestContent.QUEST_CONTENT_LEAVE_SCENE_RANGE, scene.getId());
+        }
     }
+
+    private transient long nextRangeCheckTime;
 
     private void checkTimeVars() {
         val currentDays = player.getWorld().getTotalGameTimeDays();
