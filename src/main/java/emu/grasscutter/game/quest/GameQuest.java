@@ -51,7 +51,7 @@ public class GameQuest {
         this.mainQuestId = questData.getMainId();
         this.questData = questData;
         this.state = QuestState.QUEST_STATE_UNSTARTED;
-        this.triggerData = new HashMap<>();
+        this.triggerData = null; // built from the quest data on first use
         this.triggers = new HashMap<>();
         this.finishProgressList = new int[questData.getFinishCond().size()];
         this.failProgressList = new int[questData.getFailCond().size()];
