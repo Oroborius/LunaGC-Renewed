@@ -55,9 +55,11 @@ public final class QuestManager extends BasePlayerManager {
         super(player);
 
         this.player = player;
-        this.mainQuests = new Int2ObjectOpenHashMap<>();
+        // Quest events run on the quest event thread while login, commands and packets run on
+        // session threads; both change these maps, so they must not be plain hash maps.
+        this.mainQuests = Int2ObjectMaps.synchronize(new Int2ObjectOpenHashMap<>());
         this.loggedQuests = new ArrayList<>();
-        this.acceptProgressLists = new Int2ObjectOpenHashMap<>();
+        this.acceptProgressLists = Int2ObjectMaps.synchronize(new Int2ObjectOpenHashMap<>());
 
         if (DEBUG) {
             this.loggedQuests.addAll(
@@ -645,7 +647,11 @@ public final class QuestManager extends BasePlayerManager {
 
     // TODO
     public void forEachActiveQuest(Consumer<GameQuest> callback) {
-        for (var mainQuest : getMainQuests().values()) {
+        List<GameMainQuest> snapshot;
+        synchronized (this.mainQuests) {
+            snapshot = List.copyOf(this.mainQuests.values());
+        }
+        for (var mainQuest : snapshot) {
             for (var quest : mainQuest.getChildQuests().values()) {
                 if (quest.getState() != QuestState.QUEST_STATE_FINISHED) {
                     callback.accept(quest);
