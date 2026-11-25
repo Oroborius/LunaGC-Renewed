@@ -1829,6 +1829,10 @@ public final class PacketOpcodes {
     public static final int TakeAllForgeOutputReq = 25566; // SB-40: identified on the wire (empty, sent on "Claim All")
     public static final int ItemModuleData70Notify = 25355; // SB-30: 7.0 item data notify, tested live (name unknown)
     public static final int ArtifactTransmuterStateNotify = 26781;
+    public static final int ReliquaryOfferDefineReq = 1486;
+    public static final int ReliquaryOfferDefineRsp = 465;
+    public static final int ReliquaryOfferExtractReq = 7873;
+    public static final int ReliquaryOfferExtractRsp = 23850;
     public static final int _TakeBeyondBattlePassMissionPointReq = 28026;
     public static final int _TakeBeyondBattlePassMissionPointRsp = 2255;
     public static final int _TakeBeyondBattlePassRewardReq = 421;

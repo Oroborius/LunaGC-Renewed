@@ -97,6 +97,8 @@ public enum ActionReason {
     HomeDefaultFurniture(100),
     ActivityCond(101),
     BattlePassNotify(102),
+    ReliquaryOffering(127),
+    ReliquaryPurchase(128),
     PlayerUseItem(1001),
     DropItem(1002),
     WeaponUpgrade(1011),

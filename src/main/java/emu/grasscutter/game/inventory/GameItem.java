@@ -51,6 +51,11 @@ public class GameItem {
     // Relic
     @Getter @Setter private int mainPropId;
     @Getter private List<Integer> appendPropIdList;
+    // Artifact Transmuter: substat affixes chosen when the artifact was defined. The chosen
+    // substats share a guaranteed number of upgrades; definedAppendBase is the substat count the
+    // artifact was created with, used to know how many upgrade rolls are still to come.
+    @Getter private List<Integer> purchasedAppendPropIdList;
+    @Getter private int definedAppendBase;
 
     @Getter @Setter private int equipCharacter;
     @Transient @Getter @Setter private EntityWeapon weaponEntity;
@@ -243,6 +248,14 @@ public class GameItem {
         // Build whitelist
         Set<FightProperty> whitelist = this.getAppendFightProperties();
 
+        // Defined artifacts: the chosen substats must receive their guaranteed upgrades by max
+        // level. Rolls stay random until the remaining rolls are needed to meet the guarantee.
+        Set<FightProperty> forced = this.getDefinedPropsNeedingUpgrade();
+        if (!forced.isEmpty()) {
+            forced.retainAll(whitelist);
+            if (!forced.isEmpty()) whitelist = forced;
+        }
+
         // Build random list
         WeightedList<ReliquaryAffixData> randomList = new WeightedList<>();
         for (ReliquaryAffixData affix : affixList) {
@@ -254,6 +267,36 @@ public class GameItem {
         // Add random stat
         ReliquaryAffixData affixData = randomList.next();
         this.appendPropIdList.add(affixData.getId());
+    }
+
+    /** Number of upgrade rolls that must land on the defined (chosen) substats. */
+    public static final int DEFINED_UPGRADE_GUARANTEE = 2;
+
+    /** Marks this artifact as defined at the Artifact Transmuter with the chosen substat affixes. */
+    public void markAsDefinedReliquary(List<Integer> chosenAffixIds) {
+        this.purchasedAppendPropIdList = new ArrayList<>(chosenAffixIds);
+        this.definedAppendBase = this.appendPropIdList == null ? 0 : this.appendPropIdList.size();
+    }
+
+    private Set<FightProperty> getDefinedPropsNeedingUpgrade() {
+        Set<FightProperty> defs = new HashSet<>();
+        if (this.purchasedAppendPropIdList == null || this.purchasedAppendPropIdList.isEmpty()) {
+            return defs;
+        }
+        for (int id : this.purchasedAppendPropIdList) {
+            ReliquaryAffixData affix = GameData.getReliquaryAffixDataMap().get(id);
+            if (affix != null) defs.add(affix.getFightProp());
+        }
+        int hits = 0;
+        for (int id : this.appendPropIdList) {
+            ReliquaryAffixData affix = GameData.getReliquaryAffixDataMap().get(id);
+            if (affix != null && defs.contains(affix.getFightProp())) hits++;
+        }
+        int needed = DEFINED_UPGRADE_GUARANTEE - Math.max(0, hits - defs.size());
+        int milestones = Math.max(0, (this.itemData.getMaxLevel() - 1) / 4);
+        int remaining = this.definedAppendBase + milestones - this.appendPropIdList.size();
+        if (needed <= 0 || needed < remaining) defs.clear();
+        return defs;
     }
 
     @PostLoad
@@ -325,6 +368,9 @@ public class GameItem {
                         .setPromoteLevel(this.getPromoteLevel())
                         .setMainPropId(this.getMainPropId())
                         .addAllAppendPropIdList(this.getAppendPropIdList());
+        if (this.purchasedAppendPropIdList != null) {
+            relic.addAllPurchasedAppendPropIdList(this.purchasedAppendPropIdList);
+        }
 
         return relic.build();
     }

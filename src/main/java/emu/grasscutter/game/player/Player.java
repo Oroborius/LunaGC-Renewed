@@ -97,6 +97,7 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter private Position rotation;
     @Getter private PlayerBirthday birthday;
     @Getter private PlayerCodex codex;
+    @Getter @Setter private emu.grasscutter.game.systems.ArtifactTransmuterSystem.State transmuterState;
     @Getter @Setter private boolean showAvatars;
     @Getter @Setter private boolean showConstellationNum;
     @Getter @Setter private List<Integer> showAvatarList;
@@ -1651,7 +1652,8 @@ public class Player implements PlayerHook, FieldFetch {
         // ArgumentNullException and broke input. An empty 25355 creates the (empty) dictionary.
         session.send(new emu.grasscutter.net.packet.BasePacket(
                 emu.grasscutter.net.packet.PacketOpcodes.ItemModuleData70Notify));
-        session.send(new PacketArtifactTransmuterStateNotify());
+        session.send(new PacketArtifactTransmuterStateNotify(
+                emu.grasscutter.game.systems.ArtifactTransmuterSystem.state(this)));
         session.send(new PacketAvatarDataNotify(this));
 
         this.getProgressManager().onPlayerLogin();
