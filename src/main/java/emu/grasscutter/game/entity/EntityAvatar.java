@@ -178,6 +178,11 @@ public class EntityAvatar extends GameEntity {
             this.getScene().getWorld().getHost().getAbilityManager().addAbilityToEntity(this, data);
     }
 
+    /** Marks the avatar alive again after its HP was restored directly (team respawn). */
+    public void setAliveAgain() {
+        this.setDead(false);
+    }
+
     public void revive() {
         this.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, 1f);
         this.setDead(false);
@@ -193,6 +198,8 @@ public class EntityAvatar extends GameEntity {
 
         if (currentHp > 0 && this.isDead()) {
             this.setDead(false);
+            var owner = this.getPlayer();
+            if (owner != null && owner.getTeamManager() != null) owner.getTeamManager().setTeamWipeReported(false);
             mute = false;
         }
 
