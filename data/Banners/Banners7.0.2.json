@@ -1,10 +1,10 @@
 [
   {
-    "comment": "7.0.2 Character Event Wish - The Lone Light Knocks at Night (Flins)",
+    "comment": "7.0.2 Character Event Wish - The Lone Light Knocks at Night (Flins) (7.0.0 client lacks GachaShowPanel_A304; uses its 6.4.1 rerun panel)",
     "gachaType": 301,
     "scheduleId": 7021,
     "bannerType": "CHARACTER",
-    "prefabPath": "GachaShowPanel_A304",
+    "prefabPath": "GachaShowPanel_A278",
     "titlePath": "UI_GACHA_SHOW_PANEL_A0239_TITLE",
     "costItemId": 223,
     "beginTime": 0,
@@ -173,11 +173,11 @@
     "eventChance5": 50
   },
   {
-    "comment": "7.0.2 Character Event Wish-2 - Astral Actuation (Ineffa)",
+    "comment": "7.0.2 Character Event Wish-2 - Astral Actuation (Ineffa) (7.0.0 client lacks GachaShowPanel_A305; uses its 6.3.1 panel)",
     "gachaType": 400,
     "scheduleId": 7022,
     "bannerType": "CHARACTER2",
-    "prefabPath": "GachaShowPanel_A305",
+    "prefabPath": "GachaShowPanel_A272",
     "titlePath": "UI_GACHA_SHOW_PANEL_A0237_TITLE",
     "costItemId": 223,
     "beginTime": 0,
@@ -346,11 +346,11 @@
     "eventChance5": 50
   },
   {
-    "comment": "7.0.2 Epitome Invocation (Bloodsoaked Ruins & Fractured Halo)",
+    "comment": "7.0.2 Epitome Invocation (Bloodsoaked Ruins & Fractured Halo) (7.0.0 client lacks GachaShowPanel_A306; uses the 6.4.1 weapon panel)",
     "gachaType": 302,
     "scheduleId": 7023,
     "bannerType": "WEAPON",
-    "prefabPath": "GachaShowPanel_A306",
+    "prefabPath": "GachaShowPanel_A279",
     "titlePath": "UI_GACHA_SHOW_PANEL_A021_TITLE",
     "costItemId": 223,
     "beginTime": 0,
