@@ -1683,6 +1683,7 @@ public class Player implements PlayerHook, FieldFetch {
         session.send(new PacketArtifactTransmuterStateNotify(
                 emu.grasscutter.game.systems.ArtifactTransmuterSystem.state(this)));
         session.send(new PacketAvatarDataNotify(this));
+        session.send(new PacketCraftingAvatarDataNotify());
 
         this.getProgressManager().onPlayerLogin();
 
