@@ -1,6 +1,7 @@
 package emu.grasscutter.game.gacha;
 
 import dev.morphia.annotations.Entity;
+import java.util.Arrays;
 import lombok.*;
 
 @Entity
@@ -20,8 +21,16 @@ public class PlayerGachaBannerInfo {
 
     private int wishScheduleId;
 
-    void useWishSchedule(int scheduleId) {
-        if (wishScheduleId != scheduleId) {
+    int getWishItemForSchedule(int scheduleId, int[] featuredItems) {
+        if (wishScheduleId == scheduleId && wishItemId != 0
+                && Arrays.stream(featuredItems).anyMatch(id -> id == wishItemId)) {
+            return wishItemId;
+        }
+        return 0;
+    }
+
+    void useWishSchedule(int scheduleId, int[] featuredItems) {
+        if (getWishItemForSchedule(scheduleId, featuredItems) == 0) {
             wishScheduleId = scheduleId;
             wishItemId = 0;
             failedChosenItemPulls = 0;

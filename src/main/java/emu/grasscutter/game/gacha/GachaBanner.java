@@ -260,9 +260,9 @@ public class GachaBanner {
 
         if (hasEpitomized()) {
             info.setWishMaxProgress(wishMaxProgress);
-            if (bannerType == BannerType.CHRONICLE) {
-                gachaInfo.useWishSchedule(scheduleId);
-                info.setWishItemId(gachaInfo.getWishItemId())
+            int target = gachaInfo.getWishItemForSchedule(scheduleId, rateUpItems5);
+            if (target != 0) {
+                info.setWishItemId(target)
                         .setWishProgress(gachaInfo.getFailedChosenItemPulls());
             }
         }
