@@ -19,5 +19,7 @@ public class HandlerReliquaryUpgradeReq extends PacketHandler {
                         req.getTargetReliquaryGuid(),
                         req.getFoodReliquaryGuidListList(),
                         req.getItemParamListList());
+
+        emu.grasscutter.game.player.ProgressTriggers.onStateChanged(session.getPlayer());
     }
 }

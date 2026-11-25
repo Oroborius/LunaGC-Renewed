@@ -150,6 +150,7 @@ public class BattlePassManager extends BasePlayerDataManager {
     }
 
     public void triggerMission(WatcherTriggerType triggerType, int param, int progress) {
+        emu.grasscutter.game.player.ProgressTriggers.onEvent(getPlayer(), triggerType, param, progress, 0);
         getPlayer()
                 .getServer()
                 .getBattlePassSystem()

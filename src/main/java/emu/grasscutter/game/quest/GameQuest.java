@@ -254,6 +254,7 @@ public class GameQuest {
         if (this.getOwner().getDailyTaskManager() != null) {
             this.getOwner().getDailyTaskManager().onQuestFinished(this.subQuestId);
         }
+        emu.grasscutter.game.player.ProgressTriggers.onStateChanged(this.getOwner());
 
         if (ChapterData.getEndQuestChapterMap().containsKey(subQuestId)) {
             this.getMainQuest()

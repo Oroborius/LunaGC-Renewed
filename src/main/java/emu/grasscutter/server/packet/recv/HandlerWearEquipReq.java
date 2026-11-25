@@ -15,5 +15,7 @@ public class HandlerWearEquipReq extends PacketHandler {
         if (session.getPlayer().getInventory().equipItem(req.getAvatarGuid(), req.getEquipGuid())) {
             session.send(new PacketWearEquipRsp(req.getAvatarGuid(), req.getEquipGuid()));
         }
+
+        emu.grasscutter.game.player.ProgressTriggers.onStateChanged(session.getPlayer());
     }
 }

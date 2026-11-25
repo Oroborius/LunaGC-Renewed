@@ -311,6 +311,7 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
 
         // Send packet.
         this.player.sendPacket(new PacketScenePointUnlockNotify(sceneId, pointId));
+        ProgressTriggers.onStateChanged(this.player);
         return true;
     }
 
@@ -320,6 +321,7 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
 
         // Send packet.
         this.player.sendPacket(new PacketSceneAreaUnlockNotify(sceneId, areaId));
+        ProgressTriggers.onStateChanged(this.player);
     }
 
     /** Give replace costume to player (Amber, Jean, Mona, Rosaria) */

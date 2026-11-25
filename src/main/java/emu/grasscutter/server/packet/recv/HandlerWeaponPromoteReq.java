@@ -16,5 +16,7 @@ public class HandlerWeaponPromoteReq extends PacketHandler {
                 .getServer()
                 .getInventorySystem()
                 .promoteWeapon(session.getPlayer(), req.getTargetWeaponGuid());
+
+        emu.grasscutter.game.player.ProgressTriggers.onStateChanged(session.getPlayer());
     }
 }

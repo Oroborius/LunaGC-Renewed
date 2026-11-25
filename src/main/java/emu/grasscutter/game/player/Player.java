@@ -564,6 +564,7 @@ public class Player implements PlayerHook, FieldFetch {
 
             this.getProgressManager().tryUnlockOpenStates();
             this.getQuestManager().onAdventureRankChanged();
+            ProgressTriggers.onStateChanged(this);
 
             return true;
         }

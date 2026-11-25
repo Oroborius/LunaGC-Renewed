@@ -380,6 +380,8 @@ public class Achievements {
         }
 
         this.registerNewAchievementsIfExist();
+        // Catch up on goals already reached (quests, map unlocks, statues) before listing them.
+        AchievementTriggers.refresh(this.player);
         this.player.sendPacket(new PacketAchievementAllDataNotify(this.player));
         AchievementWatchers.sendAll(this.player);
     }

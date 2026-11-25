@@ -296,6 +296,7 @@ public class SotSManager extends BasePlayerManager {
 
             // unlock forcescene
         	player.sendPacket(new PacketSceneForceUnlockNotify(1, true));
+            emu.grasscutter.game.player.ProgressTriggers.onStateChanged(player);
         }
 
         // update data

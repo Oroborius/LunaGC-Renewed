@@ -24,5 +24,7 @@ public class HandlerWeaponUpgradeReq extends PacketHandler {
                         req.getTargetWeaponGuid(),
                         req.getFoodWeaponGuidListList(),
                         req.getItemParamListList());
+
+        emu.grasscutter.game.player.ProgressTriggers.onStateChanged(session.getPlayer());
     }
 }

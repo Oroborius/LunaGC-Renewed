@@ -13,5 +13,7 @@ public class HandlerAvatarPromoteReq extends PacketHandler {
 
         // Ascend avatar
         session.getServer().getInventorySystem().promoteAvatar(session.getPlayer(), req.getGuid());
+
+        emu.grasscutter.game.player.ProgressTriggers.onStateChanged(session.getPlayer());
     }
 }

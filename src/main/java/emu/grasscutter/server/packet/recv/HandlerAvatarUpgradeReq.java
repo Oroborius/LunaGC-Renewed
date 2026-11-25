@@ -16,5 +16,7 @@ public class HandlerAvatarUpgradeReq extends PacketHandler {
                 .getServer()
                 .getInventorySystem()
                 .upgradeAvatar(session.getPlayer(), req.getAvatarGuid(), req.getItemParamListList());
+
+        emu.grasscutter.game.player.ProgressTriggers.onStateChanged(session.getPlayer());
     }
 }

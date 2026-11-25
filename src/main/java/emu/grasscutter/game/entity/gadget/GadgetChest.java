@@ -1,5 +1,7 @@
 package emu.grasscutter.game.entity.gadget;
 
+import emu.grasscutter.game.player.ProgressTriggers;
+
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.drop.DropSystem;
 import emu.grasscutter.game.entity.EntityGadget;
@@ -61,6 +63,8 @@ public class GadgetChest extends GadgetContent {
                         player.sendPacket(
                                 new PacketWorldChestOpenNotify(
                                         getGadget().getGroupId(), player.getSceneId(), chest.config_id));
+                        ProgressTriggers.onChestOpened(
+                                player, getGadget().getGadgetId(), player.getSceneId(), getGadget().getPosition());
                         return true;
                     }
                     // if failed, fallback to legacy drop system.
@@ -128,6 +132,10 @@ public class GadgetChest extends GadgetContent {
                             this.getGadget(),
                             InteractTypeOuterClass.InteractType.InteractType_INTERACT_OPEN_CHEST,
                             InterOpType.InterOpType_INTER_OP_FINISH));
+            if (!(handler instanceof BossChestInteractHandler)) {
+                ProgressTriggers.onChestOpened(
+                        player, getGadget().getGadgetId(), player.getSceneId(), getGadget().getPosition());
+            }
 
             return true;
         }

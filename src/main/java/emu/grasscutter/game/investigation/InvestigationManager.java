@@ -16,6 +16,8 @@ import emu.grasscutter.net.proto.PlayerInvestigationTargetNotifyOuterClass.Playe
 import emu.grasscutter.server.packet.send.*;
 import java.util.*;
 import java.util.stream.StreamSupport;
+import emu.grasscutter.game.props.WatcherTriggerType;
+import static emu.grasscutter.config.Configuration.GAME_OPTIONS;
 
 public class InvestigationManager extends BasePlayerManager {
 
@@ -23,81 +25,230 @@ public class InvestigationManager extends BasePlayerManager {
         super(player);
     }
 
+    /** Handbook chapters the client has been told about, with their last sent state. */
+    private final Map<Integer, Investigation> sentInvestigations = new HashMap<>();
+    private final Map<Integer, InvestigationTarget> sentTargets = new HashMap<>();
+
+    /** Target triggers whose progress follows the player's current state. */
+    private static final Set<String> STATE_TRIGGERS =
+            Set.of(
+                    "TRIGGER_FINISH_CHAPTER",
+                    "TRIGGER_FINISH_QUEST_OR",
+                    "TRIGGER_UNLOCK_AREA",
+                    "TRIGGER_UNLOCK_TRANS_POINT",
+                    "TRIGGER_FINISH_DUNGEON",
+                    "TRIGGER_AVATAR_UPGRADE",
+                    "TRIGGER_AVATAR_PROMOTE",
+                    "TRIGGER_AVATAR_PROMOTE_EXCLUDING_PLAYER",
+                    "TRIGGER_WEAPON_UPGRADE",
+                    "TRIGGER_SPECIFIED_WEAPON_UPGRADE",
+                    "TRIGGER_WEAPON_PROMOTE",
+                    "TRIGGER_WEAR_RELIQUARY",
+                    "TRIGGER_RELIQUARY_UPGRADE",
+                    "TRIGGER_RELIQUARY_UPGRADE_EQUAL_RANK_LEVEL",
+                    "TRIGGER_CITY_LEVEL_UP");
+
+    private static final int ADVENTURE_HANDBOOK_OPEN_STATE = 1100;
+
+    /** Open states that chapters name as their unlock requirement. */
+    private static final Map<String, Integer> CHAPTER_OPEN_STATES =
+            Map.of(
+                    "OPEN_ADVENTURE_MANUAL_CITY_MENGDE", 1101,
+                    "OPEN_ADVENTURE_MANUAL_CITY_LIYUE", 1102,
+                    "OPEN_STATE_HOME", 1500,
+                    "OPEN_ADVENTURE_MANUAL_EDUCATION", 2801);
+
     public void onPlayerLogin() {
-        initInvestigations();
-
-        var targetsProto =
-                this.getPlayer().getInvestigationTargets().values().stream()
-                        .map(PlayerInvestigationTarget::toProto)
-                        .toList();
-
-        var targetNotify =
-                PlayerInvestigationTargetNotify.newBuilder()
-                        .addAllInvestigationTargetList(targetsProto)
-                        .build();
-
-        var investigationsProto =
-                this.getPlayer().getInvestigations().values().stream()
-                        .map(PlayerInvestigation::toProto)
-                        .toList();
-
-        this.getPlayer().sendPacket(
-                new PacketPlayerInvestigationAllInfoNotify(investigationsProto, targetNotify));
-        this.getPlayer().sendPacket(new PacketPlayerInvestigationNotify(investigationsProto));
-        this.getPlayer().sendPacket(new PacketPlayerInvestigationTargetNotify(targetsProto));
-
-        Grasscutter.getLogger()
-                .debug("Loaded {} investigations and {} targets for player {}",
-                        investigationsProto.size(),
-                        targetsProto.size(),
-                        this.getPlayer().getUid());
+        this.sentInvestigations.clear();
+        this.sentTargets.clear();
+        this.refresh();
     }
 
-    private void initInvestigations() {
+    /**
+     * Recomputes every open chapter and sends what changed. A chapter opens once the handbook is
+     * unlocked, the player has the chapter's Adventure Rank (and open state), and the previous
+     * chapter of the same series has been completed and its reward claimed.
+     */
+    public synchronized void refresh() {
         var player = this.getPlayer();
-        var targets = player.getInvestigationTargets();
-        Map<Integer, Integer> totals = new HashMap<>();
-        Map<Integer, Integer> completed = new HashMap<>();
+        if (player.getSession() == null) return;
+
+        var open = this.computeOpenChapters();
+        var targetsByChapter = new HashMap<Integer, List<InvestigationTargetData>>();
         for (var data : GameData.getInvestigationTargetDataMap().values()) {
-            if (data.isDisuse()) continue;
-            int id = data.getInvestigationId();
-            totals.merge(id, 1, Integer::sum);
-            var target = targets.computeIfAbsent(data.getId(), ignored -> new PlayerInvestigationTarget());
-            target.setTargetId(data.getId());
-            target.setInvestigationId(id);
-            target.setQuestId(data.getQuestId());
-            int total = Math.max(1, data.getProgress());
-            target.setTotalProgress(total);
-            if (target.getState() != InvestigationTarget.State.State_REWARD_TAKEN_VALUE) {
-                int progress = Math.min(total, getProgress(data, total));
-                target.setProgress(progress);
-                target.setState(progress == total
-                        ? InvestigationTarget.State.State_COMPLETE_VALUE
-                        : InvestigationTarget.State.State_IN_PROGRESS_VALUE);
-            } else {
-                target.setProgress(total);
-            }
-            if (target.getState() != InvestigationTarget.State.State_IN_PROGRESS_VALUE) {
-                completed.merge(id, 1, Integer::sum);
-            }
+            if (data.isDisuse() || !open.contains(data.getInvestigationId())) continue;
+            targetsByChapter.computeIfAbsent(data.getInvestigationId(), k -> new ArrayList<>()).add(data);
         }
 
-        for (var data : GameData.getInvestigationDataMap().values()) {
-            int id = data.getId();
-            var investigation = player.getInvestigations().computeIfAbsent(id, ignored -> new PlayerInvestigation());
-            investigation.setId(id);
-            int total = totals.getOrDefault(id, 1);
+        var investigations = new ArrayList<Investigation>();
+        var targets = new ArrayList<InvestigationTarget>();
+        for (int chapterId : open) {
+            var chapterTargets = targetsByChapter.getOrDefault(chapterId, List.of());
+            int completed = 0;
+            for (var data : chapterTargets) {
+                var target = this.updateTarget(data);
+                if (target.getState() != InvestigationTarget.State.State_IN_PROGRESS_VALUE) completed++;
+                targets.add(target.toProto());
+            }
+
+            var investigation =
+                    player.getInvestigations().computeIfAbsent(chapterId, ignored -> new PlayerInvestigation());
+            investigation.setId(chapterId);
+            int total = Math.max(1, chapterTargets.size());
             investigation.setTotalProgress(total);
             if (investigation.getState() == Investigation.State.State_REWARD_TAKEN_VALUE) {
                 investigation.setProgress(total);
-                continue;
+            } else {
+                investigation.setProgress(Math.min(total, completed));
+                investigation.setState(
+                        completed >= total
+                                ? Investigation.State.State_COMPLETE_VALUE
+                                : Investigation.State.State_IN_PROGRESS_VALUE);
             }
-            int progress = completed.getOrDefault(id, 0);
-            investigation.setProgress(progress);
-            investigation.setState(progress == total
-                    ? Investigation.State.State_COMPLETE_VALUE
-                    : Investigation.State.State_IN_PROGRESS_VALUE);
+            investigations.add(investigation.toProto());
         }
+
+        boolean chaptersChanged = !this.sentInvestigations.keySet().equals(open);
+        if (chaptersChanged) {
+            // New chapters opened (or this is the login sync): send the full handbook state.
+            var targetNotify =
+                    PlayerInvestigationTargetNotify.newBuilder().addAllInvestigationTargetList(targets).build();
+            player.sendPacket(new PacketPlayerInvestigationAllInfoNotify(investigations, targetNotify));
+            player.sendPacket(new PacketPlayerInvestigationNotify(investigations));
+            player.sendPacket(new PacketPlayerInvestigationTargetNotify(targets));
+        } else {
+            var changedInvestigations =
+                    investigations.stream().filter(i -> !i.equals(this.sentInvestigations.get(i.getId()))).toList();
+            var changedTargets =
+                    targets.stream().filter(t -> !t.equals(this.sentTargets.get(t.getQuestId()))).toList();
+            if (!changedTargets.isEmpty()) player.sendPacket(new PacketPlayerInvestigationTargetNotify(changedTargets));
+            if (!changedInvestigations.isEmpty()) {
+                player.sendPacket(new PacketPlayerInvestigationNotify(changedInvestigations));
+            }
+        }
+
+        this.sentInvestigations.clear();
+        investigations.forEach(i -> this.sentInvestigations.put(i.getId(), i));
+        this.sentTargets.clear();
+        targets.forEach(t -> this.sentTargets.put(t.getQuestId(), t));
+    }
+
+    /** Chapters currently available to the player, in id order. */
+    private Set<Integer> computeOpenChapters() {
+        var player = this.getPlayer();
+        var open = new TreeSet<Integer>();
+        if (GAME_OPTIONS.questing.enabled
+                && player.getProgressManager().getOpenState(ADVENTURE_HANDBOOK_OPEN_STATE) <= 0) {
+            return open;
+        }
+
+        var all = new TreeMap<Integer, InvestigationData>();
+        GameData.getInvestigationDataMap().values().forEach(d -> all.put(d.getId(), d));
+
+        // Chapters reached through another chapter's follow-up list.
+        var predecessor = new HashMap<Integer, Integer>();
+        for (var data : all.values()) {
+            if (data.getNextInvestigationIdList() == null) continue;
+            for (int next : data.getNextInvestigationIdList()) predecessor.put(next, data.getId());
+        }
+
+        // Chapters of a series without follow-up lists open in order.
+        var previousInSeries = new HashMap<Integer, Integer>();
+        var lastOfSeries = new HashMap<String, Integer>();
+        for (var data : all.values()) {
+            if (predecessor.containsKey(data.getId())) continue;
+            boolean chained = data.getNextInvestigationIdList() != null && !data.getNextInvestigationIdList().isEmpty();
+            if (chained) continue;
+            var series = data.getInvestigationType() + "/" + data.getCityId();
+            var previous = lastOfSeries.put(series, data.getId());
+            if (previous != null) previousInSeries.put(data.getId(), previous);
+        }
+
+        for (var data : all.values()) {
+            if (data.getUnlockLevel() > player.getLevel()) continue;
+            if (!this.isOpenStateMet(data.getUnlockOpenStateType())) continue;
+            var before = predecessor.getOrDefault(data.getId(), previousInSeries.get(data.getId()));
+            if (before != null && !this.isRewardTaken(before)) continue;
+            open.add(data.getId());
+        }
+        return open;
+    }
+
+    private boolean isRewardTaken(int investigationId) {
+        var investigation = this.getPlayer().getInvestigations().get(investigationId);
+        return investigation != null && investigation.getState() == Investigation.State.State_REWARD_TAKEN_VALUE;
+    }
+
+    private boolean isOpenStateMet(String openStateName) {
+        if (openStateName == null || openStateName.isEmpty() || "OPEN_STATE_NONE".equals(openStateName)) return true;
+        int id = CHAPTER_OPEN_STATES.getOrDefault(openStateName, 0);
+        if (id <= 0) return true;
+        var data = GameData.getOpenStateDataMap().get(id);
+        if (data != null && data.isDefaultState()) return true;
+        return this.getPlayer().getProgressManager().getOpenState(id) > 0;
+    }
+
+    private PlayerInvestigationTarget updateTarget(InvestigationTargetData data) {
+        var target =
+                this.getPlayer().getInvestigationTargets().computeIfAbsent(data.getId(), ignored -> new PlayerInvestigationTarget());
+        target.setTargetId(data.getId());
+        target.setInvestigationId(data.getInvestigationId());
+        target.setQuestId(data.getQuestId());
+        int total = Math.max(1, data.getProgress());
+        target.setTotalProgress(total);
+        if (target.getState() == InvestigationTarget.State.State_REWARD_TAKEN_VALUE) {
+            target.setProgress(total);
+            return target;
+        }
+        int progress =
+                isStateTrigger(data)
+                        ? Math.min(total, this.getProgress(data, total))
+                        : Math.min(total, target.getProgress());
+        target.setProgress(progress);
+        target.setState(
+                progress >= total
+                        ? InvestigationTarget.State.State_COMPLETE_VALUE
+                        : InvestigationTarget.State.State_IN_PROGRESS_VALUE);
+        return target;
+    }
+
+    private static boolean isStateTrigger(InvestigationTargetData data) {
+        var trigger = data.getTriggerConfig();
+        return trigger != null && STATE_TRIGGERS.contains(trigger.getTriggerType());
+    }
+
+    /** Counted events (chests opened, monsters defeated, dishes cooked...) for open chapters. */
+    public synchronized void onEvent(WatcherTriggerType type, int param, int count, int areaId) {
+        var open = this.sentInvestigations.keySet();
+        if (open.isEmpty()) return;
+        boolean changed = false;
+        for (var data : GameData.getInvestigationTargetDataMap().values()) {
+            if (data.isDisuse() || !open.contains(data.getInvestigationId())) continue;
+            var trigger = data.getTriggerConfig();
+            if (trigger == null || !type.name().equals(trigger.getTriggerType()) || isStateTrigger(data)) continue;
+            if (!eventMatches(type, trigger, param)) continue;
+            var target = this.getPlayer().getInvestigationTargets().get(data.getId());
+            if (target == null || target.getState() != InvestigationTarget.State.State_IN_PROGRESS_VALUE) continue;
+            target.setProgress(Math.min(Math.max(1, data.getProgress()), target.getProgress() + count));
+            changed = true;
+        }
+        if (changed) {
+            this.refresh();
+            this.getPlayer().save();
+        }
+    }
+
+    private static boolean eventMatches(
+            WatcherTriggerType type, InvestigationTargetData.TriggerConfig trigger, int param) {
+        if (type == WatcherTriggerType.TRIGGER_DO_COOK) return true;
+        var ids = new ArrayList<Integer>();
+        for (var part : trigger.param(0).split("[;,]")) {
+            try {
+                if (!part.isBlank()) ids.add(Integer.parseInt(part.trim()));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return ids.isEmpty() || ids.contains(param);
     }
 
     private int getProgress(InvestigationTargetData data, int total) {
@@ -128,8 +279,22 @@ public class InvestigationManager extends BasePlayerManager {
                     .filter(avatar -> avatar.getLevel() >= trigger.intParam(0)).count();
             case "TRIGGER_AVATAR_PROMOTE" -> (int) avatars.stream()
                     .filter(avatar -> avatar.getPromoteLevel() >= trigger.intParam(0)).count();
+            case "TRIGGER_AVATAR_PROMOTE_EXCLUDING_PLAYER" -> avatars.stream()
+                    .filter(avatar -> !avatar.isMainCharacter())
+                    .filter(avatar -> avatar.getPromoteLevel() >= trigger.intParam(0))
+                    .anyMatch(avatar -> avatar.getSkillDepot() != null
+                            && avatar.getSkillDepot().getElementType() != null
+                            && avatar.getSkillDepot().getElementType().getValue() == trigger.intParam(1)) ? total : 0;
+            case "TRIGGER_WEAR_RELIQUARY" -> avatars.stream()
+                    .anyMatch(avatar -> avatar.getEquips().values().stream()
+                            .filter(item -> item.getItemType() == ItemType.ITEM_RELIQUARY).count()
+                            >= Math.max(1, trigger.intParam(0))) ? total : 0;
+            case "TRIGGER_CITY_LEVEL_UP" -> {
+                var city = player.getCityInfoData() == null ? null : player.getCityInfoData().get(trigger.intParam(0));
+                yield city != null && city.getLevel() >= trigger.intParam(1) ? total : 0;
+            }
             case "TRIGGER_WEAPON_UPGRADE", "TRIGGER_SPECIFIED_WEAPON_UPGRADE", "TRIGGER_WEAPON_PROMOTE",
-                    "TRIGGER_WEAR_RELIQUARY", "TRIGGER_RELIQUARY_UPGRADE",
+                    "TRIGGER_RELIQUARY_UPGRADE",
                     "TRIGGER_RELIQUARY_UPGRADE_EQUAL_RANK_LEVEL" -> (int)
                     StreamSupport.stream(player.getInventory().spliterator(), false)
                             .filter(item -> meetsEquipmentGoal(item, trigger)).count();
@@ -161,7 +326,6 @@ public class InvestigationManager extends BasePlayerManager {
         if (item.getItemType() != ItemType.ITEM_RELIQUARY) return false;
         int rank = item.getItemData().getRankLevel();
         return switch (trigger.getTriggerType()) {
-            case "TRIGGER_WEAR_RELIQUARY" -> item.isEquipped() && rank >= trigger.intParam(0);
             case "TRIGGER_RELIQUARY_UPGRADE" ->
                     item.getLevel() >= trigger.intParam(0) && rank >= trigger.intParam(1);
             case "TRIGGER_RELIQUARY_UPGRADE_EQUAL_RANK_LEVEL" ->
@@ -190,7 +354,8 @@ public class InvestigationManager extends BasePlayerManager {
         }
 
         this.getPlayer().save();
-        this.getPlayer().sendPacket(new PacketPlayerInvestigationNotify(List.of(investigation.toProto())));
+        // Claiming a chapter opens the next one.
+        this.refresh();
         return true;
     }
 
@@ -221,7 +386,7 @@ public class InvestigationManager extends BasePlayerManager {
         }
 
         this.getPlayer().save();
-        this.getPlayer().sendPacket(new PacketPlayerInvestigationTargetNotify(List.of(target.toProto())));
+        this.refresh();
         return true;
     }
 
