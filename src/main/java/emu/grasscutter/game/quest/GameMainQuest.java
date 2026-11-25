@@ -421,7 +421,9 @@ public class GameMainQuest {
                 var failComb = subQuestWithCond.getQuestData().getFailCondComb();
                 boolean shouldFail =
                         LogicType.calculate(
-                                failComb != null ? failComb : LogicType.LOGIC_OR,
+                                failComb == null || failComb == LogicType.LOGIC_NONE
+                                        ? LogicType.LOGIC_OR
+                                        : failComb,
                                 subQuestWithCond.getFailProgressList());
 
                 if (shouldFail) subQuestWithCond.fail();
