@@ -27,6 +27,15 @@ public class PacketGetScenePointRsp extends BasePacket {
             p.addUnlockAreaList(i);
         }
 
+        // Quest-made changes: waypoints locked again, and points shown or hidden on the map.
+        p.addAllLockedPointList(player.getForceLockedScenePoints(sceneId).stream().sorted().toList());
+        new java.util.TreeMap<>(player.getScenePointVisibility(sceneId))
+                .forEach(
+                        (pointId, visible) -> {
+                            if (visible) p.addUnhidePointList(pointId);
+                            else p.addHidePointList(pointId);
+                        });
+
         this.setData(p);
     }
 }

@@ -53,6 +53,13 @@ public class HandlerSceneTransToPointReq extends PacketHandler {
             return;
         }
 
+        // A waypoint a quest locked or hid again cannot be used until the quest gives it back.
+        if (player.isScenePointForceLocked(req.getSceneId(), req.getPointId())
+                || player.isScenePointHidden(req.getSceneId(), req.getPointId())) {
+            session.send(new PacketSceneTransToPointRsp());
+            return;
+        }
+
         var destination = scenePointEntry.getPointData().getTranPos().clone();
         boolean isInHome =
                 player.getCurHomeWorld() != null

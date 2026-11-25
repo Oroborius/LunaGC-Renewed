@@ -137,6 +137,10 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter private Map<Integer, Integer> openStates;
     @Getter @Setter private Map<Integer, Set<Integer>> unlockedSceneAreas;
     @Getter @Setter private Map<Integer, Set<Integer>> unlockedScenePoints;
+    // Points a quest locked again (scene id -> point ids); unlocking the point clears it.
+    private Map<Integer, Set<Integer>> forceLockedScenePoints;
+    // Map visibility set by quests (scene id -> point id -> visible).
+    private Map<Integer, Map<Integer, Boolean>> scenePointVisibility;
     @Getter @Setter private List<Integer> chatEmojiIdList;
     @Getter private Map<Integer, PlayerInvestigation> investigations;
     @Getter private Map<Integer, PlayerInvestigationTarget> investigationTargets;
@@ -546,6 +550,29 @@ public class Player implements PlayerHook, FieldFetch {
 
     public Set<Integer> getUnlockedScenePoints(int sceneId) {
         return this.unlockedScenePoints.computeIfAbsent(sceneId, i -> new CopyOnWriteArraySet<>());
+    }
+
+    public synchronized Set<Integer> getForceLockedScenePoints(int sceneId) {
+        if (this.forceLockedScenePoints == null) this.forceLockedScenePoints = new HashMap<>();
+        return this.forceLockedScenePoints.computeIfAbsent(sceneId, i -> new CopyOnWriteArraySet<>());
+    }
+
+    public boolean isScenePointForceLocked(int sceneId, int pointId) {
+        var map = this.forceLockedScenePoints;
+        var locked = map == null ? null : map.get(sceneId);
+        return locked != null && locked.contains(pointId);
+    }
+
+    public synchronized Map<Integer, Boolean> getScenePointVisibility(int sceneId) {
+        if (this.scenePointVisibility == null) this.scenePointVisibility = new HashMap<>();
+        return this.scenePointVisibility.computeIfAbsent(
+                sceneId, i -> new java.util.concurrent.ConcurrentHashMap<>());
+    }
+
+    public boolean isScenePointHidden(int sceneId, int pointId) {
+        var map = this.scenePointVisibility;
+        var states = map == null ? null : map.get(sceneId);
+        return states != null && Boolean.FALSE.equals(states.get(pointId));
     }
 
     public int getLevel() {

@@ -13,7 +13,12 @@ import emu.grasscutter.game.quest.enums.*;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.scripts.data.ScriptArgs;
 import emu.grasscutter.server.packet.send.*;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -287,7 +292,16 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
 
     public boolean unlockTransPoint(int sceneId, int pointId, boolean isStatue) {
         ScenePointEntry scenePointEntry = GameData.getScenePointEntryById(sceneId, pointId);
-        if (scenePointEntry == null || !this.player.getUnlockedScenePoints(sceneId).add(pointId)) {
+        if (scenePointEntry == null) {
+            return false;
+        }
+        boolean wasForceLocked = this.player.getForceLockedScenePoints(sceneId).remove(pointId);
+        if (!this.player.getUnlockedScenePoints(sceneId).add(pointId)) {
+            // Already unlocked before: only a quest lock has to be lifted again.
+            if (wasForceLocked) {
+                this.player.sendPacket(new PacketScenePointUnlockNotify(sceneId, pointId));
+                return true;
+            }
             return false;
         }
 
@@ -312,6 +326,30 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         // Send packet.
         this.player.sendPacket(new PacketScenePointUnlockNotify(sceneId, pointId));
         ProgressTriggers.onStateChanged(this.player);
+        return true;
+    }
+
+    /** A quest locks a waypoint again; the permanent unlock is kept and returns with the point. */
+    public boolean lockTransPoint(int sceneId, int pointId) {
+        if (sceneId <= 0 || pointId <= 0) return false;
+        if (this.player.getForceLockedScenePoints(sceneId).add(pointId)) {
+            this.player.sendPacket(PacketScenePointUnlockNotify.lock(sceneId, List.of(pointId)));
+        }
+        return true;
+    }
+
+    /** A quest shows or hides points on the map. */
+    public boolean setTransPointVisibility(int sceneId, Collection<Integer> pointIds, boolean visible) {
+        if (sceneId <= 0 || pointIds == null || pointIds.isEmpty()) return false;
+        var states = this.player.getScenePointVisibility(sceneId);
+        var changed = new ArrayList<Integer>();
+        for (int pointId : new LinkedHashSet<>(pointIds)) {
+            if (pointId <= 0) continue;
+            if (!Objects.equals(states.put(pointId, visible), visible)) changed.add(pointId);
+        }
+        if (!changed.isEmpty()) {
+            this.player.sendPacket(PacketScenePointUnlockNotify.visibility(sceneId, changed, visible));
+        }
         return true;
     }
 
