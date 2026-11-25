@@ -6,6 +6,7 @@ import static emu.grasscutter.config.Configuration.*;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.binout.*;
+import emu.grasscutter.data.excels.ChapterData;
 import emu.grasscutter.data.excels.quest.QuestData;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.player.*;
@@ -487,6 +488,44 @@ public final class QuestManager extends BasePlayerManager {
         }
         // Ascension prerequisites are both accepted and completed by reaching a rank.
         this.triggerEvent(QuestContent.QUEST_CONTENT_PLAYER_LEVEL_UP, "", rank);
+        this.retryChapterStarts(rank);
+    }
+
+    /**
+     * A chapter (Archon/Story quest act) cannot start before the player reaches the chapter's
+     * Adventure Rank. Its first step is held back until then.
+     */
+    public boolean isLockedByChapterLevel(QuestData questData) {
+        if (questData == null) return false;
+        var chapter = ChapterData.getBeginQuestChapterMap().get(questData.getId());
+        return chapter != null
+                && chapter.getNeedPlayerLevel() > 0
+                && this.getPlayer().getLevel() < chapter.getNeedPlayerLevel();
+    }
+
+    /** Re-checks chapter starts that were held back by the rank requirement. */
+    private void retryChapterStarts(int rank) {
+        for (var chapter : ChapterData.getBeginQuestChapterMap().values()) {
+            if (chapter.getNeedPlayerLevel() <= 0 || chapter.getNeedPlayerLevel() > rank) continue;
+            var questData = GameData.getQuestDataMap().get(chapter.getBeginQuestId());
+            if (questData == null || this.wasSubQuestStarted(questData)) continue;
+            // Evaluate only this step's own accept conditions.
+            var conditions = questData.getAcceptCond();
+            if (conditions == null || conditions.isEmpty()) continue;
+            var questSystem = this.getPlayer().getServer().getQuestSystem();
+            int[] results = new int[conditions.size()];
+            for (int i = 0; i < conditions.size(); i++) {
+                var cond = conditions.get(i);
+                if (cond.getType() == null || cond.getParam() == null || cond.getParam().length == 0) continue;
+                results[i] =
+                        questSystem.triggerCondition(this.getPlayer(), questData, cond, cond.getParamStr(), cond.getParam())
+                                ? 1
+                                : 0;
+            }
+            if (LogicType.calculate(questData.getAcceptCondComb(), results)) {
+                this.addQuest(questData);
+            }
+        }
     }
 
     public void onAdventureRankChanged() {
@@ -769,6 +808,12 @@ public final class QuestManager extends BasePlayerManager {
                                                     .collect(Collectors.joining(", ")),
                                             acceptProgressLists.get(questData.getId())[i] == 1 ? "success" : "failure");
                         }
+                    }
+
+                    if (shouldAccept && this.isLockedByChapterLevel(questData)) {
+                        // The chapter's Adventure Rank requirement is not met yet: the quest stays
+                        // listed with its rank requirement and resumes once the rank is reached.
+                        shouldAccept = false;
                     }
 
                     if (shouldAccept) {
