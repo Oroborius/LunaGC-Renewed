@@ -248,41 +248,44 @@ public class SotSManager extends BasePlayerManager {
         if (city == null) return;
         var cityId = city.getCityId();
 
-        // check data level up
         var cityInfo = this.getCityInfo(cityId);
-        var nextStatuePromoteData = GameData.getStatuePromoteData(cityId, cityInfo.getLevel() + 1);
-        if (nextStatuePromoteData == null) return;
-        var cost = nextStatuePromoteData.getCostItems()[0];
-        var nextLevelCrystal = cost.getCount();
-        var itemNumrequired = Math.min(itemNum, nextLevelCrystal - cityInfo.getNumCrystal());
-        if (itemNumrequired <= 0 || !player.getInventory().payItem(cost.getId(), itemNumrequired)) {
-            player.sendPacket(
-                    new PacketLevelupCityRsp(
-                            sceneId, cityInfo.getLevel(), cityId, cityInfo.getNumCrystal(), areaId,
-                            Retcode.RET_ITEM_COUNT_NOT_ENOUGH_VALUE));
-            return;
-        }
+        int remainingOffer = itemNum;
+        int totalConsumed = 0;
+        int startLevel = cityInfo.getLevel();
 
-        // update number oculi
-        cityInfo.setNumCrystal(cityInfo.getNumCrystal() + itemNumrequired);
+        // One offering may cover several statue levels ("offer all"): keep paying into the next
+        // level until the offer, the player's oculi or the statue's levels run out.
+        while (remainingOffer > 0) {
+            var nextStatuePromoteData = GameData.getStatuePromoteData(cityId, cityInfo.getLevel() + 1);
+            if (nextStatuePromoteData == null
+                    || nextStatuePromoteData.getCostItems() == null
+                    || nextStatuePromoteData.getCostItems().length == 0) break;
 
-        // hanble quest
-        if (itemNumrequired >= 1)
-            player.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_CITY_LEVEL_UP, cityId, areaId);
+            var cost = nextStatuePromoteData.getCostItems()[0];
+            int nextLevelCrystal = cost.getCount();
+            int need = Math.max(0, nextLevelCrystal - cityInfo.getNumCrystal());
+            int use = Math.min(remainingOffer, Math.min(need, player.getInventory().getItemCountById(cost.getId())));
+            if (use > 0) {
+                if (!player.getInventory().payItem(cost.getId(), use)) break;
+                cityInfo.setNumCrystal(cityInfo.getNumCrystal() + use);
+                remainingOffer -= use;
+                totalConsumed += use;
+            }
 
-        // handle oculi overflow
-        if (cityInfo.getNumCrystal() >= nextLevelCrystal) {
+            if (cityInfo.getNumCrystal() < nextLevelCrystal) break;
+
             cityInfo.setNumCrystal(cityInfo.getNumCrystal() - nextLevelCrystal);
             cityInfo.setLevel(cityInfo.getLevel() + 1);
 
-            // update max stamina and notify client
-            player.setProperty(
-                    PlayerProperty.PROP_MAX_STAMINA,
-                    player.getProperty(PlayerProperty.PROP_MAX_STAMINA)
-                            + nextStatuePromoteData.getStamina() * 100,
-                    true);
+            // raise max stamina (capped) and notify client
+            int staminaGain = nextStatuePromoteData.getStamina() * 100;
+            if (staminaGain > 0) {
+                int curMax = player.getProperty(PlayerProperty.PROP_MAX_STAMINA);
+                int newMax = Math.min(curMax + staminaGain, PlayerProperty.PROP_MAX_STAMINA.getMax());
+                if (newMax > curMax) player.setProperty(PlayerProperty.PROP_MAX_STAMINA, newMax, true);
+            }
 
-            // Add items to inventory
+            // level rewards
             if (nextStatuePromoteData.getRewardIdList() != null) {
                 for (var rewardId : nextStatuePromoteData.getRewardIdList()) {
                     RewardData rewardData = GameData.getRewardDataMap().get(rewardId);
@@ -295,19 +298,32 @@ public class SotSManager extends BasePlayerManager {
             }
 
             // unlock forcescene
-        	player.sendPacket(new PacketSceneForceUnlockNotify(1, true));
+            player.sendPacket(new PacketSceneForceUnlockNotify(1, true));
             emu.grasscutter.game.player.ProgressTriggers.onStateChanged(player);
+        }
+
+        if (totalConsumed <= 0) {
+            player.sendPacket(
+                    new PacketLevelupCityRsp(
+                            sceneId, cityInfo.getLevel(), cityId, cityInfo.getNumCrystal(), areaId,
+                            Retcode.RET_ITEM_COUNT_NOT_ENOUGH_VALUE));
+            return;
         }
 
         // update data
         this.addCityInfo(cityInfo);
+        player.save();
 
         // Packets
         player.sendPacket(
                 new PacketLevelupCityRsp(
                         sceneId, cityInfo.getLevel(), cityId, cityInfo.getNumCrystal(), areaId, 0));
 
+        // quest progress ("offer to the Statue of The Seven" steps check the statue's level)
+        if (cityInfo.getLevel() > startLevel)
+            player.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_CITY_LEVEL_UP, cityId, cityInfo.getLevel());
+
         // Call PlayerLevelStatueEvent.
-        new PlayerLevelStatueEvent(this.getPlayer(), cityInfo, sceneId, areaId);
+        new PlayerLevelStatueEvent(this.getPlayer(), cityInfo, sceneId, areaId).call();
     }
 }

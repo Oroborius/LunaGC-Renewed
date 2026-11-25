@@ -951,6 +951,13 @@ public final class QuestManager extends BasePlayerManager {
                                     }
                                     case QUEST_CONTENT_PLAYER_LEVEL_UP -> queueEvent(
                                             condition.getType(), player.getLevel());
+                                    case QUEST_CONTENT_CITY_LEVEL_UP -> {
+                                        // statue may already be at the required level
+                                        var cityInfo = getPlayer().getSotsManager().getCityInfo(condition.getParam()[0]);
+                                        if (cityInfo.getLevel() >= condition.getParam()[1]) {
+                                            queueEvent(condition.getType(), condition.getParam()[0], cityInfo.getLevel());
+                                        }
+                                    }
                                 }
                             }
                         });
