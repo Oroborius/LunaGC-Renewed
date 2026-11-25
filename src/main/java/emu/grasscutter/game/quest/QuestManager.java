@@ -455,6 +455,29 @@ public final class QuestManager extends BasePlayerManager {
         if (scene != null && now >= this.nextRangeCheckTime) {
             this.nextRangeCheckTime = now + 1000;
             this.queueEvent(QuestContent.QUEST_CONTENT_LEAVE_SCENE_RANGE, scene.getId());
+            eventExecutor.submit(this::checkQuestRegions);
+        }
+    }
+
+    /**
+     * "Reach the spot" steps finish as soon as the player stands in their region, also when the
+     * player was already inside (teleported in, or standing there when the step started) or the
+     * region's group is not streamed in around the player.
+     */
+    private void checkQuestRegions() {
+        try {
+            var scene = this.getPlayer().getScene();
+            if (scene == null) return;
+            var position = this.getPlayer().getPosition();
+            this.forEachActiveQuest(
+                    quest -> {
+                        if (quest.getState() != QuestState.QUEST_STATE_UNFINISHED) return;
+                        for (var region : quest.getEnterRegions(scene.getId())) {
+                            if (region.contains(position)) this.getPlayer().onEnterRegion(region);
+                        }
+                    });
+        } catch (Exception e) {
+            Grasscutter.getLogger().debug("Quest region check failed", e);
         }
     }
 
