@@ -100,6 +100,15 @@ public class HandlerPostEnterSceneReq extends PacketHandler {
         restoreActiveWidget(
                 session,
                 player);
+
+        /*
+         * The achievement watcher list sent during login is dropped while the
+         * client loads the scene, so the client never reports client-side
+         * achievement triggers. List the watchers again once the scene is up.
+         */
+        if (player.getAchievements() != null) {
+            emu.grasscutter.game.achievement.AchievementWatchers.sendAll(player);
+        }
     }
 
 	private void restoreActiveWidget(
