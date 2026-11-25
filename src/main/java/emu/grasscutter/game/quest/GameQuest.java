@@ -251,6 +251,9 @@ public class GameQuest {
                 .triggerDungeonEvent(DungeonPassConditionType.DUNGEON_COND_FINISH_QUEST, getSubQuestId());
 
         this.getOwner().getProgressManager().tryUnlockOpenStates();
+        if (this.getOwner().getDailyTaskManager() != null) {
+            this.getOwner().getDailyTaskManager().onQuestFinished(this.subQuestId);
+        }
 
         if (ChapterData.getEndQuestChapterMap().containsKey(subQuestId)) {
             this.getMainQuest()

@@ -7,12 +7,14 @@ import dev.morphia.annotations.Indexed;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.common.ItemParamData;
+import emu.grasscutter.data.excels.CityTaskOpenData;
 import emu.grasscutter.data.excels.DailyTaskData;
 import emu.grasscutter.data.excels.DailyTaskLevelData;
 import emu.grasscutter.data.excels.DailyTaskRewardData;
 import emu.grasscutter.data.excels.RewardPreviewData;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.quest.enums.QuestState;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.props.WatcherTriggerType;
 import emu.grasscutter.game.world.Position;
@@ -42,6 +44,7 @@ import java.nio.file.Files;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import lombok.Getter;
+import static emu.grasscutter.config.Configuration.GAME_OPTIONS;
 import org.bson.types.ObjectId;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -176,7 +179,7 @@ public class DailyTaskManager {
 
 		this.player.sendPacket(
 				new PacketDailyTaskDataNotify(this.player));
-        this.player.sendPacket(new PacketDailyTaskUnlockedCitiesNotify(this.getSupportedCityIds()));
+        this.player.sendPacket(new PacketDailyTaskUnlockedCitiesNotify(this.getUnlockedCityIds()));
         if (this.cityId != RANDOM_CITY_ID) {
             this.player.sendPacket(new PacketDailyTaskFilterCityRsp(Retcode.RET_SUCC, this.cityId));
         }
@@ -203,6 +206,15 @@ public class DailyTaskManager {
 
 		int today =
 				getCurrentDateKey();
+
+		/*
+		 * Commissions only exist once the player has opened them for at least
+		 * one region (Katheryne's quest). Sets issued before that are dropped.
+		 */
+		if (this.getUnlockedCityIds().isEmpty()) {
+			this.clearLockedCommissions(syncClient);
+			return 0;
+		}
 
 		/*
 		 * This is the main quota guard.
@@ -375,7 +387,7 @@ public class DailyTaskManager {
 	}
 
     public synchronized boolean setPreferredCity(int cityId) {
-        if (cityId != RANDOM_CITY_ID && !this.getSupportedCityIds().contains(cityId)) {
+        if (cityId != RANDOM_CITY_ID && !this.getUnlockedCityIds().contains(cityId)) {
             return false;
         }
         if (this.cityId != cityId) {
@@ -396,7 +408,7 @@ public class DailyTaskManager {
 					== DAILY_TASK_COUNT;
 		}
 
-		if (!this.getSupportedCityIds().contains(newCityId)) {
+		if (!this.getUnlockedCityIds().contains(newCityId)) {
 			return false;
 		}
 
@@ -761,6 +773,79 @@ public class DailyTaskManager {
 				.toList();
 	}
 
+	/**
+	 * Regions whose commissions the player has opened: the region's unlock quest
+	 * (talking to Katheryne there) is finished. Without questing every supported
+	 * region counts as open.
+	 */
+	public List<Integer> getUnlockedCityIds() {
+		List<Integer> supported = this.getSupportedCityIds();
+		if (!GAME_OPTIONS.questing.enabled || this.player == null) {
+			return supported;
+		}
+
+		return supported.stream()
+				.filter(this::isCityUnlocked)
+				.toList();
+	}
+
+	public boolean isCityUnlocked(int cityId) {
+		if (!GAME_OPTIONS.questing.enabled) {
+			return true;
+		}
+		if (this.player == null) {
+			return false;
+		}
+
+		CityTaskOpenData open = GameData.getCityTaskOpenDataMap().get(cityId);
+		if (open == null || open.getQuestId() <= 0) {
+			return false;
+		}
+
+		var quest = this.player.getQuestManager().getQuestById(open.getQuestId());
+		return quest != null && quest.getState() == QuestState.QUEST_STATE_FINISHED;
+	}
+
+	/** Called when a sub quest finishes: opens that region's commissions right away. */
+	public synchronized void onQuestFinished(int subQuestId) {
+		if (this.player == null || !GAME_OPTIONS.questing.enabled) {
+			return;
+		}
+
+		boolean opensRegion =
+				GameData.getCityTaskOpenDataMap().values().stream()
+						.anyMatch(open -> open.getQuestId() == subQuestId);
+		if (!opensRegion) {
+			return;
+		}
+
+		this.player.sendPacket(new PacketDailyTaskUnlockedCitiesNotify(this.getUnlockedCityIds()));
+
+		// The first region opened hands out today's commissions immediately.
+		if (this.dailyTasks == null || this.dailyTasks.isEmpty()
+				|| this.lastGenerationDate < getCurrentDateKey()) {
+			this.generateDailyTasks(true, getCurrentDateKey());
+		}
+	}
+
+	/** Drops commissions that were issued before any region was opened. */
+	private void clearLockedCommissions(boolean syncClient) {
+		if (this.dailyTasks == null || this.dailyTasks.isEmpty()) {
+			return;
+		}
+
+		Set<Integer> previousGroupIds = this.collectTaskGroupIds(false);
+		this.dailyTasks.clear();
+		this.scoreRewardTaken = false;
+		this.lastGenerationDate = 0;
+		this.save();
+
+		if (syncClient && this.player.isOnline() && this.player.getScene() != null) {
+			this.unloadGroups(this.player.getScene(), previousGroupIds);
+			this.syncAll();
+		}
+	}
+
 	private boolean hasEnoughSupportedTasks(int cityId) {
 		return GameData.getDailyTaskDataMap()
 				.values()
@@ -773,7 +858,7 @@ public class DailyTaskManager {
 
 	private int resolveCityIdForReset() {
 		List<Integer> supportedCities =
-				this.getSupportedCityIds();
+				this.getUnlockedCityIds();
 
 		if (supportedCities.isEmpty()) {
 			return RANDOM_CITY_ID;

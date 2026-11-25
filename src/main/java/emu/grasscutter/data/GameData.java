@@ -290,6 +290,10 @@ public final class GameData {
 			new Int2ObjectOpenHashMap<>();
 
 	@Getter
+	private static final Int2ObjectMap<CityTaskOpenData> cityTaskOpenDataMap =
+			new Int2ObjectOpenHashMap<>();
+
+	@Getter
 	private static final Int2ObjectMap<DailyTaskLevelData> dailyTaskLevelDataMap =
 			new Int2ObjectOpenHashMap<>();
 
