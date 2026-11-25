@@ -416,9 +416,12 @@ public class GameMainQuest {
                     }
                 }
 
+                // Without an explicit combination any one fail condition fails the step (e.g. leave
+                // the area OR the team falls OR teleport away); only the first one counted before.
+                var failComb = subQuestWithCond.getQuestData().getFailCondComb();
                 boolean shouldFail =
                         LogicType.calculate(
-                                subQuestWithCond.getQuestData().getFailCondComb(),
+                                failComb != null ? failComb : LogicType.LOGIC_OR,
                                 subQuestWithCond.getFailProgressList());
 
                 if (shouldFail) subQuestWithCond.fail();
