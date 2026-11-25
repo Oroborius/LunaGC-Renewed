@@ -92,6 +92,19 @@ public class CombineManger extends BaseGameSystem {
         List<ItemParamData> material = new ArrayList<>(combineData.getMaterialItems());
         material.add(new ItemParamData(202, combineData.getScoinCost()));
 
+        // only pay once the whole output fits in the bag
+        long total = (long) combineData.getResultItemCount() * count;
+        var output = GameData.getItemDataMap().get(combineData.getResultItemId());
+        if (output == null || total <= 0 || total > Integer.MAX_VALUE) {
+            player.sendPacket(new PacketCombineRsp(Retcode.RET_COMBINE_COUNT_TOO_LARGE_VALUE));
+            return null;
+        }
+        int held = player.getInventory().getItemCountById(combineData.getResultItemId());
+        if (output.getStackLimit() > 1 && held + total > output.getStackLimit()) {
+            player.sendPacket(new PacketCombineRsp(Retcode.RET_ITEM_EXCEED_LIMIT_VALUE));
+            return null;
+        }
+
         boolean success = player.getInventory().payItems(material, count, ActionReason.Combine);
 
         // abort if not enough material - this said "abort" but fell through to hand out the

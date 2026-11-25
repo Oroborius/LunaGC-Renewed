@@ -52,10 +52,22 @@ public class HandlerCombineReq extends PacketHandler {
                 new PacketCombineRsp(
                         req,
                         toItemParamList(result.getMaterial()),
-                        toItemParamList(result.getResult()),
-                        toItemParamList(result.getExtra()),
+                        // the client multiplies the result by the craft count itself
+                        perCraft(result.getResult(), count),
+                        List.of(),
                         toItemParamList(result.getBack()),
-                        toItemParamList(result.getBack())));
+                        toItemParamList(result.getExtra())));
+    }
+
+    private List<ItemParamOuterClass.ItemParam> perCraft(List<ItemParamData> list, int count) {
+        return list.stream()
+                .map(
+                        item ->
+                                ItemParamOuterClass.ItemParam.newBuilder()
+                                        .setItemId(item.getId())
+                                        .setCount(item.getCount() / count)
+                                        .build())
+                .collect(Collectors.toList());
     }
 
     private List<ItemParamOuterClass.ItemParam> toItemParamList(List<ItemParamData> list) {
