@@ -139,6 +139,34 @@ public class Achievements {
         }
     }
 
+    /**
+     * Adds progress to one achievement. Every stage of a staged achievement is tracked on its own
+     * (they all progress from the same events), so nothing is copied between stages here.
+     */
+    public synchronized void addProgress(int achievementId, int add) {
+        var a = this.getAchievement(achievementId);
+        if (a == null || add <= 0 || a.getStatus() != Status.UNFINISHED) return;
+        long next = Math.min((long) a.getTotalProgress(), (long) a.getCurProgress() + add);
+        this.setProgressValue(a, (int) next);
+    }
+
+    /** Raises one achievement to an absolute progress value (state based triggers). */
+    public synchronized void raiseProgress(int achievementId, int value) {
+        var a = this.getAchievement(achievementId);
+        if (a == null || a.getStatus() != Status.UNFINISHED) return;
+        int next = Math.min(a.getTotalProgress(), value);
+        if (next <= a.getCurProgress()) return;
+        this.setProgressValue(a, next);
+    }
+
+    private void setProgressValue(Achievement a, int value) {
+        a.setCurProgress(value);
+        boolean finished = this.update(a);
+        if (finished) this.computeFinishedAchievementNum();
+        this.save();
+        this.sendUpdatePacket(List.of(a));
+    }
+
     private int notifyOtherAchievements(Achievement a) {
         var changedNum = new AtomicInteger();
 
@@ -353,6 +381,7 @@ public class Achievements {
 
         this.registerNewAchievementsIfExist();
         this.player.sendPacket(new PacketAchievementAllDataNotify(this.player));
+        AchievementWatchers.sendAll(this.player);
     }
 
     private void registerNewAchievementsIfExist() {
