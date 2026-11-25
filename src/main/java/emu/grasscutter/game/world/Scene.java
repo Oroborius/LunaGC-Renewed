@@ -3487,6 +3487,11 @@ public class Scene {
 		return inside;
 	}
 
+	/** Climate props are re-evaluated every tick; only notify the client when one changes. */
+	private static void setClimatePropIfChanged(Player player, PlayerProperty prop, int value) {
+		if (player.getProperty(prop) != value) player.setProperty(prop, value, true);
+	}
+
 	private void updateDragonspineClimate(Player player) {
 		if (player == null) {
 			return;
@@ -3533,8 +3538,8 @@ public class Scene {
 		float nextMeter;
 
 		if (inSubzeroClimate) {
-			player.setProperty(PlayerProperty.PROP_CUR_CLIMATE_TYPE, 1, true);
-			player.setProperty(PlayerProperty.PROP_CUR_CLIMATE_AREA_CLIMATE_TYPE, 1, true);
+			setClimatePropIfChanged(player, PlayerProperty.PROP_CUR_CLIMATE_TYPE, 1);
+			setClimatePropIfChanged(player, PlayerProperty.PROP_CUR_CLIMATE_AREA_CLIMATE_TYPE, 1);
 
 			if (nearWarmthSource) {
 				nextMeter =
@@ -3557,8 +3562,8 @@ public class Scene {
 							0.0f);
 
 			if (nextMeter <= 0.0f) {
-				player.setProperty(PlayerProperty.PROP_CUR_CLIMATE_TYPE, 0, true);
-				player.setProperty(PlayerProperty.PROP_CUR_CLIMATE_AREA_CLIMATE_TYPE, 0, true);
+				setClimatePropIfChanged(player, PlayerProperty.PROP_CUR_CLIMATE_TYPE, 0);
+				setClimatePropIfChanged(player, PlayerProperty.PROP_CUR_CLIMATE_AREA_CLIMATE_TYPE, 0);
 			}
 		}
 
