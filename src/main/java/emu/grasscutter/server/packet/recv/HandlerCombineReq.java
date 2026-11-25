@@ -16,26 +16,12 @@ public class HandlerCombineReq extends PacketHandler {
 
         CombineReqOuterClass.CombineReq parsed = CombineReqOuterClass.CombineReq.parseFrom(payload);
 
-        // SB-43: the 7.0 client sends combine id and count as fields 4 and 8 (order not certain),
-        // while the generated proto reads id from 8 and count from 12 (always 0). Take the two
-        // values from the wire and use whichever is a known recipe id as the id.
-        long[] f = readVarints(payload, 4, 8);
-        int a = (int) f[0], b = (int) f[1];
-        var recipes = emu.grasscutter.data.GameData.getCombineDataMap();
-        int combineId, count;
-        if (recipes.containsKey(a) && !recipes.containsKey(b)) {
-            combineId = a;
-            count = b;
-        } else if (recipes.containsKey(b) && !recipes.containsKey(a)) {
-            combineId = b;
-            count = a;
-        } else {
-            combineId = parsed.getCombineId();
-            count = parsed.getCombineCount();
-        }
+        // WireRemap already moves the 7.0 count (field 4) and avatar guid (field 13) onto the
+        // generated proto's numbers before this handler runs, so the parsed values are final.
+        int combineId = parsed.getCombineId();
+        int count = parsed.getCombineCount();
         if (count <= 0) count = 1;
-        emu.grasscutter.Grasscutter.getLogger()
-                .info("CombineReq: fields 4={} 8={} -> recipe {} x{}", a, b, combineId, count);
+        emu.grasscutter.Grasscutter.getLogger().info("CombineReq: recipe {} x{}", combineId, count);
         var req = parsed.toBuilder().setCombineId(combineId).setCombineCount(count).build();
 
         var result =
@@ -79,17 +65,5 @@ public class HandlerCombineReq extends PacketHandler {
                                         .setCount(item.getCount())
                                         .build())
                 .collect(Collectors.toList());
-    }
-
-    private static long[] readVarints(byte[] payload, int fa, int fb) throws java.io.IOException {
-        long[] out = new long[2];
-        var in = com.google.protobuf.CodedInputStream.newInstance(payload);
-        while (!in.isAtEnd()) {
-            int tag = in.readTag();
-            if (tag == (fa << 3)) out[0] = in.readUInt64();
-            else if (tag == (fb << 3)) out[1] = in.readUInt64();
-            else in.skipField(tag);
-        }
-        return out;
     }
 }
