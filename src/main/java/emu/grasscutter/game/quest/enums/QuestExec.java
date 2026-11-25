@@ -29,7 +29,7 @@ public enum QuestExec implements QuestTrigger {
     QUEST_EXEC_SET_GAME_TIME(21), // missing
     QUEST_EXEC_SET_WEATHER_GADGET(22), // missing
     QUEST_EXEC_ADD_QUEST_PROGRESS(23),
-    QUEST_EXEC_NOTIFY_DAILY_TASK(24), // missing
+    QUEST_EXEC_NOTIFY_DAILY_TASK(24),
     QUEST_EXEC_CREATE_PATTERN_GROUP(25), // missing, used for random quests
     QUEST_EXEC_REMOVE_PATTERN_GROUP(26), // missing, used for random quests
     QUEST_EXEC_REFRESH_GROUP_SUITE_RANDOM(27), // missing
