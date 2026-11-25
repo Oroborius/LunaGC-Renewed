@@ -1083,7 +1083,8 @@ public class SceneScriptManager {
 
     public LuaValue safetyCall(String name, LuaValue func, LuaValue args, SceneGroup group) {
         try {
-            return func.call(ScriptLoader.getScriptLibLua(), args);
+            return ScriptLoader.withBindings(
+                    group.getBindings(), () -> func.call(ScriptLoader.getScriptLibLua(), args));
         } catch (LuaError error) {
             ScriptLib.logger.error(
                     "[LUA] call trigger failed in group {} with {},{}", group.id, name, args, error);

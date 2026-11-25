@@ -56,6 +56,10 @@ public class ScriptLoader {
             "(?m)^\\h*require\\h+[\"'](V3_4/Activity_SeaLampParkour)[\"']\\h*\\r?$");
 
     private static final AtomicReference<Bindings> currentBindings = new AtomicReference<>(null);
+    // All scene scripts share one Lua globals table; evaluation and calls are serialized on this lock
+    // because each of them redirects that table to a particular group's bindings.
+    private static final Object LUA_LOCK = new Object();
+    private static java.lang.reflect.Constructor<?> bindingsMetatableCtor;
     private static final AtomicReference<ScriptContext> currentContext = new AtomicReference<>(null);
 
     /** Initializes the script engine. */
@@ -140,14 +144,52 @@ public class ScriptLoader {
      * @return The result of the evaluation.
      */
     public static Object eval(CompiledScript script, Bindings bindings) throws ScriptException {
-        // Set the current bindings.
-        currentBindings.set(bindings);
-        // Evaluate the script.
-        var result = script.eval(bindings);
-        // Clear the current bindings.
-        currentBindings.set(null);
+        synchronized (LUA_LOCK) {
+            // Set the current bindings.
+            currentBindings.set(bindings);
+            // Evaluate the script.
+            var result = script.eval(bindings);
+            // Clear the current bindings.
+            currentBindings.set(null);
 
-        return result;
+            return result;
+        }
+    }
+
+    /**
+     * Runs a call with the given group's own globals installed.
+     *
+     * <p>Every scene script is evaluated against one shared Lua globals table whose lookups are
+     * redirected to the bindings of the script evaluated last. A group function that calls another
+     * function of its own group (a helper used by a trigger condition, for example) therefore looked
+     * the name up in whichever group was loaded last and failed with "attempt to call nil". The
+     * caller's bindings are installed for the duration of the call and restored afterwards.
+     */
+    public static <T> T withBindings(Bindings bindings, java.util.function.Supplier<T> call) {
+        synchronized (LUA_LOCK) {
+            var globals = ((LuajContext) engine.getContext()).globals;
+            var previous = globals.getmetatable();
+            globals.setmetatable(bindingsMetatable(bindings));
+            try {
+                return call.get();
+            } finally {
+                globals.setmetatable(previous);
+            }
+        }
+    }
+
+    private static LuaValue bindingsMetatable(Bindings bindings) {
+        try {
+            if (bindingsMetatableCtor == null) {
+                var cls = Class.forName("org.luaj.vm2.script.LuaScriptEngine" + "$" + "BindingsMetatable");
+                var ctor = cls.getDeclaredConstructor(Bindings.class);
+                ctor.setAccessible(true);
+                bindingsMetatableCtor = ctor;
+            }
+            return (LuaValue) bindingsMetatableCtor.newInstance(bindings);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Lua bindings metatable unavailable", e);
+        }
     }
 
     static final class RequireFunction extends OneArgFunction {
