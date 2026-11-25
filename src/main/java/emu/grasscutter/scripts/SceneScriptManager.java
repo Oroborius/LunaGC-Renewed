@@ -1031,12 +1031,22 @@ public class SceneScriptManager {
         scene.onChallengeGroupTriggerDeath(trigger);
 
         if (trigger.getEvent() == EventType.EVENT_ENTER_REGION) {
-            var region =
-                    this.regions.values().stream()
-                            .filter(p -> p.getConfigId() == params.param1)
-                            .toList()
-                            .get(0);
-            this.getScene().getPlayers().forEach(p -> p.onEnterRegion(region.getMetaRegion()));
+            // Region config ids are only unique inside their group, so resolve the region that
+            // actually fired (by entity id, or by this trigger's group) instead of the first
+            // region anywhere in the scene that shares the config id.
+            var region = this.getRegionById(params.source_eid);
+            if (region == null) {
+                int groupId = trigger.currentGroup != null ? trigger.currentGroup.id : params.group_id;
+                region =
+                        this.regions.values().stream()
+                                .filter(p -> p.getConfigId() == params.param1 && p.getGroupId() == groupId)
+                                .findFirst()
+                                .orElse(null);
+            }
+            if (region != null) {
+                var metaRegion = region.getMetaRegion();
+                this.getScene().getPlayers().forEach(p -> p.onEnterRegion(metaRegion));
+            }
         } else if (trigger.getEvent() == EventType.EVENT_LEAVE_REGION) {
             // The trigger action or challenge cleanup may have removed the source region.
             var region = this.getRegionById(params.source_eid);

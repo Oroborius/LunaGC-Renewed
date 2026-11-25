@@ -411,6 +411,11 @@ public final class QuestManager extends BasePlayerManager {
             }
 
             quest.checkProgress();
+
+            // Steps waiting for the player to reach a spot need their scene region again.
+            quest.getChildQuests().values().stream()
+                    .filter(sub -> sub.getState() == QuestState.QUEST_STATE_UNFINISHED)
+                    .forEach(GameQuest::registerTriggerRegions);
         }
 
         var brokenPlotQuest =

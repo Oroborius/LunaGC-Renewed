@@ -2104,14 +2104,24 @@ public class Scene {
     }
 
     public void loadTriggerFromGroup(SceneGroup group, String triggerName) {
+        if (group == null || group.triggers == null || group.regions == null) {
+            return;
+        }
 
         this.getScriptManager()
                 .registerTrigger(
                         group.triggers.values().stream()
-                                .filter(p -> p.getName().contains(triggerName))
+                                .filter(p -> p.getName().equals(triggerName))
                                 .toList());
+
+        int regionConfigId;
+        try {
+            regionConfigId = Integer.parseInt(triggerName.substring(triggerName.lastIndexOf('_') + 1));
+        } catch (NumberFormatException e) {
+            return;
+        }
         group.regions.values().stream()
-                .filter(q -> q.config_id == Integer.parseInt(triggerName.substring(13)))
+                .filter(q -> q.config_id == regionConfigId)
                 .map(region -> new EntityRegion(this, region))
                 .forEach(getScriptManager()::registerRegion);
     }
