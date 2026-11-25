@@ -244,10 +244,17 @@ public class GachaBanner {
                         .setTenCostItemId(this.costItemId)
                         .setGachaPrefabPath(this.getPrefabPath())
                         .setGachaPreviewPrefabPath(previewPath)
+                        .setGachaProbUrl(details)
+                        .setGachaProbUrlOversea(details)
+                        .setGachaRecordUrl(record)
+                        .setGachaRecordUrlOversea(record)
                         .setLeftGachaTimes(leftGachaTimes)
                         .setGachaTimesLimit(gachaTimesLimit)
                         .setGachaSortId(this.getSortId())
-                        ;
+                        // The 7.0 client only enables the course (Epitomized Path / Chronicled
+                        // designation) controls when both of these flags are set.
+                        .setIsNewWish(true)
+                        .setHMOJLEMLHDK(true);
 
         if (hasEpitomized()) {
             info.setWishMaxProgress(wishMaxProgress);
