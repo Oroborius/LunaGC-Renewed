@@ -1091,9 +1091,13 @@ public class ScriptLib {
         return killGroupEntityWithTable(sceneManager, group, var1);
     }
 
+    /** Records a player action (puzzle solved, challenge stage...) for the achievements tracking it. */
     public int MarkPlayerAction(int var1, int var2, int var3) {
-        logger.debug("[LUA] Call unimplemented MarkPlayerAction with {},{},{}", var1, var2, var3);
-
+        var scene = getSceneScriptManager() == null ? null : getSceneScriptManager().getScene();
+        if (scene == null) return 0;
+        for (var player : scene.getPlayers()) {
+            emu.grasscutter.game.achievement.AchievementTriggers.onPlayerAction(player, var1, var2, var3);
+        }
         return 0;
     }
 

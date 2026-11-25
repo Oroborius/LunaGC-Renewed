@@ -65,6 +65,20 @@ public final class AchievementTriggers {
         }
     }
 
+    /** A scene script marked a player action ("action, stage, value"). */
+    public static void onPlayerAction(Player player, int action, int stage, int value) {
+        var achievements = player.getAchievements();
+        if (achievements == null) return;
+        var list = index().get(WatcherTriggerType.TRIGGER_GROUP_NOTIFY);
+        if (list == null) return;
+        var marked = List.of(action, stage, value);
+        for (var data : list) {
+            if (achievements.isFinished(data.getId())) continue;
+            if (!marked.equals(ids(param(data.getTriggerConfig().getParamList(), 0)))) continue;
+            achievements.addProgress(data.getId(), 1);
+        }
+    }
+
     /** Goals that follow the player's state: re-evaluated on login and whenever it changes. */
     public static void refresh(Player player) {
         var achievements = player.getAchievements();
