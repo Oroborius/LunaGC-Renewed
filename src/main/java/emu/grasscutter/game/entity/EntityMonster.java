@@ -552,7 +552,7 @@ public class EntityMonster extends GameEntity {
             if (this.metaMonster.special_name_id != 0) {
                 monsterInfo
                         .setTitleId(this.metaMonster.title_id)
-                        .setSpecialNameId(this.metaMonster.special_name_id);
+                        .setSpecialNameId(data.resolveSpecialNameId(this.metaMonster.special_name_id));
             } else if (data.getDescribeData() != null) {
                 monsterInfo
                         .setTitleId(data.getDescribeData().getTitleId())

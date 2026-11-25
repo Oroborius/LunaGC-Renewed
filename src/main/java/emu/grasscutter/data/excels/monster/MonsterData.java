@@ -94,12 +94,35 @@ public class MonsterData extends GameResource {
         if (this.describeData == null) {
             return;
         }
+        this.specialNameId = defaultSpecialNameId(this.describeData);
+    }
+
+    /** The first real special name in the monster's name family (lowest id), or 0 if it has none. */
+    public static int defaultSpecialNameId(MonsterDescribeData describe) {
+        if (describe == null || describe.getSpecialNameLabId() <= 0) return 0;
+        int selected = 0;
         for (var entry : GameData.getMonsterSpecialNameDataMap().int2ObjectEntrySet()) {
-            if (entry.getValue().getSpecialNameLabId() == this.getDescribeData().getSpecialNameLabId()) {
-                this.specialNameId = entry.getIntKey();
-                break;
+            int id = entry.getIntKey();
+            if (id > 0
+                    && entry.getValue().getSpecialNameLabId() == describe.getSpecialNameLabId()
+                    && (selected == 0 || id < selected)) {
+                selected = id;
             }
         }
+        return selected;
+    }
+
+    public static boolean isValidSpecialName(int id) {
+        return id > 0 && GameData.getMonsterSpecialNameDataMap().containsKey(id);
+    }
+
+    /**
+     * Special name to show for a spawn. Older scene scripts carry short legacy name ids (1, 2, 3...)
+     * that are not in the special name table; those fall back to the monster's own name family.
+     */
+    public int resolveSpecialNameId(int scriptSpecialNameId) {
+        if (isValidSpecialName(scriptSpecialNameId)) return scriptSpecialNameId;
+        return this.specialNameId;
     }
 
     public float getFightProperty(FightProperty prop) {
