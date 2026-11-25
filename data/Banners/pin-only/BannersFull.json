@@ -18363,7 +18363,7 @@
     "titlePath": "UI_GACHA_SHOW_PANEL_B001_TITLE",
     "costItemId": 223,
     "endTime": 1924992000,
-    "sortId": 9995,
+    "sortId": 9873,
     "rateUpItems4": [],
     "rateUpItems5": [
       1051,
@@ -18528,7 +18528,7 @@
     "titlePath": "UI_GACHA_SHOW_PANEL_B002_TITLE",
     "costItemId": 223,
     "endTime": 1924992000,
-    "sortId": 9995,
+    "sortId": 9872,
     "rateUpItems4": [],
     "rateUpItems5": [
       1082,
@@ -18687,7 +18687,7 @@
     "titlePath": "UI_GACHA_SHOW_PANEL_B003_TITLE",
     "costItemId": 223,
     "endTime": 1924992000,
-    "sortId": 9995,
+    "sortId": 9871,
     "rateUpItems4": [],
     "rateUpItems5": [
       1002,
@@ -18844,7 +18844,7 @@
     "titlePath": "UI_GACHA_SHOW_PANEL_B004_TITLE",
     "costItemId": 223,
     "endTime": 1924992000,
-    "sortId": 9995,
+    "sortId": 9870,
     "rateUpItems4": [],
     "rateUpItems5": [
       1079,
@@ -18985,170 +18985,6 @@
     "bannerType": "CHRONICLE"
   },
   {
-    "comment": "6.4.1 Chronicled Wish - Ode to the Dawn Breeze (Mondstadt) (7.0 client uses the shared Chronicled panel; original panel GachaShowPanel_B001)",
-    "gachaType": 500,
-    "scheduleId": 6415,
-    "prefabPath": "GachaShowPanel_N?5",
-    "previewPrefabPath": "UI_Tab_GachaShowPanel_N5",
-    "titlePath": "UI_GACHA_SHOW_PANEL_B001_TITLE",
-    "costItemId": 223,
-    "endTime": 1924992000,
-    "sortId": 9995,
-    "rateUpItems4": [],
-    "rateUpItems5": [
-      1051,
-      1041,
-      1038,
-      1029,
-      1016,
-      1003,
-      11502,
-      11501,
-      12503,
-      12502,
-      12501,
-      13502,
-      14502,
-      14501,
-      15503,
-      15501
-    ],
-    "fallbackItems3": [
-      11301,
-      11302,
-      11306,
-      12301,
-      12302,
-      12305,
-      13303,
-      14301,
-      14302,
-      14304,
-      15301,
-      15302,
-      15304
-    ],
-    "fallbackItems4Pool1": [
-      4115,
-      1080,
-      1045,
-      1043,
-      1039,
-      1034,
-      1032,
-      1031,
-      1021,
-      1020,
-      1015,
-      1014,
-      1006
-    ],
-    "fallbackItems4Pool2": [
-      11401,
-      11402,
-      11403,
-      11405,
-      11410,
-      12401,
-      12402,
-      12403,
-      12405,
-      13401,
-      13407,
-      14401,
-      14402,
-      14403,
-      14409,
-      14410,
-      15401,
-      15402,
-      15403,
-      15405,
-      15410,
-      15412
-    ],
-    "fallbackItems5Pool1": [
-      1051,
-      1041,
-      1038,
-      1029,
-      1016,
-      1003
-    ],
-    "fallbackItems5Pool2": [
-      11502,
-      11501,
-      12503,
-      12502,
-      12501,
-      13502,
-      14502,
-      14501,
-      15503,
-      15501
-    ],
-    "weights4": [
-      [
-        1,
-        510
-      ],
-      [
-        8,
-        510
-      ],
-      [
-        10,
-        10000
-      ]
-    ],
-    "weights5": [
-      [
-        1,
-        60
-      ],
-      [
-        73,
-        60
-      ],
-      [
-        90,
-        10000
-      ]
-    ],
-    "poolBalanceWeights4": [
-      [
-        1,
-        255
-      ],
-      [
-        17,
-        255
-      ],
-      [
-        21,
-        10455
-      ]
-    ],
-    "poolBalanceWeights5": [
-      [
-        1,
-        30
-      ],
-      [
-        147,
-        150
-      ],
-      [
-        181,
-        10230
-      ]
-    ],
-    "eventChance4": 50,
-    "eventChance5": 50,
-    "autoStripRateUpFromFallback": false,
-    "bannerType": "CHRONICLE"
-  },
-  {
     "comment": "6.5.2 Chronicled Wish - Dewlit Tranquility (Fontaine) (7.0 client uses the shared Chronicled panel; original panel GachaShowPanel_B005)",
     "gachaType": 500,
     "scheduleId": 6525,
@@ -19157,7 +18993,7 @@
     "titlePath": "UI_GACHA_SHOW_PANEL_B005_TITLE",
     "costItemId": 223,
     "endTime": 1924992000,
-    "sortId": 9995,
+    "sortId": 9869,
     "rateUpItems4": [],
     "rateUpItems5": [
       1099,
@@ -19300,7 +19136,7 @@
     "titlePath": "UI_GACHA_SHOW_PANEL_C001_TITLE",
     "costItemId": 223,
     "endTime": 1924992000,
-    "sortId": 9995,
+    "sortId": 9868,
     "rateUpItems4": [],
     "rateUpItems5": [
       4109,
@@ -19475,164 +19311,5 @@
     "eventChance5": 50,
     "autoStripRateUpFromFallback": false,
     "bannerType": "CHRONICLE"
-  },
-  {
-    "comment": "7.0 Chronicled Wish rerun - Remembrance of Jade and Stone (Liyue)",
-    "gachaType": 500,
-    "scheduleId": 3704,
-    "prefabPath": "GachaShowPanel_N?5",
-    "previewPrefabPath": "UI_Tab_GachaShowPanel_N5",
-    "titlePath": "UI_GACHA_SHOW_PANEL_B002_TITLE",
-    "costItemId": 223,
-    "endTime": 1924992000,
-    "sortId": 9995,
-    "rateUpItems4": [],
-    "rateUpItems5": [
-      1082,
-      1063,
-      1042,
-      1037,
-      1035,
-      1033,
-      1026,
-      11505,
-      11504,
-      12504,
-      13507,
-      13505,
-      14505,
-      14504,
-      15507,
-      15502
-    ],
-    "fallbackItems3": [
-      11301,
-      11302,
-      11306,
-      12301,
-      12302,
-      12305,
-      13303,
-      14301,
-      14302,
-      14304,
-      15301,
-      15302,
-      15304
-    ],
-    "fallbackItems4Pool1": [
-      1092,
-      1077,
-      1064,
-      1048,
-      1044,
-      1036,
-      1027,
-      1025,
-      1024,
-      1023
-    ],
-    "fallbackItems4Pool2": [
-      11401,
-      11402,
-      11403,
-      11405,
-      12401,
-      12402,
-      12403,
-      12405,
-      12410,
-      13401,
-      13406,
-      13407,
-      14401,
-      14402,
-      14403,
-      14409,
-      15401,
-      15402,
-      15403,
-      15405
-    ],
-    "fallbackItems5Pool1": [
-      1082,
-      1063,
-      1042,
-      1037,
-      1035,
-      1033,
-      1026
-    ],
-    "fallbackItems5Pool2": [
-      11505,
-      11504,
-      12504,
-      13507,
-      13505,
-      14505,
-      14504,
-      15507,
-      15502
-    ],
-    "weights4": [
-      [
-        1,
-        510
-      ],
-      [
-        8,
-        510
-      ],
-      [
-        10,
-        10000
-      ]
-    ],
-    "weights5": [
-      [
-        1,
-        60
-      ],
-      [
-        73,
-        60
-      ],
-      [
-        90,
-        10000
-      ]
-    ],
-    "poolBalanceWeights4": [
-      [
-        1,
-        255
-      ],
-      [
-        17,
-        255
-      ],
-      [
-        21,
-        10455
-      ]
-    ],
-    "poolBalanceWeights5": [
-      [
-        1,
-        30
-      ],
-      [
-        147,
-        150
-      ],
-      [
-        181,
-        10230
-      ]
-    ],
-    "bannerType": "CHRONICLE",
-    "autoStripRateUpFromFallback": false,
-    "eventChance4": 50,
-    "eventChance5": 50
   }
 ]
