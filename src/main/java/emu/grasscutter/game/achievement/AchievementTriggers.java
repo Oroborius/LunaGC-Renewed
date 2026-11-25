@@ -21,7 +21,10 @@ public final class AchievementTriggers {
                     WatcherTriggerType.TRIGGER_FINISH_PARENT_QUEST_OR,
                     WatcherTriggerType.TRIGGER_UNLOCK_AREA,
                     WatcherTriggerType.TRIGGER_UNLOCK_TRANS_POINT,
-                    WatcherTriggerType.TRIGGER_CITY_LEVEL_UP);
+                    WatcherTriggerType.TRIGGER_CITY_LEVEL_UP,
+                    WatcherTriggerType.TRIGGER_AVATAR_PROMOTE,
+                    WatcherTriggerType.TRIGGER_WEAPON_PROMOTE,
+                    WatcherTriggerType.TRIGGER_QUEST_GLOBAL_VAR_EQUAL);
 
     private static volatile Map<WatcherTriggerType, List<AchievementData>> byType;
 
@@ -61,7 +64,29 @@ public final class AchievementTriggers {
                     achievements.addProgress(data.getId(), count);
                 }
             }
+            case TRIGGER_GADGET_INTERACTABLE -> {
+                for (var data : list) {
+                    if (achievements.isFinished(data.getId())) continue;
+                    if (!listContains(param(data.getTriggerConfig().getParamList(), 0), param, false)) continue;
+                    achievements.addProgress(data.getId(), count);
+                }
+            }
             default -> {}
+        }
+    }
+
+    /** Items received: "obtain N of item X" achievements. */
+    public static void onItemObtained(Player player, int itemId, int count) {
+        var achievements = player.getAchievements();
+        if (achievements == null || count <= 0) return;
+        for (var type : List.of(WatcherTriggerType.TRIGGER_OBTAIN_MATERIAL_NUM, WatcherTriggerType.TRIGGER_OBTAIN_ITEM_NUM)) {
+            var list = index().get(type);
+            if (list == null) continue;
+            for (var data : list) {
+                if (achievements.isFinished(data.getId())) continue;
+                if (!listContains(param(data.getTriggerConfig().getParamList(), 0), itemId, false)) continue;
+                achievements.addProgress(data.getId(), count);
+            }
         }
     }
 
@@ -106,6 +131,15 @@ public final class AchievementTriggers {
             case TRIGGER_FINISH_PARENT_QUEST_OR -> any(ids(param(params, 0)), id -> isParentFinished(player, id)) ? total : 0;
             case TRIGGER_UNLOCK_AREA -> all(ids(param(params, 0)), id -> isAreaUnlocked(player, id)) ? total : 0;
             case TRIGGER_UNLOCK_TRANS_POINT -> countWaypoints(player, ids(param(params, 2)));
+            case TRIGGER_AVATAR_PROMOTE -> player.getAvatars().getAvatars().values().stream()
+                    .anyMatch(a -> a.getPromoteLevel() >= parse(param(params, 0))) ? total : 0;
+            case TRIGGER_WEAPON_PROMOTE -> java.util.stream.StreamSupport.stream(player.getInventory().spliterator(), false)
+                    .anyMatch(item -> item.getItemType() == emu.grasscutter.game.inventory.ItemType.ITEM_WEAPON
+                            && item.getPromoteLevel() >= parse(param(params, 0))) ? total : 0;
+            case TRIGGER_QUEST_GLOBAL_VAR_EQUAL -> {
+                Integer value = quests.getQuestGlobalVarValue(parse(param(params, 0)));
+                yield value != null && value == parse(param(params, 1)) ? total : 0;
+            }
             case TRIGGER_CITY_LEVEL_UP -> {
                 var city = player.getCityInfoData() == null ? null : player.getCityInfoData().get(parse(param(params, 0)));
                 yield city != null && city.getLevel() >= parse(param(params, 1)) ? total : 0;

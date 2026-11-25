@@ -17,5 +17,12 @@ public class HandlerGadgetInteractReq extends PacketHandler {
                 .getQuestManager()
                 .queueEvent(QuestContent.QUEST_CONTENT_INTERACT_GADGET, req.getGadgetId());
         session.getPlayer().interactWith(req.getGadgetEntityId(), req);
+        // Interacting with a gadget (e.g. picking a dandelion seed) progresses the goals tracking it.
+        emu.grasscutter.game.player.ProgressTriggers.onEvent(
+                session.getPlayer(),
+                emu.grasscutter.game.props.WatcherTriggerType.TRIGGER_GADGET_INTERACTABLE,
+                req.getGadgetId(),
+                1,
+                0);
     }
 }

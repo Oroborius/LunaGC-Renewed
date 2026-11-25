@@ -252,6 +252,8 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
                     .getQuestManager()
                     .queueEvent(
                             QuestContent.QUEST_CONTENT_OBTAIN_ITEM, result.getItemId(), result.getCount());
+            emu.grasscutter.game.achievement.AchievementTriggers.onItemObtained(
+                    getPlayer(), result.getItemId(), count);
         } catch (Exception e) {
             Grasscutter.getLogger().debug("triggerAddItemEvents failed", e);
         }
