@@ -234,7 +234,7 @@ public final class Tools {
                         id -> {
                             AvatarData data = GameData.getAvatarDataMap().get(id);
                             int avatarID = data.getId();
-                            if (avatarID >= 11000000) { // skip test avatar
+                            if (avatarID >= 10000901) { // skip test and story stand-in avatars
                                 return;
                             }
                             String color =

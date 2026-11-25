@@ -60,6 +60,10 @@ public final class GiveCommand implements CommandHandler {
         return avatar;
     }
 
+    public static boolean isStandInAvatar(int id) {
+        return id >= 10000901;
+    }
+
     private static void giveAllAvatars(Player player, GiveItemParameters param) {
         int promoteLevel = Avatar.getMinPromoteLevel(param.lvl);
         if (param.constellation < 0 || param.constellation > 6)
@@ -69,7 +73,7 @@ public final class GiveCommand implements CommandHandler {
         for (AvatarData avatarData : GameData.getAvatarDataMap().values()) {
             int id = avatarData.getId();
             boolean isTestAvatar = "AVATAR_TEST".equals(avatarData.getUseType());
-            if (id < 10000002 || id >= 10000901) continue; // Exclude test avatars in id range
+            if (id < 10000002 || isStandInAvatar(id)) continue; // Exclude test avatars in id range
             if (isTestAvatar) continue; // Exclude test avatars by type
             // Don't try to add each avatar to the current team
             player.addAvatar(
@@ -318,7 +322,8 @@ public final class GiveCommand implements CommandHandler {
                     throw e;
                 }
                 param.data = GameData.getItemDataMap().get(param.id);
-                if ((param.id > 10_000_000) && (param.id < 12_000_000))
+                // 10000901+ are story/test stand-ins (placeholder kits), not playable characters.
+                if ((param.id > 10_000_000) && (param.id < 12_000_000) && !isStandInAvatar(param.id))
                     param.avatarData = GameData.getAvatarDataMap().get(param.id);
                 else if ((param.id > 1000) && (param.id < 1100))
                     param.avatarData = GameData.getAvatarDataMap().get(param.id - 1000 + 10_000_000);
