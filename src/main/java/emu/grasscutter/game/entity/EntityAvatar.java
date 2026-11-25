@@ -160,6 +160,7 @@ public class EntityAvatar extends GameEntity {
         var team = owner.getTeamManager().getActiveTeam();
         if (!team.isEmpty() && team.stream().allMatch(member -> member != null && !member.isAlive())) {
             this.teamWipeReported = true;
+            Grasscutter.getLogger().debug("TEAM_DEAD uid={} avatar={}", owner.getUid(), this.getAvatar().getAvatarId());
             owner.getQuestManager().queueEvent(QuestContent.QUEST_CONTENT_TEAM_DEAD, 1);
         }
     }
