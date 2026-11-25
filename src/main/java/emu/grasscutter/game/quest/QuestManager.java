@@ -628,6 +628,12 @@ public final class QuestManager extends BasePlayerManager {
 
         // Sub quest
         var quest = mainQuest.getChildQuestById(questConfig.getSubId());
+        if (quest == null) {
+            // The step is in the quest table but missing from the main quest's step list (the two
+            // resource tables disagree). Create it instead of failing the whole accept pass.
+            quest = new GameQuest(mainQuest, questConfig);
+            mainQuest.getChildQuests().put(questConfig.getSubId(), quest);
+        }
         // Forcefully start
         quest.start();
         // Check conditions.
@@ -766,8 +772,14 @@ public final class QuestManager extends BasePlayerManager {
                     }
 
                     if (shouldAccept) {
-                        GameQuest quest = owner.getQuestManager().addQuest(questData);
-                        Grasscutter.getLogger().debug("Added quest {}", questData.getSubId());
+                        // One step failing to start must not stop its siblings from being accepted.
+                        try {
+                            owner.getQuestManager().addQuest(questData);
+                            Grasscutter.getLogger().debug("Added quest {}", questData.getSubId());
+                        } catch (RuntimeException e) {
+                            Grasscutter.getLogger()
+                                    .error("Failed to start quest {}", questData.getSubId(), e);
+                        }
                     }
                 });
     }
