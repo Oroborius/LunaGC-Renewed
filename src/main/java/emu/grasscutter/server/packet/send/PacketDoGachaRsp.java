@@ -40,8 +40,9 @@ public class PacketDoGachaRsp extends BasePacket {
         if (banner.hasEpitomized()) {
             rsp.setWishItemId(gachaInfo.getWishItemId())
                     .setWishProgress(gachaInfo.getFailedChosenItemPulls())
-                    .setWishMaxProgress(banner.getWishMaxProgress())
-                    .setIsEpitomized(true);
+                    .setWishMaxProgress(banner.getWishMaxProgress());
+            // Field 1619 is not an Epitomized marker on the 7.0 client: setting it plays the
+            // Capturing Radiance animation on every wish.
         }
 
         this.setData(rsp.build());
