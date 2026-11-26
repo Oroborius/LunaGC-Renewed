@@ -11,6 +11,7 @@ import emu.grasscutter.net.proto.PlayerApplyEnterMpResultNotifyOuterClass;
 import emu.grasscutter.net.proto.ReasonOuterClass;
 import emu.grasscutter.server.game.*;
 import emu.grasscutter.server.packet.send.*;
+import java.util.List;
 
 public class MultiplayerSystem extends BaseGameSystem {
 
@@ -103,8 +104,9 @@ public class MultiplayerSystem extends BaseGameSystem {
         requester.getRotation().set(hostPlayer.getRotation());
         requester.setSceneId(hostPlayer.getSceneId());
 
-        hostPlayer.getWorld().addPlayer(requester);
-        for (Player peer : hostPlayer.getWorld().getPlayers()) {
+        var joinedWorld = hostPlayer.getWorld();
+        joinedWorld.addPlayer(requester);
+        for (Player peer : List.copyOf(joinedWorld.getPlayers())) {
             if (peer != requester) {
                 peer.rememberCoopPlayer(requester.getUid());
                 requester.rememberCoopPlayer(peer.getUid());

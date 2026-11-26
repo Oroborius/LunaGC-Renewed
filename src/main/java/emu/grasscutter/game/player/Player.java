@@ -551,14 +551,13 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public synchronized void rememberCoopPlayer(int uid) {
-        if (recentCoopPlayerIds == null) {
-            recentCoopPlayerIds = new ArrayList<>();
+        var recent = new ArrayList<>(getRecentCoopPlayerIds());
+        recent.remove(Integer.valueOf(uid));
+        recent.add(0, uid);
+        if (recent.size() > MAX_RECENT_COOP_PLAYERS) {
+            recent.subList(MAX_RECENT_COOP_PLAYERS, recent.size()).clear();
         }
-        recentCoopPlayerIds.remove(Integer.valueOf(uid));
-        recentCoopPlayerIds.add(0, uid);
-        if (recentCoopPlayerIds.size() > MAX_RECENT_COOP_PLAYERS) {
-            recentCoopPlayerIds.subList(MAX_RECENT_COOP_PLAYERS, recentCoopPlayerIds.size()).clear();
-        }
+        recentCoopPlayerIds = recent;
     }
 
     public synchronized List<Integer> getRecentCoopPlayerIds() {
@@ -566,10 +565,13 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public synchronized boolean meetNpc(int npcId) {
-        if (metNpcIds == null) {
-            metNpcIds = new HashSet<>();
+        if (metNpcIds != null && metNpcIds.contains(npcId)) {
+            return false;
         }
-        return metNpcIds.add(npcId);
+        var updatedIds = new HashSet<>(metNpcIds == null ? Set.<Integer>of() : metNpcIds);
+        updatedIds.add(npcId);
+        metNpcIds = updatedIds;
+        return true;
     }
 
     public synchronized Set<Integer> getMetNpcIds() {
@@ -577,10 +579,13 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public synchronized boolean seeMonster(int monsterId) {
-        if (seenMonsterIds == null) {
-            seenMonsterIds = new HashSet<>();
+        if (seenMonsterIds != null && seenMonsterIds.contains(monsterId)) {
+            return false;
         }
-        return seenMonsterIds.add(monsterId);
+        var updatedIds = new HashSet<>(seenMonsterIds == null ? Set.<Integer>of() : seenMonsterIds);
+        updatedIds.add(monsterId);
+        seenMonsterIds = updatedIds;
+        return true;
     }
 
     public synchronized Set<Integer> getSeenMonsterIds() {
