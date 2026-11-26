@@ -8,6 +8,9 @@ import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.AvatarExpeditionGetRewardReqOuterClass.AvatarExpeditionGetRewardReq;
+import emu.grasscutter.net.proto.ItemParamOuterClass.ItemParam;
+import emu.grasscutter.net.proto._AvatarExpeditionBasicInfoOuterClass._AvatarExpeditionBasicInfo;
+import emu.grasscutter.net.proto._AvatarExpeditionRewardInfoOuterClass._AvatarExpeditionRewardInfo;
 import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.*;
 import java.util.*;
@@ -40,14 +43,28 @@ public class HandlerAvatarExpeditionGetRewardReq extends PacketHandler {
                     .forEach(items::addAll);
         }
 
+        var reward = _AvatarExpeditionRewardInfo.newBuilder().setBasicInfo(
+                _AvatarExpeditionBasicInfo.newBuilder()
+                        .setAvatarGuid(req.getAvatarGuid())
+                        .setExpId(expInfo.getExpId())
+                        .setHourTime(expInfo.getHourTime())
+                        .setShortenRatio(expInfo.getShortenRatio()));
+        List<GameItem> granted = new ArrayList<>();
         for (var item : items) {
-            item.setCount(item.getCount() + (int) Math.ceil(item.getCount() * expInfo.getRewardBonus()));
+            int bonus = (int) Math.ceil(item.getCount() * expInfo.getRewardBonus());
+            var baseItem = ItemParam.newBuilder().setItemId(item.getItemId()).setCount(item.getCount());
+            reward.addItemList(baseItem);
+            if (bonus > 0) {
+                reward.addExtraItemList(baseItem.setCount(bonus));
+            }
+            granted.add(new GameItem(item.getItemId(), item.getCount() + bonus));
         }
-        player.getInventory().addItems(items);
-        player.sendPacket(new PacketItemAddHintNotify(items, ActionReason.ExpeditionReward));
+        player.getInventory().addItems(granted);
+        player.sendPacket(new PacketItemAddHintNotify(granted, ActionReason.ExpeditionReward));
 
         player.removeExpeditionInfo(req.getAvatarGuid());
         player.save();
-        session.send(new PacketAvatarExpeditionGetRewardRsp(player.getExpeditionInfo()));
+        session.send(new PacketAvatarExpeditionGetRewardRsp(player.getExpeditionInfo(), reward.build()));
+        session.send(new PacketAvatarExpeditionDataNotify(player.getExpeditionInfo()));
     }
 }
