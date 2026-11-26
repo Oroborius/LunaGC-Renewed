@@ -25,6 +25,7 @@ public final class HandlerGetCityReputationInfoReq extends PacketHandler {
         if (!GameData.getReputationCityDataMap().containsKey(cityId)) {
             response.setRetcode(RET_CITY_REPUTATION_NOT_OPEN_VALUE);
         } else {
+            int weeklyBounties = player.getHuntingManager().getWeeklyClaims();
             synchronized (player) {
                 var reputation = CityReputation.forPlayer(player, cityId);
                 boolean weeklyActivitiesOpen = reputation.level() >= 2;
@@ -38,8 +39,15 @@ public final class HandlerGetCityReputationInfoReq extends PacketHandler {
                                         .addVarint(ReputationRequests.weeklyAcceptedCount(player)).build())
                                 .build())
                         .addAllTakenLevelRewards(player.getCityReputationRewardedLevels(cityId))
-                        .setExploreInfo(CityReputationExploreInfo.newBuilder().setIsOpen(true))
-                        .setHuntInfo(CityReputationHuntInfo.newBuilder().setIsOpen(weeklyActivitiesOpen))
+                        // The two builders retain their legacy names. The client reads the
+                        // bounty summary in field 6 and the exploration summary in field 8.
+                        .setExploreInfo(CityReputationExploreInfo.newBuilder()
+                                .setIsOpen(weeklyActivitiesOpen)
+                                .mergeUnknownFields(UnknownFieldSet.newBuilder()
+                                        .addField(1, UnknownFieldSet.Field.newBuilder()
+                                                .addVarint(weeklyBounties).build())
+                                        .build()))
+                        .setHuntInfo(CityReputationHuntInfo.newBuilder().setIsOpen(true))
                         .setRequestInfo(ReputationRequests.board(player, cityId, weeklyActivitiesOpen))
                         .setQuestInfo(CityReputationQuestInfo.newBuilder().setIsOpen(true)));
             }

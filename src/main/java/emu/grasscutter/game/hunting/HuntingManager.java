@@ -64,6 +64,12 @@ public final class HuntingManager {
         this.player = player;
     }
 
+    public synchronized int getWeeklyClaims() {
+        var state = player.getHuntingProgress();
+        updateWeek(state);
+        return state.weeklyClaims;
+    }
+
     public synchronized byte[] board(int cityId) throws IOException {
         var offers = offers(cityId).build();
         var state = player.getHuntingProgress();
@@ -177,9 +183,16 @@ public final class HuntingManager {
         if (reward == null) {
             return RET_FAIL_VALUE;
         }
+        var city = GameData.getReputationCityDataMap().get(cityId);
+        int reputationItemId = city == null ? 0 : city.getVirtualItemId();
         for (var item : reward.getRewardItemList()) {
             if (item.getId() > 0 && item.getCount() > 0) {
-                player.getInventory().addItem(item, ActionReason.HuntingOfferReward);
+                int count = item.getCount();
+                // Older reward tables still contain the original city reputation amounts.
+                if (item.getId() == reputationItemId && (count == 60 || count == 80 || count == 100)) {
+                    count *= 2;
+                }
+                player.getInventory().addItem(item.getId(), count, ActionReason.HuntingOfferReward);
             }
         }
         state.weeklyClaims++;
