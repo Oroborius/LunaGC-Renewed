@@ -1587,9 +1587,10 @@ public class DailyTaskManager {
 		int rewardId =
 				this.getScoreRewardId();
 
-		if (!this.grantPreviewReward(
-				rewardId,
-				ActionReason.DailyTaskScore)) {
+		if (!this.grantScoreDrop()
+				&& !this.grantPreviewReward(
+						rewardId,
+						ActionReason.DailyTaskScore)) {
 			Grasscutter.getLogger()
 					.warn(
 							"[DailyTask] Failed to grant the four-commission reward {} to UID {}.",
@@ -1612,6 +1613,28 @@ public class DailyTaskManager {
 
 		return true;
 	}
+
+    /**
+     * The four-commission bonus is the level's score drop: fixed Primogems, Adventure EXP, Mora and
+     * Companionship EXP plus a random material pack. The reward preview only shows that pack as a
+     * zero-count placeholder.
+     */
+    private boolean grantScoreDrop() {
+        DailyTaskLevelData levelData = this.getCurrentLevelData();
+        if (this.player == null || levelData == null || levelData.getScoreDropId() <= 0) {
+            return false;
+        }
+        var items =
+                Grasscutter.getGameServer()
+                        .getDropSystem()
+                        .handleDungeonRewardDrop(levelData.getScoreDropId(), 1);
+        if (items == null || items.isEmpty()) {
+            return false;
+        }
+        this.player.getInventory().addItems(items, ActionReason.DailyTaskScore);
+        this.player.save();
+        return true;
+    }
 
     private boolean grantPreviewReward(
             int rewardPreviewId,
@@ -1642,10 +1665,13 @@ public class DailyTaskManager {
             return false;
         }
 
+        // Preview rows with no count are display placeholders, not items to hand out.
         this.player
                 .getInventory()
                 .addItemParamDatas(
-                        Arrays.asList(items),
+                        Arrays.stream(items)
+                                .filter(item -> item != null && item.getId() > 0 && item.getCount() > 0)
+                                .toList(),
                         reason);
 
         if (reason == ActionReason.DailyTaskHost) {
