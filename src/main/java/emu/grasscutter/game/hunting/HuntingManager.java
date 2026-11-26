@@ -1,5 +1,6 @@
 package emu.grasscutter.game.hunting;
 
+import com.google.protobuf.CodedOutputStream;
 import com.google.protobuf.GeneratedMessageV3;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.hunting.HuntingMonsterData;
@@ -26,9 +27,14 @@ import emu.grasscutter.net.proto.VisionTypeOuterClass.VisionType;
 import emu.grasscutter.scripts.ScriptLoader;
 import emu.grasscutter.scripts.data.SceneGroup;
 import emu.grasscutter.scripts.data.SceneObject;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,6 +46,7 @@ import static emu.grasscutter.net.proto.RetcodeOuterClass.Retcode.*;
 
 public final class HuntingManager {
     private static final int OVERWORLD = 3;
+    private static final LocalTime WEEKLY_RESET_TIME = LocalTime.of(4, 0);
     private static final int WEEKLY_LIMIT = 3;
     private static final int SPAWN_RADIUS = 120;
     private static final String FINAL = "HUNTING_CLUE_FINAL";
@@ -55,6 +62,23 @@ public final class HuntingManager {
 
     public HuntingManager(Player player) {
         this.player = player;
+    }
+
+    public synchronized byte[] board(int cityId) throws IOException {
+        var offers = offers(cityId).build();
+        var state = player.getHuntingProgress();
+        var bytes = new ByteArrayOutputStream(offers.getSerializedSize() + 24);
+        var out = CodedOutputStream.newInstance(bytes);
+        offers.writeTo(out);
+        out.writeUInt32(3, nextRefreshTime());
+        if (state.weeklyClaims > 0) {
+            out.writeUInt32(5, state.weeklyClaims);
+        }
+        if (state.cityId == cityId && state.refreshId != 0) {
+            out.writeMessage(10, activePair(state));
+        }
+        out.flush();
+        return bytes.toByteArray();
     }
 
     public synchronized GetCityHuntingOfferRsp.Builder offers(int cityId) {
@@ -94,6 +118,7 @@ public final class HuntingManager {
 
     public synchronized int accept(int cityId, HuntingPair pair) {
         var state = player.getHuntingProgress();
+        updateWeek(state);
         if (state.refreshId != 0) {
             return RET_HUNTING_HAS_UNFINISHED_OFFER_VALUE;
         }
@@ -322,8 +347,18 @@ public final class HuntingManager {
         player.save();
     }
 
+    public static int nextRefreshTime() {
+        return (int) currentWeek().plusWeeks(1).atTime(WEEKLY_RESET_TIME)
+                .atZone(ZoneId.systemDefault()).toEpochSecond();
+    }
+
+    private static LocalDate currentWeek() {
+        return ZonedDateTime.now().minusHours(WEEKLY_RESET_TIME.getHour()).toLocalDate()
+                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
     private static void updateWeek(HuntingProgress state) {
-        long week = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).toEpochDay();
+        long week = currentWeek().toEpochDay();
         if (state.offerWeek != week) {
             state.offerWeek = week;
             state.weeklyClaims = 0;

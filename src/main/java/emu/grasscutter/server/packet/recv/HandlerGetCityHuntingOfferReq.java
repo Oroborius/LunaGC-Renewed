@@ -14,7 +14,7 @@ public class HandlerGetCityHuntingOfferReq extends PacketHandler {
         var req = GetCityHuntingOfferReq.parseFrom(payload);
         var manager = session.getPlayer().getHuntingManager();
         var packet = new BasePacket(PacketOpcodes.GetCityHuntingOfferRsp);
-        packet.setData(manager.offers(req.getCityId()));
+        packet.setData(manager.board(req.getCityId()));
         session.send(packet);
     }
 }
