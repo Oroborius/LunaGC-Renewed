@@ -473,6 +473,9 @@ public final class GameData {
     private static final Int2ObjectMap<MusicGameBasicData> musicGameBasicDataMap =
             new Int2ObjectOpenHashMap<>();
 
+    @Getter
+    private static final Int2ObjectMap<TcgDeckData> tcgDeckDataMap = new Int2ObjectOpenHashMap<>();
+
     @Getter private static final Int2ObjectMap<NpcData> npcDataMap = new Int2ObjectOpenHashMap<>();
 
     @Getter

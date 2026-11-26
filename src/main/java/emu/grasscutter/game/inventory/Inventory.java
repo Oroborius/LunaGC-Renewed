@@ -122,6 +122,9 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
 
         if (result != null) {
             this.triggerAddItemEvents(result, count);
+            if (result.getItemId() == PacketTcgDeckData.CASKET_OF_TOMES) {
+                PacketTcgDeckData.send(getPlayer());
+            }
             getPlayer().sendPacket(new PacketStoreItemChangeNotify(result));
 
             // Call PlayerObtainItemEvent.
@@ -182,6 +185,9 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
         }
         if (changedItems.size() == 0) {
             return;
+        }
+        if (changedItems.stream().anyMatch(item -> item.getItemId() == PacketTcgDeckData.CASKET_OF_TOMES)) {
+            PacketTcgDeckData.send(getPlayer());
         }
         getPlayer().sendPacket(new PacketStoreItemChangeNotify(changedItems));
         if (reason != null) {

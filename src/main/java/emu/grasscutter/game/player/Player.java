@@ -1739,6 +1739,7 @@ public class Player implements PlayerHook, FieldFetch {
 
         session.send(new PacketPlayerDataNotify(this));
         session.send(new PacketStoreWeightLimitNotify());
+        PacketTcgDeckData.send(this);
         session.send(new PacketPlayerStoreNotify(this));
         // SB-30: the 7.0 client keeps a per-item bag dictionary that it only creates when it
         // receives CmdId 25355. Without it, switching to the Artifacts/Gadgets tab threw
