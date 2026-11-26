@@ -995,6 +995,11 @@ public final class PacketOpcodes {
     public static final int FurnitureMakeCancelReq = 9298;
     public static final int FurnitureMakeCancelRsp = 3851;
     public static final int GCGApplyInviteBattleRsp = 1781;
+    public static final int RoleCombatSeasonInfoNotify = 28495;
+    public static final int RoleCombatOpenBookReq = 9118;
+    public static final int RoleCombatOpenBookRsp = 9609;
+    public static final int RoleCombatPrepareReq = 9736;
+    public static final int RoleCombatPrepareRsp = 23016;
     public static final int RoleCombatEnterLobbyReq = 2823;
     public static final int RoleCombatEnterLobbyRsp = 480;
     public static final int GCGBasicDataNotify = 7662;

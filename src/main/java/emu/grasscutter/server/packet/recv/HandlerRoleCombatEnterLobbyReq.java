@@ -2,12 +2,15 @@ package emu.grasscutter.server.packet.recv;
 
 import com.google.protobuf.CodedOutputStream;
 import emu.grasscutter.data.GameData;
+import emu.grasscutter.game.theater.TheaterLobby;
+import emu.grasscutter.game.theater.TheaterSeason;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.packet.Opcodes;
 import emu.grasscutter.net.packet.PacketHandler;
 import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.server.game.GameSession;
+import emu.grasscutter.server.packet.send.PacketRoleCombatSeasonInfoNotify;
 import java.io.ByteArrayOutputStream;
 
 @Opcodes(PacketOpcodes.RoleCombatEnterLobbyReq)
@@ -43,5 +46,10 @@ public final class HandlerRoleCombatEnterLobbyReq extends PacketHandler {
             response.setData(bytes.toByteArray());
         }
         session.send(response);
+        if (entered) {
+            TheaterLobby.ensureFantasiaTome(player.getScene());
+            TheaterSeason.current().ifPresent(
+                    season -> session.send(new PacketRoleCombatSeasonInfoNotify(season)));
+        }
     }
 }

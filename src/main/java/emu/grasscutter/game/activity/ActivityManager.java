@@ -6,8 +6,10 @@ import emu.grasscutter.data.*;
 import emu.grasscutter.game.activity.condition.*;
 import emu.grasscutter.game.player.*;
 import emu.grasscutter.game.props.*;
+import emu.grasscutter.game.theater.TheaterSeason;
 import emu.grasscutter.net.proto.ActivityInfoOuterClass;
 import emu.grasscutter.server.packet.send.PacketActivityScheduleInfoNotify;
+import emu.grasscutter.server.packet.send.PacketRoleCombatSeasonInfoNotify;
 import java.util.*;
 import java.util.concurrent.*;
 import lombok.Getter;
@@ -98,6 +100,8 @@ public class ActivityManager extends BasePlayerManager {
                         });
 
         player.sendPacket(new PacketActivityScheduleInfoNotify(activityConfigItemMap.values()));
+        TheaterSeason.current().ifPresent(season ->
+                player.sendPacket(new PacketRoleCombatSeasonInfoNotify(season)));
 
         conditionExecutor =
                 new BasicActivityConditionExecutor(
