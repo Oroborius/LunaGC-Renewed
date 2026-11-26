@@ -472,6 +472,10 @@ public final class GameData {
     @Getter private static final Int2ObjectMap<NpcData> npcDataMap = new Int2ObjectOpenHashMap<>();
 
     @Getter
+    private static final Int2ObjectMap<NpcFirstMetData> npcFirstMetDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
     private static final Int2ObjectMap<OpenStateData> openStateDataMap =
             new Int2ObjectOpenHashMap<>();
 

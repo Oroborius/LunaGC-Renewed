@@ -1213,6 +1213,8 @@ public final class PacketOpcodes {
     public static final int MarkEntityInMinMapNotify = 27410;
     public static final int MarkTargetInvestigationMonsterNotify = 1609;
     public static final int MaterialDeleteReturnNotify = 7208;
+    public static final int MeetNpcReq = 98;
+    public static final int MeetNpcRsp = 6492;
     public static final int MetNpcIdListNotify = 23927;
     public static final int MichiaeMatsuriGainCrystalExpUpdateNotify = 2419;
     public static final int MichiaeMatsuriRemoveChallengeMarkNotify = 27950;
