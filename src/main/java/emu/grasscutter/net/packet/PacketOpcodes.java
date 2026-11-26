@@ -995,6 +995,8 @@ public final class PacketOpcodes {
     public static final int FurnitureMakeCancelReq = 9298;
     public static final int FurnitureMakeCancelRsp = 3851;
     public static final int GCGApplyInviteBattleRsp = 1781;
+    public static final int RoleCombatEnterLobbyReq = 2823;
+    public static final int RoleCombatEnterLobbyRsp = 480;
     public static final int GCGBasicDataNotify = 7662;
     public static final int GCGBossChallengeUpdateNotify = 24797;
     public static final int GCGChallengeUpdateNotify = 26298;

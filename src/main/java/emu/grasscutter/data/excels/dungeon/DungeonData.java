@@ -68,14 +68,27 @@ public class DungeonData extends GameResource {
      * @return The position of the player when they enter the dungeon.
      */
     public Position getStartPosition() {
-        return SceneMeta.of(this.getSceneId()).config.born_pos;
+        var scene = SceneMeta.of(this.getSceneId());
+        if (scene == null && this.getType() == DungeonType.DUNGEON_ROLE_COMBAT_REST) {
+            // The lobby can lack a scene script. Use the room's configured return point.
+            var returnPoint = GameData.getScenePointEntryById(this.getSceneId(), 2);
+            if (returnPoint != null && returnPoint.getPointData().getTranPos() != null) {
+                return returnPoint.getPointData().getTranPos().clone();
+            }
+            return new Position(47.98f, 2.683f, 28.96f);
+        }
+        return scene.config.born_pos;
     }
 
     /**
      * @return The rotation of the player when they enter the dungeon.
      */
     public Position getStartRotation() {
-        return SceneMeta.of(this.getSceneId()).config.born_rot;
+        var scene = SceneMeta.of(this.getSceneId());
+        if (scene == null && this.getType() == DungeonType.DUNGEON_ROLE_COMBAT_REST) {
+            return new Position(0, 0, 0);
+        }
+        return scene.config.born_rot;
     }
 
     @Override
