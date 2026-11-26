@@ -239,6 +239,7 @@ public class Player implements PlayerHook, FieldFetch {
 
     @Getter @Setter private Map<Integer, CityInfoData> cityInfoData;
     private Map<Integer, Integer> cityReputationExp = new HashMap<>();
+    private Map<Integer, Set<Integer>> cityReputationRewardedLevels = new HashMap<>();
     @Getter private HuntingProgress huntingProgress = new HuntingProgress();
     @Transient @Getter private HuntingManager huntingManager = new HuntingManager(this);
     @Getter @Setter private float phlogistonValue;
@@ -1524,7 +1525,14 @@ public class Player implements PlayerHook, FieldFetch {
         this.cityReputationExp.merge(cityId, amount, Integer::sum);
     }
 
+    public Set<Integer> getCityReputationRewardedLevels(int cityId) {
+        return this.cityReputationRewardedLevels.computeIfAbsent(cityId, ignored -> new HashSet<>());
+    }
+
     public void loadFromDatabase() {
+        if (this.cityReputationRewardedLevels == null) {
+            this.cityReputationRewardedLevels = new HashMap<>();
+        }
         if (this.cityReputationExp == null) {
             this.cityReputationExp = new HashMap<>();
         }

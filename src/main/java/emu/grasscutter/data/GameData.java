@@ -229,6 +229,9 @@ public final class GameData {
             new Int2ObjectOpenHashMap<>();
 
     @Getter
+    private static final Int2ObjectMap<ReputationLevelData> reputationLevelDataMap =
+            new Int2ObjectOpenHashMap<>();
+    @Getter
     private static final Int2ObjectMap<ReputationCityData> reputationCityDataMap =
             new Int2ObjectOpenHashMap<>();
 

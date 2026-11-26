@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+option java_package = "emu.grasscutter.net.proto";
+
+message GetCityReputationInfoReq {
+  uint32 city_id = 12;
+}
+
+message GetCityReputationInfoRsp {
+  int32 retcode = 7;
+  CityReputationInfo info = 9;
+  uint32 city_id = 14;
+}
+
+message CityReputationInfo {
+  uint32 exp = 2;
+  CityReputationRequestInfo request_info = 5;
+  CityReputationExploreInfo explore_info = 6;
+  CityReputationHuntInfo hunt_info = 8;
+  uint32 level = 9;
+  CityReputationQuestInfo quest_info = 14;
+  repeated uint32 taken_level_rewards = 7;
+}
+
+message CityReputationExploreInfo {
+  bool is_open = 9;
+}
+
+message CityReputationHuntInfo {
+  bool is_open = 1;
+}
+
+message CityReputationRequestInfo {
+  bool is_open = 4;
+}
+
+message CityReputationQuestInfo {
+  bool is_open = 6;
+}
+
+message TakeCityReputationLevelRewardReq {
+  uint32 level = 11;
+  uint32 city_id = 13;
+}
+
+message TakeCityReputationLevelRewardRsp {
+  repeated CityReputationRewardItem items = 4;
+  uint32 city_id = 6;
+  uint32 level = 11;
+  int32 retcode = 15;
+}
+
+message CityReputationRewardItem {
+  uint32 item_id = 1;
+  uint32 count = 2;
+}

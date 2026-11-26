@@ -1,0 +1,43 @@
+package emu.grasscutter.server.packet.recv;
+
+import emu.grasscutter.data.GameData;
+import emu.grasscutter.game.hunting.CityReputation;
+import emu.grasscutter.net.packet.BasePacket;
+import emu.grasscutter.net.packet.Opcodes;
+import emu.grasscutter.net.packet.PacketHandler;
+import emu.grasscutter.net.packet.PacketOpcodes;
+import emu.grasscutter.net.proto.CityReputation.*;
+import emu.grasscutter.server.game.GameSession;
+
+import static emu.grasscutter.net.proto.RetcodeOuterClass.Retcode.RET_CITY_REPUTATION_NOT_OPEN_VALUE;
+
+@Opcodes(PacketOpcodes.GetCityReputationInfoReq)
+public final class HandlerGetCityReputationInfoReq extends PacketHandler {
+    @Override
+    public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
+        int cityId = GetCityReputationInfoReq.parseFrom(payload).getCityId();
+        var response = GetCityReputationInfoRsp.newBuilder().setCityId(cityId);
+        var player = session.getPlayer();
+
+        if (!GameData.getReputationCityDataMap().containsKey(cityId)) {
+            response.setRetcode(RET_CITY_REPUTATION_NOT_OPEN_VALUE);
+        } else {
+            synchronized (player) {
+                var reputation = CityReputation.forPlayer(player, cityId);
+                boolean weeklyActivitiesOpen = reputation.level() >= 2;
+                response.setInfo(CityReputationInfo.newBuilder()
+                        .setLevel(reputation.level())
+                        .setExp(reputation.exp())
+                        .addAllTakenLevelRewards(player.getCityReputationRewardedLevels(cityId))
+                        .setExploreInfo(CityReputationExploreInfo.newBuilder().setIsOpen(true))
+                        .setHuntInfo(CityReputationHuntInfo.newBuilder().setIsOpen(weeklyActivitiesOpen))
+                        .setRequestInfo(CityReputationRequestInfo.newBuilder().setIsOpen(weeklyActivitiesOpen))
+                        .setQuestInfo(CityReputationQuestInfo.newBuilder().setIsOpen(true)));
+            }
+        }
+
+        var packet = new BasePacket(PacketOpcodes.GetCityReputationInfoRsp);
+        packet.setData(response.build());
+        session.send(packet);
+    }
+}
