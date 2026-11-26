@@ -107,6 +107,8 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter @Setter private int currentRealmId;
     @Getter @Setter private transient boolean isInEditMode;
     @Getter @Setter private int widgetId;
+    @Getter private emu.grasscutter.game.widget.PortableWaypoint portableWaypoint =
+            new emu.grasscutter.game.widget.PortableWaypoint();
 	@Getter @Setter private List<Integer> widgetQuickSlotList = new ArrayList<>();
 	@Getter @Setter private int widgetQuickSlotCurrentSlotNum;
 	@Getter @Setter
@@ -1455,6 +1457,7 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public synchronized void onTick() {
+        this.portableWaypoint.expire(this);
 
 	// Process any queued attack results
         while (!this.getAttackResults().isEmpty()) {
@@ -1841,6 +1844,7 @@ public class Player implements PlayerHook, FieldFetch {
         // SB-42: every cleanup step is isolated, so a failure in one (e.g. removing the player from
         // the world) can no longer skip the save that follows; the save itself always runs.
         this.logoutStep("clear chat", () -> this.getServer().getChatSystem().clearHistoryOnLogout(this));
+        this.logoutStep("remove portable waypoint gadget", this.portableWaypoint::removeGadget);
         this.logoutStep("stop stamina", () -> getStaminaManager().stopSustainedStaminaHandler());
         this.logoutStep("exit dungeon", () -> this.getServer().getDungeonSystem().exitDungeon(this));
         this.logoutStep(

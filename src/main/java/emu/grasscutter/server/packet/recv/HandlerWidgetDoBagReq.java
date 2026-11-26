@@ -6,6 +6,7 @@ import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.entity.EntityVehicle;
 import emu.grasscutter.game.world.Position;
+import emu.grasscutter.game.widget.PortableWaypoint;
 import emu.grasscutter.net.packet.Opcodes;
 import emu.grasscutter.net.packet.PacketHandler;
 import emu.grasscutter.net.packet.PacketOpcodes;
@@ -43,6 +44,13 @@ public class HandlerWidgetDoBagReq extends PacketHandler {
         var player = session.getPlayer();
 
         int materialId = this.resolveMaterialId(player.getWidgetId(), req, payload);
+        if (materialId == PortableWaypoint.MATERIAL_ID) {
+            synchronized (player) {
+                session.send(new PacketWidgetDoBagRsp(materialId, player.getPortableWaypoint().place(player)));
+            }
+            return;
+        }
+
         Placement placement = this.resolvePlacement(player.getPosition(), player.getRotation(), req, payload);
 
         Grasscutter.getLogger()
