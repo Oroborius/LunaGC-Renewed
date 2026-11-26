@@ -11,7 +11,7 @@ public final class HandlerRoleCombatContinueCombatReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) {
         var performance = session.getTheaterPerformance();
         if (performance != null) {
-            performance.continueCombat(session.getPlayer());
+            performance.enterStage(session.getPlayer());
         }
     }
 }

@@ -12,9 +12,10 @@ public final class HandlerRoleCombatSelectEventReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         var performance = session.getTheaterPerformance();
         boolean selected = performance != null && performance.selectStage(session.getPlayer(), payload);
-        session.send(TheaterPerformance.response(PacketOpcodes.RoleCombatSelectEventRsp, 13, selected));
-        if (selected) {
+        boolean entered = selected && performance.enterStage(session.getPlayer());
+        if (entered) {
             session.send(performance.board());
         }
+        session.send(TheaterPerformance.response(PacketOpcodes.RoleCombatSelectEventRsp, 13, entered));
     }
 }

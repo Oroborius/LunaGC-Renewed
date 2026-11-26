@@ -14,12 +14,15 @@ import emu.grasscutter.server.packet.send.PacketAvatarDelNotify;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 
 public final class TheaterPerformance {
     private static final int OWNED_AVATAR = 1;
     private static final int TRIAL_AVATAR = 2;
+    private static final int READY_SELECT_REWARD = 1;
     private static final int READY_SELECT_CARD = 2;
     private static final int INITIAL_VIGOR = 2;
     private static final int READY_ENTER_FIGHT = 3;
@@ -39,15 +42,21 @@ public final class TheaterPerformance {
     }
     private record Selection(int ownedId, int trialId, boolean alternate) {}
 
-    private final TheaterAct act;
+    private TheaterAct act;
+    private int flowers;
+    private final HashMap<Integer, Integer> vigor = new HashMap<>();
     private final List<CastMember> cast;
     private boolean eventsDisplayed;
     private TheaterAct.Stage selectedStage;
     private TheaterBattle battle;
+    private List<CastMember> rewardCandidates = List.of();
 
     private TheaterPerformance(TheaterAct act, List<CastMember> cast) {
         this.act = act;
         this.cast = cast;
+        this.flowers = act.coins();
+        cast.stream().filter(member -> !member.alternate())
+                .forEach(member -> vigor.put(member.avatarId(), INITIAL_VIGOR));
     }
 
     public static TheaterPerformance start(GameSession session, byte[] payload) throws IOException {
@@ -156,7 +165,7 @@ public final class TheaterPerformance {
     }
 
     public boolean enterAct(Player player, byte[] payload) throws IOException {
-        if (player.getSceneId() != TheaterLobby.SCENE_ID || selectedStage == null || battle != null) {
+        if (battle == null || !battle.isInBattleScene() || !battle.canStart()) {
             return false;
         }
         var input = CodedInputStream.newInstance(payload);
@@ -179,37 +188,64 @@ public final class TheaterPerformance {
         }
         var team = new ArrayList<CastMember>();
         for (int id : picks) {
-            var member = cast.stream().filter(avatar -> !avatar.alternate()
+            var member = cast.stream().filter(avatar -> available(avatar)
                     && (avatar.avatarId() == id || avatar.trialId() == id)).findFirst();
             if (member.isEmpty()) {
                 return false;
             }
             team.add(member.get());
         }
-        return enterBattle(player, team);
+        return startCombat(player, team);
     }
 
-    public boolean continueCombat(Player player) {
+    public boolean enterStage(Player player) {
         if (player.getSceneId() != TheaterLobby.SCENE_ID || selectedStage == null || battle != null) {
             return false;
         }
-        return enterBattle(player, cast.stream().filter(member -> !member.alternate()).limit(4).toList());
-    }
-
-    private boolean enterBattle(Player player, List<CastMember> team) {
-        var manager = player.getTeamManager();
-        if (team.size() != 4 || manager.isUsingTrialTeam()) {
-            return false;
-        }
-
-        manager.enterTheaterTeam(team.stream().map(CastMember::avatar).toList());
-        var active = new TheaterBattle(player, act, selectedStage);
+        var active = new TheaterBattle(player, act, selectedStage, this);
         if (!active.enter()) {
-            manager.leaveTheaterTeam();
             return false;
         }
         battle = active;
         return true;
+    }
+
+    private boolean available(CastMember member) {
+        return vigor.getOrDefault(member.avatarId(), 0) > 0;
+    }
+
+    private boolean startCombat(Player player, List<CastMember> team) {
+        var manager = player.getTeamManager();
+        if (team.size() != 4 || new HashSet<>(team).size() != 4 || manager.isUsingTrialTeam()) {
+            return false;
+        }
+
+        manager.enterTheaterTeam(team.stream().map(CastMember::avatar).toList());
+        battle.startCombat();
+        return true;
+    }
+
+    List<Long> completeAct(List<Integer> participants) {
+        flowers += selectedStage.flowers();
+        participants.forEach(avatarId -> vigor.computeIfPresent(avatarId, (id, value) -> value - 1));
+        if (act.actNumber() < act.actCount()) {
+            rewardCandidates = cast.stream()
+                    .filter(member -> member.alternate() && !vigor.containsKey(member.avatarId()))
+                    .limit(2)
+                    .toList();
+        }
+        return rewardCandidates.stream().map(member -> member.avatar().getGuid()).toList();
+    }
+
+    public long recruitAlternate(Player player, int index) {
+        if (battle == null || !battle.cleared() || !battle.isInBattleScene()
+                || index < 0 || index >= rewardCandidates.size()) {
+            return 0;
+        }
+        var member = rewardCandidates.get(index);
+        vigor.put(member.avatarId(), INITIAL_VIGOR);
+        rewardCandidates = List.of();
+        return member.avatar().getGuid();
     }
 
     public void onSceneReady() {
@@ -222,13 +258,24 @@ public final class TheaterPerformance {
         if (battle == null || !battle.isInBattleScene()) {
             return false;
         }
-        removeTrialCast(player);
+        var next = battle.cleared() ? act.next() : Optional.<TheaterAct>empty();
+        if (next.isEmpty()) {
+            removeTrialCast(player);
+        }
         player.getTeamManager().leaveTheaterTeam();
         if (!battle.leave()) {
             return false;
         }
         battle = null;
         selectedStage = null;
+        rewardCandidates = List.of();
+        if (next.isPresent()) {
+            act = next.get();
+            eventsDisplayed = true;
+            showTrialCast(player);
+            player.sendPacket(board());
+            return true;
+        }
         player.getSession().setTheaterPerformance(null);
         player.sendPacket(packet(PacketOpcodes.RoleCombatPerformanceNotify,
                 out -> out.writeByteArray(11, new byte[0])));
@@ -247,12 +294,16 @@ public final class TheaterPerformance {
 
     public byte[] encodePerformance() throws IOException {
         return encode(out -> {
-            out.writeUInt32(1, selectedStage == null ? READY_SELECT_CARD : READY_ENTER_FIGHT);
+            int phase = selectedStage == null ? READY_SELECT_CARD : READY_ENTER_FIGHT;
+            if (battle != null && battle.cleared()) {
+                phase = READY_SELECT_REWARD;
+            }
+            out.writeUInt32(1, phase);
             out.writeUInt32(5, act.difficultyId());
             out.writeUInt32(3, 2);
-            out.writeUInt32(15, act.coins());
-            out.writeUInt32(7, TheaterAct.FIRST_ACT);
-            out.writeUInt32(9, TheaterAct.FIRST_ACT);
+            out.writeUInt32(15, flowers);
+            out.writeUInt32(7, act.actNumber());
+            out.writeUInt32(9, act.actNumber());
             if (selectedStage != null) {
                 out.writeByteArray(13, encode(summary -> encodeBattleStage(summary, selectedStage)));
             }
@@ -267,7 +318,7 @@ public final class TheaterPerformance {
                     avatar.writeUInt32(14, member.trialId() == 0 ? member.avatarId() : member.trialId());
                     avatar.writeUInt32(12, member.element());
                 }));
-                if (!member.alternate()) {
+                if (vigor.containsKey(member.avatarId())) {
                     out.writeByteArray(6, encode(avatar -> {
                         avatar.writeUInt64(7, member.avatar().getGuid());
                         avatar.writeUInt32(9, type);
@@ -276,7 +327,7 @@ public final class TheaterPerformance {
                         avatar.writeUInt32(6, type);
                         avatar.writeUInt32(2, member.avatarId());
                         avatar.writeUInt32(5, member.element());
-                        avatar.writeUInt32(13, INITIAL_VIGOR);
+                        avatar.writeUInt32(13, vigor.get(member.avatarId()));
                         avatar.writeUInt32(15, INITIAL_VIGOR);
                     }));
                 }
@@ -293,7 +344,7 @@ public final class TheaterPerformance {
                 card.writeUInt32(13, 1);
                 card.writeByteArray(3, encode(option -> encodeFightOption(option, stage)));
                 card.writeByteArray(15, encode(fight -> {
-                    fight.writeUInt32(10, TheaterAct.FIRST_ACT_FLOWERS);
+                    fight.writeUInt32(10, stage.flowers());
                     fight.writeUInt32(3, act.monsterLevel());
                     fight.writeByteArray(6, encode(round -> encodeBattleStage(round, stage)));
                 }));
@@ -303,12 +354,29 @@ public final class TheaterPerformance {
 
     private static void encodeBattleStage(CodedOutputStream stageInfo, TheaterAct.Stage stage) throws IOException {
         stageInfo.writeUInt32(2, stage.id());
-        stageInfo.writeUInt32(12, TheaterAct.FIRST_ACT_FLOWERS);
+        stageInfo.writeUInt32(12, stage.flowers());
+        var star = stage.starTarget();
+        if (star.isPresent()) {
+            stageInfo.writeByteArray(6, encode(target -> {
+                target.writeUInt32(4, star.get().getId());
+                target.writeBool(11, true);
+            }));
+        }
     }
 
     private static void encodeFightOption(CodedOutputStream option, TheaterAct.Stage stage) throws IOException {
         option.writeUInt32(4, 1);
         option.writeUInt32(2, stage.id());
+    }
+
+    public static BasePacket recruitResponse(long avatarGuid) throws IOException {
+        return packet(PacketOpcodes.RoleCombatSelectRewardAvatarRsp, out -> {
+            if (avatarGuid == 0) {
+                out.writeInt32(4, Retcode.RET_FAIL.getNumber());
+            } else {
+                out.writeUInt64(5, avatarGuid);
+            }
+        });
     }
 
     public static BasePacket response(int opcode, int retcodeField, boolean success) throws IOException {

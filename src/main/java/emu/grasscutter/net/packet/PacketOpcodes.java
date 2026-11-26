@@ -1003,6 +1003,8 @@ public final class PacketOpcodes {
     public static final int RoleCombatPerformanceNotify = 29611;
     public static final int RoleCombatSelectEventReq = 8089;
     public static final int RoleCombatSelectEventRsp = 23535;
+    public static final int RoleCombatSelectRewardAvatarReq = 1295;
+    public static final int RoleCombatSelectRewardAvatarRsp = 9455;
     public static final int RoleCombatEnterActReq = 1979;
     public static final int RoleCombatContinueCombatReq = 28908;
     public static final int RoleCombatEnterActRsp = 29565;

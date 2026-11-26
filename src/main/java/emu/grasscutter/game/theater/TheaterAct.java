@@ -7,16 +7,25 @@ import emu.grasscutter.data.excels.monster.MonsterData;
 import emu.grasscutter.utils.FileUtils;
 import emu.grasscutter.utils.JsonUtils;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public record TheaterAct(
-        int difficultyId, int coins, int monsterLevel, List<Stage> stages, Cast cast) {
+        int difficultyId, int poolId, int actNumber, int actCount, int coins, int monsterLevel,
+        List<Stage> stages, Cast cast) {
     static final int FIRST_ACT = 1;
-    static final int FIRST_ACT_FLOWERS = 90;
+    private static final int DEFAULT_BATTLE_FLOWERS = 90;
+
+    private static final class StageFlowerReward {
+        private int flowers;
+        private List<Integer> stageIds;
+    }
 
     @lombok.Getter
     @lombok.experimental.Accessors(fluent = true)
@@ -25,6 +34,31 @@ public record TheaterAct(
         private int id;
         private int tag;
         private int monsterPreviewId;
+        @SerializedName("OCONLEMFJBI")
+        private List<Integer> extraTargetIds = List.of();
+
+        int flowers() {
+            return Tables.STAGE_FLOWERS.getOrDefault(id, DEFAULT_BATTLE_FLOWERS);
+        }
+
+        Optional<ExtraTarget> starTarget() {
+            return Tables.EXTRA_TARGETS.stream()
+                    .filter(target -> target.star && target.type.equals("TIME") && extraTargetIds.contains(target.id))
+                    .findFirst();
+        }
+    }
+
+    static final class ExtraTarget {
+        @lombok.Getter
+        private int id;
+        private String type = "";
+        @SerializedName("BJCNLILNPAP")
+        private boolean star;
+        private List<String> descParamList = List.of();
+
+        boolean isMet(int seconds) {
+            return !descParamList.isEmpty() && seconds <= Integer.parseInt(descParamList.getFirst());
+        }
     }
 
     @lombok.Getter
@@ -55,6 +89,8 @@ public record TheaterAct(
         private int stagePool;
         @SerializedName("NBCAHEEOOGJ")
         private int initialCoins;
+        @SerializedName(value = "bossMaxRoomNumber", alternate = "GOMPDDJNDAE")
+        private int actCount;
     }
 
     @lombok.Getter
@@ -109,6 +145,8 @@ public record TheaterAct(
         private static final List<Difficulty> DIFFICULTIES = load("Difficulty", Difficulty[].class);
         private static final List<FightRule> FIGHT_RULES = load("FightRule", FightRule[].class);
         private static final List<Stage> STAGES = load("Level", Stage[].class);
+        private static final Map<Integer, Integer> STAGE_FLOWERS = loadStageFlowers();
+        private static final List<ExtraTarget> EXTRA_TARGETS = load("ExtraLevelTarget", ExtraTarget[].class);
         private static final List<Cast> CASTS = load("AvatarConfig", Cast[].class);
     }
 
@@ -132,18 +170,40 @@ public record TheaterAct(
         }
 
         var mode = difficulty.get();
+        return loadAct(mode.difficultyId(), mode.stagePool(), FIRST_ACT, mode.actCount(),
+                mode.initialCoins(), cast.get());
+    }
+
+    Optional<TheaterAct> next() {
+        if (actNumber >= actCount) {
+            return Optional.empty();
+        }
+        return loadAct(difficultyId, poolId, actNumber + 1, actCount, coins, cast);
+    }
+
+    private static Optional<TheaterAct> loadAct(
+            int difficultyId, int poolId, int actNumber, int actCount, int coins, Cast cast) {
         return Tables.FIGHT_RULES.stream()
-                .filter(row -> row.poolId() == mode.stagePool() && row.act() == FIRST_ACT)
+                .filter(row -> row.poolId() == poolId && row.act() == actNumber)
                 .findFirst()
                 .flatMap(rule -> rule.choices().stream()
                         .filter(choice -> choice.tagList() != null)
                         .max(Comparator.comparingInt(StageChoice::weight))
-                        .map(choice -> new TheaterAct(mode.difficultyId(), mode.initialCoins(),
+                        .map(choice -> new TheaterAct(difficultyId, poolId, actNumber, actCount, coins,
                                 rule.monsterLevel(), Tables.STAGES.stream()
                                         .filter(stage -> choice.tagList().contains(stage.tag()))
                                         .sorted(Comparator.comparingInt(Stage::id))
-                                        .toList(), cast.get())))
+                                        .toList(), cast)))
                 .filter(act -> !act.stages().isEmpty());
+    }
+
+    private static Map<Integer, Integer> loadStageFlowers() {
+        var data = new String(FileUtils.readResource("/defaults/TheaterStageFlowers70.json"), StandardCharsets.UTF_8);
+        var result = new HashMap<Integer, Integer>();
+        for (var reward : JsonUtils.decode(data, StageFlowerReward[].class)) {
+            reward.stageIds.forEach(stageId -> result.put(stageId, reward.flowers));
+        }
+        return Map.copyOf(result);
     }
 
     private static <T> List<T> load(String table, Class<T[]> type) {
