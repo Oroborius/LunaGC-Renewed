@@ -1023,7 +1023,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
                 .set(GameConstants.START_POSITION);
         }
 
-        this.getPlayer().sendPacket(new BasePacket(PacketOpcodes.WorldPlayerReviveRsp));
+        // WorldPlayerReviveRsp is sent once, by the request handler.
     }
 
     public Position getRespawnPosition() {
@@ -1033,12 +1033,25 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
         var respawnPoint =
             this.getPlayer().getUnlockedScenePoints(sceneId).stream()
                 .map(pointId -> GameData.getScenePointEntryById(sceneId, pointId))
-                .filter(point -> point.getPointData().getType().equals("SceneTransPoint"))
+                .filter(TeamManager::isRevivePoint)
                 .min(
                     (Comparator.comparingDouble(
                         pos -> Utils.getDist(pos.getPointData().getTranPos(), deathPos))));
 
         return respawnPoint.get().getPointData().getTranPos();
+    }
+
+    /**
+     * The party revives at the closest unlocked Teleport Waypoint or Statue of The Seven. Current
+     * point data names these "TransPointNormal" (older data: "SceneTransPoint").
+     */
+    private static boolean isRevivePoint(emu.grasscutter.data.binout.ScenePointEntry point) {
+        if (point == null || point.getPointData() == null) return false;
+        var data = point.getPointData();
+        var type = data.getType();
+        return type != null
+                && type.toLowerCase(java.util.Locale.ROOT).contains("transpoint")
+                && data.getTranPos() != null;
     }
 
     public void saveAvatars() {
