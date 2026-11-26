@@ -7,7 +7,9 @@ import lombok.*;
 
 public class ShopInfo {
     @Getter @Setter private int goodsId = 0;
-    @Getter @Setter private ItemParamData goodsItem;
+    @Setter private ItemParamData goodsItem;
+    /** Monthly rotating slot (ShopRotateExcelConfigData); 0 for a fixed item. */
+    @Getter @Setter private int rotateId = 0;
     @Getter @Setter private int scoin = 0;
     @Getter @Setter private List<ItemParamData> costItemList;
     @Getter @Setter private int boughtNum = 0;
@@ -44,8 +46,21 @@ public class ShopInfo {
                         .map(x -> new ItemParamData(x.getId(), x.getCount()))
                         .toList();
         this.secondarySheetId = sgd.getSubTabId();
+        this.rotateId = sgd.getRotateId();
         this.shopRefreshType = sgd.getRefreshType();
         this.shopRefreshParam = sgd.getRefreshParam();
+    }
+
+    /** The item on sale; for a rotating slot, the current month's entry of the rotation. */
+    public ItemParamData getGoodsItem() {
+        if (this.rotateId > 0) {
+            int itemId = ShopSystem.getRotatedItemId(this.rotateId);
+            if (itemId > 0) {
+                int count = this.goodsItem != null ? Math.max(1, this.goodsItem.getCount()) : 1;
+                return new ItemParamData(itemId, count);
+            }
+        }
+        return this.goodsItem;
     }
 
     public boolean isAvailableAt(int now) {

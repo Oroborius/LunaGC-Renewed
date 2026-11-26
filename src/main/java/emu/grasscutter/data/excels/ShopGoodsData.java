@@ -30,6 +30,7 @@ public class ShopGoodsData extends GameResource {
             value = "subTabId",
             alternate = {"secondarySheetId"})
     private int subTabId;
+    private int rotateId;
 
     private String refreshType;
     private transient ShopInfo.ShopRefreshType refreshTypeEnum;
@@ -61,6 +62,10 @@ public class ShopGoodsData extends GameResource {
 
     public int getShopType() {
         return shopType;
+    }
+
+    public int getRotateId() {
+        return rotateId;
     }
 
     public int getItemId() {

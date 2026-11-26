@@ -37,6 +37,24 @@ public class ShopSystem extends BaseGameSystem {
         };
     }
 
+    /**
+     * The item a rotating shop slot sells this month. Slots advance one entry (by rotateOrder) on
+     * the 1st of each month at the shop refresh hour, counted from October 2020.
+     */
+    public static int getRotatedItemId(int rotateId) {
+        var entries =
+                GameData.getShopRotateDataMap().values().stream()
+                        .filter(r -> r.getRotateId() == rotateId)
+                        .sorted(java.util.Comparator.comparingInt(
+                                emu.grasscutter.data.excels.ShopRotateData::getRotateOrder))
+                        .toList();
+        if (entries.isEmpty()) return 0;
+        var now =
+                java.time.ZonedDateTime.now(java.time.ZoneId.of(TIME_ZONE)).minusHours(REFRESH_HOUR);
+        int months = (now.getYear() - 2020) * 12 + (now.getMonthValue() - 10);
+        return entries.get(Math.floorMod(months, entries.size())).getItemId();
+    }
+
     public Int2ObjectMap<List<ShopInfo>> getShopData() {
         return shopData;
     }
@@ -52,6 +70,11 @@ public class ShopSystem extends BaseGameSystem {
             if (banners.size() > 0) {
                 for (ShopTable shopTable : banners) {
                     shopTable.getItems().forEach(ShopInfo::removeVirtualCosts);
+                    // Rotating slots follow the game data, not a fixed item from Shop.json.
+                    shopTable.getItems().forEach(goods -> {
+                        var excel = GameData.getShopGoodsDataMap().get(goods.getGoodsId());
+                        if (excel != null && excel.getRotateId() > 0) goods.setRotateId(excel.getRotateId());
+                    });
                     getShopData().put(shopTable.getShopId(), shopTable.getItems());
                 }
                 Grasscutter.getLogger().debug("Shop data successfully loaded.");
