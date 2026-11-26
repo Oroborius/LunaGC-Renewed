@@ -4,6 +4,7 @@ import com.google.protobuf.UnknownFieldSet;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.game.hunting.CityReputation;
 import emu.grasscutter.game.hunting.HuntingManager;
+import emu.grasscutter.game.hunting.ReputationRequests;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.packet.Opcodes;
 import emu.grasscutter.net.packet.PacketHandler;
@@ -30,12 +31,16 @@ public final class HandlerGetCityReputationInfoReq extends PacketHandler {
                 response.setInfo(CityReputationInfo.newBuilder()
                         .setLevel(reputation.level())
                         .setExp(reputation.exp())
-                        .mergeUnknownFields(UnknownFieldSet.newBuilder().addField(13, UnknownFieldSet.Field.newBuilder()
-                                .addVarint(HuntingManager.nextRefreshTime()).build()).build())
+                        .mergeUnknownFields(UnknownFieldSet.newBuilder()
+                                .addField(13, UnknownFieldSet.Field.newBuilder()
+                                        .addVarint(HuntingManager.nextRefreshTime()).build())
+                                .addField(4, UnknownFieldSet.Field.newBuilder()
+                                        .addVarint(ReputationRequests.weeklyAcceptedCount(player)).build())
+                                .build())
                         .addAllTakenLevelRewards(player.getCityReputationRewardedLevels(cityId))
                         .setExploreInfo(CityReputationExploreInfo.newBuilder().setIsOpen(true))
                         .setHuntInfo(CityReputationHuntInfo.newBuilder().setIsOpen(weeklyActivitiesOpen))
-                        .setRequestInfo(CityReputationRequestInfo.newBuilder().setIsOpen(weeklyActivitiesOpen))
+                        .setRequestInfo(ReputationRequests.board(player, cityId, weeklyActivitiesOpen))
                         .setQuestInfo(CityReputationQuestInfo.newBuilder().setIsOpen(true)));
             }
         }

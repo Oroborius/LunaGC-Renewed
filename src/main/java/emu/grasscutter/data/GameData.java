@@ -235,6 +235,10 @@ public final class GameData {
     private static final Int2ObjectMap<ReputationCityData> reputationCityDataMap =
             new Int2ObjectOpenHashMap<>();
 
+    @Getter
+    private static final Int2ObjectMap<ReputationRequestData> reputationRequestDataMap =
+            new Int2ObjectOpenHashMap<>();
+
     @Getter private static final Int2ObjectMap<GalleryData> galleryDataMap = new Int2ObjectOpenHashMap<>();
     @Getter private static final Int2ObjectMap<CityData> cityDataMap = new Int2ObjectOpenHashMap<>();
 

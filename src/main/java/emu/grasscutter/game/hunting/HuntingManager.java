@@ -46,7 +46,7 @@ import static emu.grasscutter.net.proto.RetcodeOuterClass.Retcode.*;
 
 public final class HuntingManager {
     private static final int OVERWORLD = 3;
-    private static final LocalTime WEEKLY_RESET_TIME = LocalTime.of(4, 0);
+    static final LocalTime WEEKLY_RESET_TIME = LocalTime.of(4, 0);
     private static final int WEEKLY_LIMIT = 3;
     private static final int SPAWN_RADIUS = 120;
     private static final String FINAL = "HUNTING_CLUE_FINAL";
@@ -352,7 +352,7 @@ public final class HuntingManager {
                 .atZone(ZoneId.systemDefault()).toEpochSecond();
     }
 
-    private static LocalDate currentWeek() {
+    static LocalDate currentWeek() {
         return ZonedDateTime.now().minusHours(WEEKLY_RESET_TIME.getHour()).toLocalDate()
                 .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
