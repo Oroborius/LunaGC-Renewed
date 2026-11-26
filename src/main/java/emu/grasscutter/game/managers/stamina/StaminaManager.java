@@ -321,10 +321,9 @@ public class StaminaManager extends BasePlayerManager {
     public void killAvatar(GameSession session, GameEntity entity, PlayerDieType dieType) {
         session.send(new PacketAvatarLifeStateChangeNotify(player.getTeamManager().getCurrentAvatarEntity().getAvatar(),
             LifeState.LIFE_DEAD, dieType));
-        session.send(new PacketLifeStateChangeNotify(entity, LifeState.LIFE_DEAD, dieType));
         entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, 0);
         entity.getWorld().broadcastPacket(new PacketEntityFightPropUpdateNotify(entity, FightProperty.FIGHT_PROP_CUR_HP));
-        entity.getWorld().broadcastPacket(new PacketLifeStateChangeNotify(0, entity, LifeState.LIFE_DEAD));
+        entity.getWorld().broadcastPacket(new PacketLifeStateChangeNotify(entity, LifeState.LIFE_DEAD, dieType));
         player.getScene().removeEntity(entity);
 
         if (entity instanceof EntityAvatar avatar)

@@ -881,7 +881,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
             // The domain stays open while players can choose Retry or Abandon.
             this.getPlayer().sendPacket(new PacketDungeonPlayerDieNotify(
                 dieType, killedBy, dungeon.getDungeonData().getId(), 0, 0,
-                scene.getEntityById(killedBy) instanceof EntityGadget));
+                scene.getEntityById(killedBy)));
             new PlayerTeamDeathEvent(this.getPlayer(), deadAvatar).call();
             return;
         }

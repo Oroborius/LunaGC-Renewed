@@ -34,6 +34,7 @@ import emu.grasscutter.net.proto.AttackResultOuterClass.AttackResult;
 import emu.grasscutter.game.gallery.SceneGalleryManager;
 import emu.grasscutter.net.proto.ChangeHpDebtsReasonOuterClass;
 import emu.grasscutter.net.proto.ChangeHpReasonOuterClass.ChangeHpReason;
+import emu.grasscutter.net.proto.PlayerDieTypeOuterClass.PlayerDieType;
 import emu.grasscutter.net.proto.PropChangeReasonOuterClass.PropChangeReason;
 import emu.grasscutter.net.proto.VisionTypeOuterClass.VisionType;
 import emu.grasscutter.scripts.SceneIndexManager;
@@ -1120,7 +1121,15 @@ public class Scene {
             }
         }
 
-        this.broadcastPacket(new PacketLifeStateChangeNotify(attackerId, target, LifeState.LIFE_DEAD));
+        if (target instanceof EntityAvatar avatar) {
+            var dieType = PlayerDieType.PlayerDieType_PLAYER_DIE_KILL_BY_MONSTER;
+            avatar.getPlayer().sendPacket(new PacketAvatarLifeStateChangeNotify(
+                    avatar.getAvatar(), LifeState.LIFE_DEAD, attacker, "", dieType));
+            this.broadcastPacket(new PacketLifeStateChangeNotify(
+                    avatar, LifeState.LIFE_DEAD, attacker, "", dieType));
+        } else {
+            this.broadcastPacket(new PacketLifeStateChangeNotify(attackerId, target, LifeState.LIFE_DEAD));
+        }
 
         var world = this.getWorld();
 		if (target instanceof EntityMonster monster
