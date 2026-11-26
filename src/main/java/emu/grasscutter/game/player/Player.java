@@ -22,6 +22,7 @@ import emu.grasscutter.game.expedition.ExpeditionInfo;
 import emu.grasscutter.game.friends.*;
 import emu.grasscutter.game.gacha.PlayerGachaInfo;
 import emu.grasscutter.game.home.*;
+import emu.grasscutter.game.hunting.CityReputation;
 import emu.grasscutter.game.inventory.*;
 import emu.grasscutter.game.investigation.*;
 import emu.grasscutter.game.mail.*;
@@ -1522,7 +1523,12 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public void addCityReputationExp(int cityId, int amount) {
+        int previousLevel = CityReputation.forPlayer(this, cityId).level();
         this.cityReputationExp.merge(cityId, amount, Integer::sum);
+        int level = CityReputation.forPlayer(this, cityId).level();
+        if (level > previousLevel) {
+            this.sendPacket(new PacketCityReputationLevelupNotify(cityId, level));
+        }
     }
 
     public Set<Integer> getCityReputationRewardedLevels(int cityId) {

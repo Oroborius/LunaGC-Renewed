@@ -6,6 +6,7 @@ import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.*;
 import emu.grasscutter.data.excels.quest.QuestData;
 import emu.grasscutter.game.dungeons.enums.DungeonPassConditionType;
+import emu.grasscutter.game.hunting.ReputationRequests;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.quest.enums.*;
@@ -323,6 +324,7 @@ public class GameQuest {
                 .getGainItems()
                 .forEach(item -> this.getOwner().getInventory().addItem(item, ActionReason.QuestItem));
 
+        ReputationRequests.rewardCompletion(this);
         this.save();
         Grasscutter.getLogger().debug("Quest {} was completed.", subQuestId);
     }

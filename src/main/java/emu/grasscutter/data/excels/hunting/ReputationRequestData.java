@@ -12,6 +12,7 @@ public final class ReputationRequestData extends GameResource {
     @SerializedName("GroupId") private int groupId;
     @SerializedName("QuestId") private int questId;
     private int npcId;
+    private int rewardId;
 
     @Override
     public int getId() {

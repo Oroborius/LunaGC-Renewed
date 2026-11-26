@@ -6,6 +6,9 @@ import com.google.protobuf.UnknownFieldSet;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.hunting.ReputationRequestData;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.quest.GameQuest;
+import emu.grasscutter.game.props.ActionReason;
+import emu.grasscutter.game.quest.enums.QuestCond;
 import emu.grasscutter.game.quest.enums.QuestState;
 import emu.grasscutter.net.proto.CityReputation.CityReputationRequestInfo;
 import java.io.ByteArrayOutputStream;
@@ -80,6 +83,41 @@ public final class ReputationRequests {
                 quest.clearProgress(true);
             }
             return player.getQuestManager().addQuest(questId) == null ? RET_FAIL_VALUE : RET_SUCC_VALUE;
+        }
+    }
+
+    public static void rewardCompletion(GameQuest quest) {
+        if (quest.getAcceptTime() == 0 || quest.getQuestData().getAcceptCond().stream()
+                .noneMatch(cond -> cond.getType() == QuestCond.QUEST_COND_CITY_REPUTATION_REQUEST)) {
+            return;
+        }
+        var player = quest.getOwner();
+        for (var entry : REQUEST_GROUPS.entrySet()) {
+            var offer = GameData.getReputationRequestDataMap().values().stream()
+                    .filter(row -> row.getGroupId() == entry.getValue()
+                            && row.getQuestId() == quest.getSubQuestId())
+                    .findFirst().orElse(null);
+            if (offer == null) {
+                continue;
+            }
+            var city = GameData.getReputationCityDataMap().get(entry.getKey());
+            var reward = GameData.getRewardDataMap().get(offer.getRewardId());
+            if (city == null || reward == null) {
+                return;
+            }
+
+            for (var item : reward.getRewardItemList()) {
+                if (item.getId() > 0 && item.getCount() > 0) {
+                    int count = item.getCount();
+                    // Older reward tables contain the original 40 EXP per request.
+                    if (item.getId() == city.getVirtualItemId() && count == 40) {
+                        count = 80;
+                    }
+                    player.getInventory().addItem(item.getId(), count, ActionReason.QuestReward);
+                }
+            }
+            player.save();
+            return;
         }
     }
 
