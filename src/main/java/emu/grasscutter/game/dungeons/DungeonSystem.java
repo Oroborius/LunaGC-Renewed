@@ -90,6 +90,11 @@ public final class DungeonSystem extends BaseGameSystem {
     }
 
     public boolean enterDungeon(Player player, int pointId, int dungeonId, boolean savePrevious) {
+        return enterDungeon(player, pointId, dungeonId, savePrevious, basicDungeonSettleObserver);
+    }
+
+    public boolean enterDungeon(Player player, int pointId, int dungeonId, boolean savePrevious,
+            DungeonSettleListener settleListener) {
         DungeonData data = GameData.getDungeonDataMap().get(dungeonId);
 
         if (data == null) {
@@ -110,7 +115,7 @@ public final class DungeonSystem extends BaseGameSystem {
         var scene = player.getScene();
         scene.setDungeonManager(new DungeonManager(scene, data));
         MissingDomainFallbackManager.install(scene, data);
-        scene.addDungeonSettleObserver(basicDungeonSettleObserver);
+        scene.addDungeonSettleObserver(settleListener);
         if (savePrevious) {
             scene.setPrevScene(previousScene);
             scene.setPrevScenePoint(pointId);

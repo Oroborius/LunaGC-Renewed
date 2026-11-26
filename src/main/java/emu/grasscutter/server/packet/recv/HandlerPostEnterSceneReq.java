@@ -68,6 +68,10 @@ public class HandlerPostEnterSceneReq extends PacketHandler {
         session.send(
                 new PacketPostEnterSceneRsp(player));
 
+        if (session.getTheaterPerformance() != null) {
+            session.getTheaterPerformance().onSceneReady();
+        }
+
         /*
          * Stygian Onslaught: the arena gallery packets are pushed once the
          * client finished loading (official sends them around PostEnterScene).

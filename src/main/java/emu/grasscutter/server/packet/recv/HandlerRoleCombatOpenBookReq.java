@@ -25,7 +25,8 @@ public final class HandlerRoleCombatOpenBookReq extends PacketHandler {
             out.writeInt32(2, Retcode.RET_FAIL.getNumber());
         } else {
             out.writeByteArray(13, PacketRoleCombatSeasonInfoNotify.encodeSeason(season.get()));
-            out.writeByteArray(14, new byte[0]);
+            var performance = session.getTheaterPerformance();
+            out.writeByteArray(14, performance == null ? new byte[0] : performance.encodePerformance());
         }
         out.flush();
         response.setData(bytes.toByteArray());

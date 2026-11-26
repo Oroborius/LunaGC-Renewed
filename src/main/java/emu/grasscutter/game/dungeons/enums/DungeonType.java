@@ -40,7 +40,8 @@ public enum DungeonType {
     DUNGEON_FUNGUS_FIGHTER_PLOT(false),
     DUNGEON_EFFIGY_CHALLENGE_V2(false),
     DUNGEON_CHAR_AMUSEMENT(false),
-    DUNGEON_ROLE_COMBAT_REST(false);
+    DUNGEON_ROLE_COMBAT_REST(false),
+    DUNGEON_ROLE_COMBAT(false);
 
     @Getter private final boolean countsToBattlepass;
 

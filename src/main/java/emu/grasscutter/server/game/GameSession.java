@@ -7,6 +7,7 @@ import emu.grasscutter.Grasscutter;
 import emu.grasscutter.Grasscutter.ServerDebugMode;
 import emu.grasscutter.game.Account;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.theater.TheaterPerformance;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.server.event.game.SendPacketEvent;
 import emu.grasscutter.utils.*;
@@ -22,6 +23,7 @@ public class GameSession implements GameSessionManager.KcpChannel {
 
     @Getter @Setter private Account account;
     @Getter private Player player;
+    @Getter @Setter private TheaterPerformance theaterPerformance;
 
     @Getter private long encryptSeed = Crypto.ENCRYPT_SEED;
     private byte[] encryptKey = Crypto.ENCRYPT_KEY;

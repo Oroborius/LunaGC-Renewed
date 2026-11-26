@@ -712,6 +712,35 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
         }
     }
 
+    public void enterTheaterTeam(List<Avatar> cast) {
+        if (cast.stream().noneMatch(avatar -> avatar.getTrialAvatarId() != 0)) {
+            this.setupTemporaryTeam(List.of(cast.stream().map(Avatar::getGuid).toList()));
+            this.useTemporaryTeam(0);
+            return;
+        }
+
+        var scene = this.getPlayer().getScene();
+        this.getActiveTeam().forEach(scene::removeEntity);
+        this.setupTrialAvatars(false);
+        for (var avatar : cast) {
+            if (avatar.getTrialAvatarId() != 0) {
+                this.getTrialAvatars().put(avatar.getAvatarId(), avatar);
+            }
+            this.getActiveTeam().add(EntityCreationEvent.call(EntityAvatar.class,
+                    new Class<?>[] {Scene.class, Avatar.class}, new Object[] {scene, avatar}));
+            this.getTrialAvatarTeam().addAvatar(avatar);
+        }
+        this.trialAvatarTeamPostUpdate(0);
+    }
+
+    public void leaveTheaterTeam() {
+        if (this.isUsingTrialTeam()) {
+            this.removeTrialAvatar();
+        } else {
+            this.cleanTemporaryTeam();
+        }
+    }
+
     public void setupTemporaryTeam(List<List<Long>> guidList) {
         var teams = new ArrayList<TeamInfo>(guidList.size());
 
@@ -1209,20 +1238,25 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
             : Stream.of(trialCustomParams.get(0).split(";")).map(Integer::parseInt).toList();
     }
 
-    public boolean addTrialAvatar(int avatarId, int questMainId, GrantReason reason) {
-        List<Integer> trialAvatarBasicParam = getTrialAvatarParam(avatarId);
-        if (trialAvatarBasicParam.isEmpty()) return false;
+    public Avatar createTrialAvatar(int trialId, int questMainId, GrantReason reason) {
+        List<Integer> trialAvatarBasicParam = getTrialAvatarParam(trialId);
+        if (trialAvatarBasicParam.size() < 2) return null;
 
         var avatar = new Avatar(trialAvatarBasicParam.get(0));
-        if (avatar.getAvatarData() == null || !this.getPlayer().hasSentLoginPackets()) return false;
+        if (avatar.getAvatarData() == null || !this.getPlayer().hasSentLoginPackets()) return null;
 
         avatar.setOwner(this.getPlayer());
 
-        avatar.setTrialAvatarInfo(trialAvatarBasicParam.get(1), avatarId, reason, questMainId);
+        avatar.setTrialAvatarInfo(trialAvatarBasicParam.get(1), trialId, reason, questMainId);
         avatar.equipTrialItems();
 
         avatar.recalcStats();
+        return avatar;
+    }
 
+    public boolean addTrialAvatar(int avatarId, int questMainId, GrantReason reason) {
+        var avatar = this.createTrialAvatar(avatarId, questMainId, reason);
+        if (avatar == null) return false;
         this.getPlayer().sendPacket(new PacketAvatarAddNotify(avatar, false));
 
         this.addAvatarToTrialTeam(avatar);

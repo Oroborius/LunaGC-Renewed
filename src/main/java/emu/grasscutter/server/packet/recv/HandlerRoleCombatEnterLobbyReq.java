@@ -17,7 +17,6 @@ import java.io.ByteArrayOutputStream;
 public final class HandlerRoleCombatEnterLobbyReq extends PacketHandler {
     private static final int LIBRARY_SCENE = 1004;
     private static final int THEATER_ENTRANCE = 2;
-    private static final int THEATER_LOBBY = 156;
     private static final int THEATER_UNLOCK = 4700;
     private static final int THEATER_INTRO_QUEST = 70676;
 
@@ -34,8 +33,10 @@ public final class HandlerRoleCombatEnterLobbyReq extends PacketHandler {
                 && available
                 && entrance != null
                 && player.getPosition().computeDistance(entrance.getPointData().getPos()) < 8;
-        boolean entered = canEnter && session.getServer().getDungeonSystem()
-                .enterDungeon(player, THEATER_ENTRANCE, THEATER_LOBBY, true);
+        var performance = session.getTheaterPerformance();
+        boolean returned = performance != null && performance.leaveAct(player);
+        boolean entered = returned || (canEnter && session.getServer().getDungeonSystem()
+                .enterDungeon(player, THEATER_ENTRANCE, TheaterLobby.DUNGEON_ID, true));
 
         var response = new BasePacket(PacketOpcodes.RoleCombatEnterLobbyRsp);
         if (!entered) {

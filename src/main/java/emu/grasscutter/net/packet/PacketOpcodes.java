@@ -998,6 +998,16 @@ public final class PacketOpcodes {
     public static final int RoleCombatSeasonInfoNotify = 28495;
     public static final int RoleCombatOpenBookReq = 9118;
     public static final int RoleCombatOpenBookRsp = 9609;
+    public static final int RoleCombatStartPerformanceReq = 4607;
+    public static final int RoleCombatStartPerformanceRsp = 29430;
+    public static final int RoleCombatPerformanceNotify = 29611;
+    public static final int RoleCombatSelectEventReq = 8089;
+    public static final int RoleCombatSelectEventRsp = 23535;
+    public static final int RoleCombatEnterActReq = 1979;
+    public static final int RoleCombatContinueCombatReq = 28908;
+    public static final int RoleCombatEnterActRsp = 29565;
+    public static final int RoleCombatRefreshEventsReq = 28819;
+    public static final int RoleCombatRefreshEventsRsp = 442;
     public static final int RoleCombatPrepareReq = 9736;
     public static final int RoleCombatPrepareRsp = 23016;
     public static final int RoleCombatEnterLobbyReq = 2823;

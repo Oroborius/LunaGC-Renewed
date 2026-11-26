@@ -7,6 +7,7 @@ import emu.grasscutter.game.world.Scene;
 
 public final class TheaterLobby {
     public static final int SCENE_ID = 48000;
+    public static final int DUNGEON_ID = 156;
 
     private static final int FANTASIA_TOME = 70350506;
     private static final int LOBBY_GROUP = 248000001;

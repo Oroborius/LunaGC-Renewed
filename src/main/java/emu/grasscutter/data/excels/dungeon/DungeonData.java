@@ -77,6 +77,9 @@ public class DungeonData extends GameResource {
             }
             return new Position(47.98f, 2.683f, 28.96f);
         }
+        if (scene == null && sceneId == 48001 && this.getType() == DungeonType.DUNGEON_ROLE_COMBAT) {
+            return new Position(0.021f, 56.703f, 7.035f);
+        }
         return scene.config.born_pos;
     }
 
@@ -87,6 +90,9 @@ public class DungeonData extends GameResource {
         var scene = SceneMeta.of(this.getSceneId());
         if (scene == null && this.getType() == DungeonType.DUNGEON_ROLE_COMBAT_REST) {
             return new Position(0, 0, 0);
+        }
+        if (scene == null && sceneId == 48001 && this.getType() == DungeonType.DUNGEON_ROLE_COMBAT) {
+            return new Position(0, 180, 0);
         }
         return scene.config.born_rot;
     }

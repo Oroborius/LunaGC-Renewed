@@ -13,7 +13,10 @@ public class HandlerPlayerQuitDungeonReq extends PacketHandler {
         if (player.getStygianOnslaughtManager() != null) {
             player.getStygianOnslaughtManager().reset();
         }
-        session.getPlayer().getServer().getDungeonSystem().exitDungeon(session.getPlayer());
+        var theater = session.getTheaterPerformance();
+        if (theater == null || !theater.leaveAct(player)) {
+            player.getServer().getDungeonSystem().exitDungeon(player);
+        }
         session.getPlayer().sendPacket(new BasePacket(PacketOpcodes.PlayerQuitDungeonRsp));
     }
 }
