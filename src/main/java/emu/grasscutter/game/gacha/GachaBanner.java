@@ -260,6 +260,9 @@ public class GachaBanner {
 
         if (hasEpitomized()) {
             info.setWishMaxProgress(wishMaxProgress);
+            // A course belongs to one banner phase: once another phase has been shown, it is gone
+            // for good, even if the rotation later comes back to the same phase.
+            gachaInfo.useWishSchedule(scheduleId, rateUpItems5);
             int target = gachaInfo.getWishItemForSchedule(scheduleId, rateUpItems5);
             if (target != 0) {
                 info.setWishItemId(target)

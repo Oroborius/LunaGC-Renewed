@@ -41,4 +41,17 @@ class PlayerGachaBannerInfoTest {
         assertEquals(0, state.getWishItemId());
         assertEquals(0, state.getFailedChosenItemPulls());
     }
+
+    @Test
+    void courseDoesNotReturnWhenTheRotationComesBack() {
+        var state = new PlayerGachaBannerInfo();
+        state.useWishSchedule(6415, JADE_WEAPONS);
+        state.setWishItemId(11505);
+        state.setFailedChosenItemPulls(1);
+
+        state.useWishSchedule(6425, HOMA_WEAPONS); // another phase is shown
+        state.useWishSchedule(6415, JADE_WEAPONS); // the rotation returns
+        assertEquals(0, state.getWishItemId());
+        assertEquals(0, state.getFailedChosenItemPulls());
+    }
 }
