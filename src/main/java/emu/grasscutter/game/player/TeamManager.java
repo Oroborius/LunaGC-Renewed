@@ -870,7 +870,21 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
         if (deadAvatar == null || deadAvatar.getId() != dieGuid) return;
 
         PlayerDieType dieType = deadAvatar.getKilledType();
+        if (dieType == null) return;
         int killedBy = deadAvatar.getKilledBy();
+
+        var scene = this.getPlayer().getScene();
+        var dungeon = scene.getDungeonManager();
+        if (dungeon != null && scene.getPlayers().stream().allMatch(
+                member -> member.getTeamManager().getActiveTeam().stream().noneMatch(EntityAvatar::isAlive))) {
+            this.getPlayer().sendPacket(new PacketAvatarDieAnimationEndRsp(deadAvatar.getId(), 0));
+            // The domain stays open while players can choose Retry or Abandon.
+            this.getPlayer().sendPacket(new PacketDungeonPlayerDieNotify(
+                dieType, killedBy, dungeon.getDungeonData().getId(), 0, 0,
+                scene.getEntityById(killedBy) instanceof EntityGadget));
+            new PlayerTeamDeathEvent(this.getPlayer(), deadAvatar).call();
+            return;
+        }
 
         if (dieType == PlayerDieType.PlayerDieType_PLAYER_DIE_DRAWN) {
 

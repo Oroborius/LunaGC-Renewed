@@ -221,6 +221,11 @@ public final class DungeonSystem extends BaseGameSystem {
         var prevScene = scene.getPrevScene();
         var pointId = scene.getPrevScenePoint();
 
+        var team = player.getTeamManager();
+        if (team.getActiveTeam().stream().noneMatch(avatar -> avatar.isAlive())) {
+            team.getActiveTeam().forEach(avatar -> team.reviveAvatar(avatar.getAvatar()));
+        }
+
         // Force teardown so the scene is rebuilt fresh instead of reused stale.
         scene.setDontDestroyWhenEmpty(false);
         // Snapshot first: removing a player changes the scene's player list.
