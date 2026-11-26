@@ -167,6 +167,10 @@ public final class Grasscutter {
             if (gameServer != null && gameServer.getBattlePassSystem() != null) {
                 gameServer.getBattlePassSystem().loadTriggers();
             }
+            // Shops merge the excel goods and their monthly rotations, so they load again now.
+            if (gameServer != null && gameServer.getShopSystem() != null) {
+                gameServer.getShopSystem().load();
+            }
 
             // Generate handbooks.
             Tools.createGmHandbooks(false);
