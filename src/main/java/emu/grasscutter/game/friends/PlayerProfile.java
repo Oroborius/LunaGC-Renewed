@@ -4,6 +4,10 @@ import dev.morphia.annotations.*;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.home.GameHome;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.net.proto.FriendBriefOuterClass.FriendBrief;
+import emu.grasscutter.net.proto.FriendOnlineStateOuterClass.FriendOnlineState;
+import emu.grasscutter.net.proto.PlatformTypeOuterClass;
+import emu.grasscutter.net.proto.ProfilePictureOuterClass.ProfilePicture;
 import emu.grasscutter.net.proto.FriendEnterHomeOptionOuterClass;
 import emu.grasscutter.utils.Utils;
 import lombok.Getter;
@@ -71,5 +75,31 @@ public class PlayerProfile {
                                 FriendEnterHomeOptionOuterClass.FriendEnterHomeOption
                                         .FriendEnterHomeOption_REFUSE_VALUE);
         this.updateLastActiveTime();
+    }
+
+    public FriendBrief toFriendBrief() {
+        var player = getPlayer();
+
+        return FriendBrief.newBuilder()
+                .setUid(getUid())
+                .setNickname(getName())
+                .setLevel(getPlayerLevel())
+                .setProfilePicture(
+                        ProfilePicture.newBuilder().setAvatarId(getAvatarId()))
+                .setWorldLevel(getWorldLevel())
+                .setSignature(getSignature())
+                .setOnlineState(
+                        player != null && player.isOnline()
+                                ? FriendOnlineState.FriendOnlineState_FRIEND_ONLINE
+                                : FriendOnlineState.FriendOnlineState_FREIEND_DISCONNECT)
+                .setIsMpModeAvailable(true)
+                .setLastActiveTime(getLastActiveTime())
+                .setNameCardId(getNameCard())
+                .setParam(getDaysSinceLogin())
+                .setIsGameSource(true)
+                .setPlatformType(PlatformTypeOuterClass.PlatformType.PlatformType_CLOUD_PC)
+                .setIsInDuel(isInDuel())
+                .setIsDuelObservable(isDuelObservable())
+                .build();
     }
 }

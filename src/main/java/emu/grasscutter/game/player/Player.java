@@ -117,6 +117,8 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter @Setter private boolean inGodMode;
     @Getter @Setter private boolean unlimitedStamina;
 
+    private static final int MAX_RECENT_COOP_PLAYERS = 50;
+    private List<Integer> recentCoopPlayerIds = new ArrayList<>();
     @Getter private Set<Integer> nameCardList;
     @Getter private Set<Integer> flyCloakList;
     @Getter private Set<Integer> traceEffectList;
@@ -544,6 +546,21 @@ public class Player implements PlayerHook, FieldFetch {
                 expeditionLimit += data.getExpeditionLimitAdd();
         }
         return expeditionLimit;
+    }
+
+    public synchronized void rememberCoopPlayer(int uid) {
+        if (recentCoopPlayerIds == null) {
+            recentCoopPlayerIds = new ArrayList<>();
+        }
+        recentCoopPlayerIds.remove(Integer.valueOf(uid));
+        recentCoopPlayerIds.add(0, uid);
+        if (recentCoopPlayerIds.size() > MAX_RECENT_COOP_PLAYERS) {
+            recentCoopPlayerIds.subList(MAX_RECENT_COOP_PLAYERS, recentCoopPlayerIds.size()).clear();
+        }
+    }
+
+    public synchronized List<Integer> getRecentCoopPlayerIds() {
+        return recentCoopPlayerIds == null ? List.of() : List.copyOf(recentCoopPlayerIds);
     }
 
     public Set<Integer> getUnlockedSceneAreas(int sceneId) {

@@ -104,6 +104,12 @@ public class MultiplayerSystem extends BaseGameSystem {
         requester.setSceneId(hostPlayer.getSceneId());
 
         hostPlayer.getWorld().addPlayer(requester);
+        for (Player peer : hostPlayer.getWorld().getPlayers()) {
+            if (peer != requester) {
+                peer.rememberCoopPlayer(requester.getUid());
+                requester.rememberCoopPlayer(peer.getUid());
+            }
+        }
 
         Grasscutter.getLogger()
                 .info("[Coop] applyEnterMpReply: joiner {} entered host {} world, scene {} now has {} player(s)", requester.getUid(), hostPlayer.getUid(), hostPlayer.getScene().getId(), hostPlayer.getWorld().getPlayers().size());
