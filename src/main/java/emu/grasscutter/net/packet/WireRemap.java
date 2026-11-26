@@ -1,6 +1,8 @@
 package emu.grasscutter.net.packet;
 
 import emu.grasscutter.Grasscutter;
+import emu.grasscutter.net.proto.BuyBattlePassLevelReqOuterClass.BuyBattlePassLevelReq;
+import emu.grasscutter.net.proto.BuyBattlePassLevelRspOuterClass.BuyBattlePassLevelRsp;
 import java.io.ByteArrayOutputStream;
 import java.util.HashMap;
 import java.util.Map;
@@ -54,7 +56,9 @@ public final class WireRemap {
         send(PacketOpcodes.HomeKickPlayerRsp, 3, 4, 13, 8, 2, 12); // target_uid, retcode, is_kick_all
         send(PacketOpcodes.GetProfilePictureDataRsp, 11, 10, 4, 11); // retcode, special list
         send(PacketOpcodes.WidgetCoolDownNotify, 7, 10); // normal cool-down list
+        send(PacketOpcodes.BuyBattlePassLevelRsp, BuyBattlePassLevelRsp.RETCODE_FIELD_NUMBER, 1);
         // client field, server field
+        recv(PacketOpcodes.BuyBattlePassLevelReq, 9, BuyBattlePassLevelReq.BUY_LEVEL_FIELD_NUMBER);
         recv(PacketOpcodes.SetWidgetSlotReq, 6, 5, 13, 14); // op, tag_list
         recv(PacketOpcodes.McoinExchangeHcoinReq, 8, 2, 14, 6); // hcoin, mcoin_cost (equal on 1:1)
         recv(PacketOpcodes.SetPlayerPropReq, 11, 14); // prop_list

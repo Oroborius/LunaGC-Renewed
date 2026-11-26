@@ -594,8 +594,8 @@ public final class PacketOpcodes {
     public static final int BargainStartNotify = 27323;
     public static final int BargainTerminateNotify = 27902;
     public static final int BeginCameraSceneLookNotify = 22165;
-    public static final int BuyBattlePassLevelReq = -65; // no 7.0 entry
-    public static final int BuyBattlePassLevelRsp = -66; // no 7.0 entry
+    public static final int BuyBattlePassLevelReq = 20353;
+    public static final int BuyBattlePassLevelRsp = 6715;
     public static final int CanUseSkillNotify = 6902;
     public static final int CancelCoopTaskReq = -67; // no 7.0 entry
     public static final int CheckUgcStateReq = -68; // no 7.0 entry
