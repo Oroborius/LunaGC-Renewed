@@ -6,7 +6,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
 import emu.grasscutter.net.proto.InterOpTypeOuterClass.InterOpType;
 import emu.grasscutter.net.proto.InteractTypeOuterClass.InteractType;
-import emu.grasscutter.net.proto.ResinCostTypeOuterClass;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.net.proto.SceneGadgetInfoOuterClass.SceneGadgetInfo;
 import emu.grasscutter.server.packet.send.PacketGadgetInteractRsp;
 
@@ -25,14 +25,21 @@ public final class GadgetRewardStatue extends GadgetContent {
 
         var dungeonManager = player.getScene().getDungeonManager();
 
-        if (player.getScene().getChallenge() instanceof WorldChallenge) {
-            var useCondensed =
-                    req.getResinCostType() == ResinCostTypeOuterClass.ResinCostType.ResinCostType_CONDENSE;
-            dungeonManager.getStatueDrops(player, useCondensed, getGadget().getGroupId());
-        }
-
-        player.sendPacket(
-                new PacketGadgetInteractRsp(getGadget(), interact, InterOpType.InterOpType_INTER_OP_FINISH));
+        // The client sends the number of Original Resin reward batches on the finish request.
+        int originalResinBatches = req.getEBEELPIEKEL() == 0 ? 1 : req.getEBEELPIEKEL();
+        boolean claimed = dungeonManager != null && player.getScene().getChallenge() instanceof WorldChallenge
+                && switch (req.getResinCostType()) {
+                    case ResinCostType_NONE, ResinCostType_NORMAL ->
+                            dungeonManager.getStatueDrops(player, false, originalResinBatches, getGadget().getGroupId());
+                    case ResinCostType_CONDENSE ->
+                            dungeonManager.getStatueDrops(player, true, getGadget().getGroupId());
+                    default -> false;
+                };
+        var response = claimed
+                ? new PacketGadgetInteractRsp(getGadget(), interact, InterOpType.InterOpType_INTER_OP_FINISH)
+                : new PacketGadgetInteractRsp(getGadget().getId(), getGadget().getGadgetId(), interact,
+                        Retcode.RET_FAIL_VALUE);
+        player.sendPacket(response);
 
         return false;
     }

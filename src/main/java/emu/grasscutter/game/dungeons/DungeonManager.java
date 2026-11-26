@@ -141,6 +141,11 @@ public final class DungeonManager {
     }
 
     public boolean getStatueDrops(Player player, boolean useCondensed, int groupId) {
+        return getStatueDrops(player, useCondensed, 1, groupId);
+    }
+
+    public synchronized boolean getStatueDrops(
+            Player player, boolean useCondensed, int originalResinBatches, int groupId) {
         if (!isFinishedSuccessfully()
                 || dungeonData.getRewardPreviewData() == null
                 || dungeonData.getRewardPreviewData().getPreviewItems().length == 0) {
@@ -152,7 +157,14 @@ public final class DungeonManager {
             return false;
         }
 
-        int rewardCount = useCondensed ? ResinManager.CONDENSED_RESIN_REWARD_MULTIPLIER : 1;
+        int resinCost = dungeonData.getStatueCostCount() != 0 ? dungeonData.getStatueCostCount() : 20;
+        boolean usesOriginalResin = dungeonData.getStatueCostID() == 106;
+        if (originalResinBatches < 1 || originalResinBatches > 2
+                || ((useCondensed || originalResinBatches == 2) && (!usesOriginalResin || resinCost != 20))) {
+            return false;
+        }
+
+        int rewardCount = useCondensed ? ResinManager.CONDENSED_RESIN_REWARD_MULTIPLIER : originalResinBatches;
         // Get and roll rewards.
         List<GameItem> rewards;
         if (usesLegacyLostValleyDrops(dungeonData.getId())) {
@@ -180,7 +192,14 @@ public final class DungeonManager {
             }
         }
         rewards = rewards.stream().filter(item -> item.getCount() > 0).toList();
-        if (rewards.isEmpty() || !handleCost(player, useCondensed)) {
+        if (rewards.isEmpty()) {
+            return false;
+        }
+        var resinManager = player.getResinManager();
+        boolean paid = useCondensed
+                ? resinManager.useCondensedResin(1)
+                : !usesOriginalResin || resinManager.useResin(resinCost * originalResinBatches);
+        if (!paid) {
             return false;
         }
 
@@ -201,28 +220,6 @@ public final class DungeonManager {
 
             default -> false;
         };
-    }
-
-    public boolean handleCost(Player player, boolean useCondensed) {
-        int resinCost = dungeonData.getStatueCostCount() != 0 ? dungeonData.getStatueCostCount() : 20;
-        if (resinCost == 0) {
-            return true;
-        }
-        if (useCondensed) {
-            // Check if condensed resin is usable here.
-            // For this, we use the following logic for now:
-            // The normal resin cost of the dungeon has to be 20.
-            if (resinCost != 20) {
-                return false;
-            }
-
-            // Spend the condensed resin and only proceed if the transaction succeeds.
-            return player.getResinManager().useCondensedResin(1);
-        } else if (dungeonData.getStatueCostID() == 106) {
-            // Spend the resin and only proceed if the transaction succeeds.
-            return player.getResinManager().useResin(resinCost);
-        }
-        return true;
     }
 
     private List<GameItem> rollRewards(int rewardCount) {
