@@ -1016,6 +1016,19 @@ public class Scene {
 		}
 
         GameEntity attacker = getEntityById(result.getAttackerId());
+        if (target instanceof EntityGadget gadget
+                && gadget.getGadgetId() == emu.grasscutter.game.widget.ParametricTransformer.GADGET_ID) {
+            if (gadget.getOwner() instanceof EntityAvatar owner
+                    && attackType.getValue() >= ElementType.Fire.getValue()
+                    && attackType.getValue() <= ElementType.Rock.getValue()) {
+                var player = owner.getPlayer();
+                synchronized (player) {
+                    player.getParametricTransformer().charge(player, gadget);
+                }
+            }
+            return;
+        }
+
         if (attacker instanceof EntityClientGadget && target instanceof EntityAvatar) {
             if (target.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP_DEBTS) > 0f) return;
             float curHp = target.getFightProperty(FightProperty.FIGHT_PROP_CUR_HP);

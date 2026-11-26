@@ -107,6 +107,8 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter @Setter private int currentRealmId;
     @Getter @Setter private transient boolean isInEditMode;
     @Getter @Setter private int widgetId;
+    @Getter private emu.grasscutter.game.widget.ParametricTransformer parametricTransformer =
+            new emu.grasscutter.game.widget.ParametricTransformer();
     @Getter private emu.grasscutter.game.widget.PortableWaypoint portableWaypoint =
             new emu.grasscutter.game.widget.PortableWaypoint();
 	@Getter @Setter private List<Integer> widgetQuickSlotList = new ArrayList<>();
@@ -1845,6 +1847,7 @@ public class Player implements PlayerHook, FieldFetch {
         // the world) can no longer skip the save that follows; the save itself always runs.
         this.logoutStep("clear chat", () -> this.getServer().getChatSystem().clearHistoryOnLogout(this));
         this.logoutStep("remove portable waypoint gadget", this.portableWaypoint::removeGadget);
+        this.logoutStep("remove Parametric Transformer", () -> this.parametricTransformer.removeGadget(this));
         this.logoutStep("stop stamina", () -> getStaminaManager().stopSustainedStaminaHandler());
         this.logoutStep("exit dungeon", () -> this.getServer().getDungeonSystem().exitDungeon(this));
         this.logoutStep(

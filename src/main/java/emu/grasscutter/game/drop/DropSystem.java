@@ -511,6 +511,10 @@ public final class DropSystem extends BaseGameSystem {
         int dropId = queryDropData(dropTag, bossLevel[level], chestReward);
         if (dropId <= 0) return List.of();
 
+        return rollRewardTable(dropId);
+    }
+
+    public List<GameItem> rollRewardTable(int dropId) {
         List<GameItem> items = new ArrayList<>();
         var localDrop = dropTable.get(dropId);
         if (localDrop != null) {

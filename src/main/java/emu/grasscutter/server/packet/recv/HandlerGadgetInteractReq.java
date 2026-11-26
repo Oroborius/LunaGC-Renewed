@@ -1,6 +1,7 @@
 package emu.grasscutter.server.packet.recv;
 
 import emu.grasscutter.game.quest.enums.QuestContent;
+import emu.grasscutter.game.widget.ParametricTransformer;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
 import emu.grasscutter.server.game.GameSession;
@@ -11,6 +12,14 @@ public class HandlerGadgetInteractReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         GadgetInteractReq req = GadgetInteractReq.parseFrom(payload);
+
+        if (req.getGadgetId() == ParametricTransformer.GADGET_ID) {
+            var player = session.getPlayer();
+            synchronized (player) {
+                player.getParametricTransformer().interact(player, req.getGadgetEntityId(), req.getOpType());
+            }
+            return;
+        }
 
         session
                 .getPlayer()

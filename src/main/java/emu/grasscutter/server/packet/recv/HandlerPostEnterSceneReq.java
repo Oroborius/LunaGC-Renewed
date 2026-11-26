@@ -98,6 +98,7 @@ public class HandlerPostEnterSceneReq extends PacketHandler {
          * has completed.
          */
         player.getPortableWaypoint().onSceneEntered(player);
+        player.getParametricTransformer().onSceneEntered(player);
         restoreActiveWidget(
                 session,
                 player);
