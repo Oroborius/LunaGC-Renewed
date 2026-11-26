@@ -9,6 +9,7 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.quest.GameQuest;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.quest.enums.QuestCond;
+import emu.grasscutter.game.quest.enums.QuestExec;
 import emu.grasscutter.game.quest.enums.QuestState;
 import emu.grasscutter.net.proto.CityReputation.CityReputationRequestInfo;
 import java.io.ByteArrayOutputStream;
@@ -80,9 +81,44 @@ public final class ReputationRequests {
             }
 
             if (quest != null) {
-                quest.clearProgress(true);
+                resetRequest(quest);
             }
             return player.getQuestManager().addQuest(questId) == null ? RET_FAIL_VALUE : RET_SUCC_VALUE;
+        }
+    }
+
+    public static int cancel(Player player, int cityId, int requestId) {
+        synchronized (player) {
+            var week = HuntingManager.currentWeek();
+            var offer = offers(cityId, week).stream().filter(row -> row.getId() == requestId).findFirst();
+            if (offer.isEmpty()) {
+                return RET_CITY_REPUTATION_NOT_ACCEPT_REQUEST_VALUE;
+            }
+            var quest = player.getQuestManager().getQuestById(offer.get().getQuestId());
+            if (quest == null) {
+                return RET_CITY_REPUTATION_NOT_ACCEPT_REQUEST_VALUE;
+            }
+            synchronized (quest) {
+                if (quest.getAcceptTime() < weekStart(week)
+                        || quest.getState() != QuestState.QUEST_STATE_UNFINISHED) {
+                    return RET_CITY_REPUTATION_NOT_ACCEPT_REQUEST_VALUE;
+                }
+                resetRequest(quest);
+            }
+            return RET_SUCC_VALUE;
+        }
+    }
+
+    private static void resetRequest(GameQuest quest) {
+        quest.clearProgress(true);
+        var player = quest.getOwner();
+        for (var exec : quest.getQuestData().getBeginExec()) {
+            if (exec.getType() == QuestExec.QUEST_EXEC_ACTIVE_ITEM_GIVING) {
+                int givingId = Integer.parseInt(exec.getParam()[0]);
+                if (player.getPlayerProgress().getItemGivings().containsKey(givingId)) {
+                    player.getQuestManager().removeGivingItemAction(givingId);
+                }
+            }
         }
     }
 
