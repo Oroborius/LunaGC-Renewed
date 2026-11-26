@@ -59,7 +59,7 @@ public final class GachaHandler implements Router {
         var template =
                 new String(
                                 FileUtils.read(FileUtils.getDataPath("gacha/records.html")), StandardCharsets.UTF_8)
-                        .replace("'{{REPLACE_RECORDS}}'", Utils.unescapeJson(records))
+                        .replace("'{{REPLACE_RECORDS}}'", records.replace("<", "\\u003c"))
                         .replace("'{{REPLACE_MAXPAGE}}'", String.valueOf(maxPage))
                         .replace("{{TITLE}}", translate(locale, "gacha.records.title"))
                         .replace("{{DATE}}", translate(locale, "gacha.records.date"))
@@ -108,9 +108,27 @@ public final class GachaHandler implements Router {
             return;
         }
 
-        var scheduleId = Integer.parseInt(scheduleIdStr);
+        int scheduleId;
+        try {
+            scheduleId = Integer.parseInt(scheduleIdStr);
+        } catch (NumberFormatException e) {
+            ctx.status(400).result("Invalid scheduleId parameter");
+            return;
+        }
         var manager = Grasscutter.getGameServer().getGachaSystem();
         var banner = manager.getGachaBanners().get(scheduleId);
+
+        if (banner == null) {
+            ctx.status(404).result("This Wish is no longer available.");
+            return;
+        }
+
+        int fiveStarWeight = Math.min(10000, banner.getWeight(5, 1));
+        int fourStarWeight = Math.min(10000 - fiveStarWeight, banner.getWeight(4, 1));
+        template = template
+                .replace("{{FIVE_STAR_RATE}}", baseRate(fiveStarWeight))
+                .replace("{{FOUR_STAR_RATE}}", baseRate(fourStarWeight))
+                .replace("{{THREE_STAR_RATE}}", baseRate(10000 - fiveStarWeight - fourStarWeight));
 
         // Add 5-star items.
         var fiveStarItems = new LinkedHashSet<String>();
@@ -144,6 +162,10 @@ public final class GachaHandler implements Router {
         ctx.result(template);
     }
 
+    private static String baseRate(int weight) {
+        return String.format(Locale.ROOT, "%.2f%%", weight / 100.0);
+    }
+
     /**
      * Fetches the gacha records for the specified player.
      *
@@ -167,6 +189,6 @@ public final class GachaHandler implements Router {
     public void applyRoutes(Javalin javalin) {
         javalin.get("/gacha", GachaHandler::gachaRecords);
         javalin.get("/gacha/details", GachaHandler::gachaDetails);
-        javalin.get("/gacha/mappings", ctx -> ctx.result(FileUtils.read(gachaMappingsPath.toString())));
+        javalin.get("/gacha/mappings", ctx -> ctx.contentType("application/javascript").result(FileUtils.read(gachaMappingsPath)));
     }
 }
