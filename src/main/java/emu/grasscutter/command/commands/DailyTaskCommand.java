@@ -419,7 +419,7 @@ public final class DailyTaskCommand implements CommandHandler {
 			}
 
             case "bonus" -> {
-                if (!manager.claimScoreReward()) {
+                if (manager.claimScoreReward().isEmpty()) {
                     CommandHandler.sendMessage(
                             sender,
                             "The four-commission bonus cannot be claimed yet, was already claimed, or its reward data was unavailable.");
