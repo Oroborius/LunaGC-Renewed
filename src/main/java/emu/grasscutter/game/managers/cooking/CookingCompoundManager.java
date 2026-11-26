@@ -49,14 +49,19 @@ public class CookingCompoundManager extends BasePlayerManager {
                 new ArrayList<>(player.getActiveCookCompounds().size());
         int currentTime = Utils.getCurrentSeconds();
         for (var item : player.getActiveCookCompounds().values()) {
-            var data =
-                    CompoundQueueData.newBuilder()
-                            .setCompoundId(item.getCompoundId())
-                            .setWaitcount(item.getWaitCount(currentTime))
-                            .build();
-            compoundQueueData.add(data);
+            compoundQueueData.add(queueData(item, currentTime));
         }
         return compoundQueueData;
+    }
+
+    private static CompoundQueueData queueData(ActiveCookCompoundData queue, int now) {
+        // In 7.0 field 15 is the next finish time and field 7 is the waiting count.
+        return CompoundQueueData.newBuilder()
+                .setCompoundId(queue.getCompoundId())
+                .setWaitcount(queue.getOutputTime(now))
+                .setECICJPBDGOC(queue.getOutputCount(now))
+                .setLINALGNMBCF(queue.getWaitCount(now))
+                .build();
     }
 
     public synchronized void handleGetCompoundDataReq(GetCompoundDataReq req) {
@@ -97,28 +102,34 @@ public class CookingCompoundManager extends BasePlayerManager {
             c = new ActiveCookCompoundData(id, compound.getCostTime(), count, currentTime);
             activeCompounds.put(id, c);
         }
-        var data =
-                CompoundQueueData.newBuilder()
-                        .setCompoundId(id)
-                        .setWaitcount(c.getWaitCount(currentTime))
-                        .build();
-        player.sendPacket(new PacketPlayerCompoundMaterialRsp(data));
+        player.save();
+        player.sendPacket(new PacketPlayerCompoundMaterialRsp(queueData(c, currentTime)));
     }
 
     public synchronized void handleTakeCompoundOutputReq(TakeCompoundOutputReq req) {
-        // Client won't set compound_id and will set group_id instead.
         int groupId = req.getCompoundGroupId();
         var activeCompounds = player.getActiveCookCompounds();
         int now = Utils.getCurrentSeconds();
         // check available queues
         boolean success = false;
         Map<Integer, GameItem> allRewards = new HashMap<>();
-        for (int id : compoundGroups.getOrDefault(groupId, Set.of())) {
-            if (!activeCompounds.containsKey(id)) continue;
-            int quantity = activeCompounds.get(id).takeCompound(now);
-            if (activeCompounds.get(id).getTotalCount() == 0) activeCompounds.remove(id);
+        Set<Integer> compounds = compoundGroups.getOrDefault(groupId, Set.of());
+        int compoundId = req.getCompoundId();
+        if (req.getIsClaimAll()) {
+            compounds = Set.copyOf(activeCompounds.keySet());
+        } else if (compoundId != 0) {
+            compounds = groupId == 0 || compounds.contains(compoundId)
+                    ? Set.of(compoundId)
+                    : Set.of();
+        }
+        for (int id : compounds) {
+            var queue = activeCompounds.get(id);
+            var compound = GameData.getCompoundDataMap().get(id);
+            if (queue == null || compound == null) continue;
+            int quantity = queue.takeCompound(now);
+            if (queue.getTotalCount() == 0) activeCompounds.remove(id);
             if (quantity == 0) continue;
-            List<ItemParamData> rewards = GameData.getCompoundDataMap().get(id).getOutputVec();
+            List<ItemParamData> rewards = compound.getOutputVec();
             for (var i : rewards) {
                 if (i.getId() == 0) continue;
                 if (allRewards.containsKey(i.getId())) {
@@ -133,6 +144,7 @@ public class CookingCompoundManager extends BasePlayerManager {
         // give player the rewards
         if (success) {
             player.getInventory().addItems(allRewards.values(), ActionReason.Compound);
+            player.save();
             player.sendPacket(
                     new PackageTakeCompoundOutputRsp(
                             allRewards.values().stream()
@@ -144,6 +156,7 @@ public class CookingCompoundManager extends BasePlayerManager {
                                                             .build())
                                     .toList(),
                             Retcode.RET_SUCC_VALUE));
+            player.sendPacket(new PacketCompoundDataNotify(unlocked, getCompoundQueueData()));
         } else {
             player.sendPacket(
                     new PackageTakeCompoundOutputRsp(List.of(), Retcode.RET_COMPOUND_NOT_FINISH_VALUE));
