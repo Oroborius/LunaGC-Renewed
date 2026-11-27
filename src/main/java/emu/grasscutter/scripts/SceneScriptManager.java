@@ -15,6 +15,7 @@ import emu.grasscutter.game.props.EntityIdType;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.world.*;
+import emu.grasscutter.net.proto.MotionStateOuterClass.MotionState;
 import emu.grasscutter.net.proto.VisionTypeOuterClass;
 import emu.grasscutter.scripts.constants.EventType;
 import emu.grasscutter.scripts.constants.ScriptGadgetState;
@@ -40,6 +41,12 @@ import org.luaj.vm2.lib.jse.CoerceJavaToLua;
 public class SceneScriptManager {
     private static final int COMBAT_CHALLENGE_STARTER = 70350082;
 
+    private static final int GLIDING_EXAM_GROUP = 133001244;
+    private static final int FIRST_EXAM_RING = 244201;
+    private static final int LAST_EXAM_RING = 244206;
+
+    private Map<Integer, Position> lastGlidingPositions = Map.of();
+    private CompletableFuture<Void> examRingEvents = CompletableFuture.completedFuture(null);
     private final Scene scene;
     private final Map<String, Integer> variables;
     private SceneMeta meta;
@@ -505,7 +512,9 @@ public class SceneScriptManager {
             return groupGridsCache.get(sceneId);
         } else {
             var path = FileUtils.getCachePath("scene" + sceneId + "_grid.json");
+            var sceneScripts = FileUtils.getScriptPath("Scene/" + sceneId).toFile();
             if (path.toFile().isFile()
+                    && path.toFile().lastModified() >= sceneScripts.lastModified()
                     && !Grasscutter.config.server.game.cacheSceneEntitiesEveryRun
                     && !noCacheGroupGridsToDisk) {
                 try {
@@ -697,12 +706,48 @@ public class SceneScriptManager {
                 .forEach(s -> s.setCached(true));
     }
 
+    private static boolean crossesRing(SceneRegion ring, Position from, Position to) {
+        if (from == null || from.equal3d(to) || ring.contains(from)) {
+            return false;
+        }
+        float x = to.getX() - from.getX();
+        float y = to.getY() - from.getY();
+        float z = to.getZ() - from.getZ();
+        float lengthSquared = x * x + y * y + z * z;
+        // Ignore jumps from teleports and scene transitions.
+        if (lengthSquared > 40 * 40) {
+            return false;
+        }
+        float fraction = ((ring.pos.getX() - from.getX()) * x + (ring.pos.getY() - from.getY()) * y
+                + (ring.pos.getZ() - from.getZ()) * z) / lengthSquared;
+        fraction = Math.max(0, Math.min(1, fraction));
+        return ring.contains(new Position(from.getX() + fraction * x,
+                from.getY() + fraction * y, from.getZ() + fraction * z));
+    }
+
     public void checkRegions() {
+        var previousGlidingPositions = lastGlidingPositions;
+        lastGlidingPositions = Map.of();
+        var challenge = this.scene.getChallenge();
+        if (challenge != null && challenge.inProgress() && challenge.getGroup().id == GLIDING_EXAM_GROUP) {
+            lastGlidingPositions = new HashMap<>();
+            for (var player : this.scene.getPlayers()) {
+                var avatar = player.getTeamManager().getCurrentAvatarEntity();
+                if (avatar != null && (avatar.getMotionState() == MotionState.MotionState_MOTION_FLY
+                        || avatar.getMotionState() == MotionState.MotionState_MOTION_FLY_FAST
+                        || avatar.getMotionState() == MotionState.MotionState_MOTION_FLY_SLOW)) {
+                    lastGlidingPositions.put(avatar.getId(), avatar.getPosition().clone());
+                }
+            }
+        }
         if (this.regions.size() == 0) {
             return;
         }
 
+        var crossedRings = new ArrayList<ScriptArgs>();
         for (var region : this.regions.values()) {
+            boolean examRing = region.getGroupId() == GLIDING_EXAM_GROUP
+                    && region.getConfigId() >= FIRST_EXAM_RING && region.getConfigId() <= LAST_EXAM_RING;
             // currently all condition_ENTER_REGION Events check for avatar, so we have no necessary to
             // add other types of entity
             var entities =
@@ -711,8 +756,16 @@ public class SceneScriptManager {
                             .toList();
 
             var entitiesIds = entities.stream().map(GameEntity::getId).toList();
-            var enterEntities =
-                    entitiesIds.stream().filter(e -> !region.getEntities().contains(e)).toList();
+            var enterEntities = new ArrayList<>(
+                    entitiesIds.stream().filter(e -> !region.getEntities().contains(e)).toList());
+            if (examRing) {
+                lastGlidingPositions.forEach((id, position) -> {
+                    if (!entitiesIds.contains(id) && !region.getEntities().contains(id)
+                            && crossesRing(region.getMetaRegion(), previousGlidingPositions.get(id), position)) {
+                        enterEntities.add(id);
+                    }
+                });
+            }
             var leaveEntities =
                     region.getEntities().stream().filter(e -> !entitiesIds.contains(e)).toList();
 
@@ -722,11 +775,15 @@ public class SceneScriptManager {
                 if (EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue() == 19) continue;
                 Grasscutter.getLogger()
                         .trace("Call EVENT_ENTER_REGION_{}", region.getMetaRegion().config_id);
-                this.callEvent(
-                        new ScriptArgs(region.getGroupId(), EventType.EVENT_ENTER_REGION, region.getConfigId())
-                                .setEventSource(EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue())
-                                .setSourceEntityId(region.getId())
-                                .setTargetEntityId(targetId));
+                var event = new ScriptArgs(region.getGroupId(), EventType.EVENT_ENTER_REGION, region.getConfigId())
+                        .setEventSource(EntityIdType.toEntityType(targetId >> ENTITY_ID_BIT_SHIFT).getValue())
+                        .setSourceEntityId(region.getId())
+                        .setTargetEntityId(targetId);
+                if (examRing) {
+                    crossedRings.add(event);
+                } else {
+                    this.callEvent(event);
+                }
             }
 
             for (var entityId : region.getEntities()) {
@@ -744,6 +801,15 @@ public class SceneScriptManager {
                                 .setSourceEntityId(region.getId())
                                 .setTargetEntityId(targetId));
             }
+        }
+        if (!crossedRings.isEmpty()) {
+            crossedRings.sort(Comparator.comparingInt(event -> event.param1));
+            examRingEvents = examRingEvents.handleAsync((ignored, failure) -> {
+                if (this.scene.getChallenge() == challenge && challenge != null && challenge.inProgress()) {
+                    crossedRings.forEach(this::realCallEvent);
+                }
+                return null;
+            }, eventExecutor);
         }
     }
 

@@ -306,6 +306,18 @@ public class ScriptLib {
         return 0;
     }
 
+    public int FinishGlidingExam(int questId, boolean success) {
+        var player = getSceneScriptManager().getScene().getWorld().getHost();
+        var quest = player.getQuestManager().getQuestById(questId);
+        if (quest != null && quest.getState() == QuestState.QUEST_STATE_UNFINISHED) {
+            var result = success ? QuestContent.QUEST_CONTENT_FINISH_PLOT
+                    : QuestContent.QUEST_CONTENT_NOT_FINISH_PLOT;
+            player.getQuestManager().queueEvent(result, questId, 0);
+        }
+        return 0;
+    }
+
+
     public int AddSceneTag(int sceneId, int sceneTagId) {
         logger.debug("[LUA] Call AddSceneTag with {}, {}", sceneId, sceneTagId);
         getSceneScriptManager().getScene().getHost().getProgressManager().addSceneTag(sceneId, sceneTagId);

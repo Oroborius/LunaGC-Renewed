@@ -1521,17 +1521,26 @@ public class DailyTaskManager {
 						data.getNewGroupVec());
 	}
 
-    public synchronized void onChallengeSucceeded(Scene scene, int groupId, int challengeId) {
-        if (this.player == null || this.player.getScene() != scene
-                || scene.getId() != TEYVAT_SCENE_ID || this.dailyTasks == null) {
+    public void onChallengeSucceeded(Scene scene, int groupId, int challengeId) {
+        var owner = this.player;
+        if (owner == null || scene.getId() != TEYVAT_SCENE_ID) {
             return;
         }
 
-        for (var task : this.dailyTasks) {
-            var data = GameData.getDailyTaskDataMap().get(task.getTaskId());
-            if (isSupportedTask(data) && CHALLENGE_FINISH_TYPE.equals(data.getFinishType())
-                    && data.getFinishParam1() == challengeId && data.getFinishParam2() == groupId) {
-                this.finishDailyTask(task.getTaskId());
+        // Player ticks acquire these locks in the same order.
+        synchronized (owner) {
+            synchronized (this) {
+                if (owner.getScene() != scene || this.dailyTasks == null) {
+                    return;
+                }
+
+                for (var task : this.dailyTasks) {
+                    var data = GameData.getDailyTaskDataMap().get(task.getTaskId());
+                    if (isSupportedTask(data) && CHALLENGE_FINISH_TYPE.equals(data.getFinishType())
+                            && data.getFinishParam1() == challengeId && data.getFinishParam2() == groupId) {
+                        this.finishDailyTask(task.getTaskId());
+                    }
+                }
             }
         }
     }
