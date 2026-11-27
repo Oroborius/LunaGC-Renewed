@@ -35,14 +35,12 @@ public class MapMarksManager extends BasePlayerManager {
                 this.addMapMark(createMark);
             }
             case OPERATION_MOD -> {
-                MapMark oldMark = new MapMark(req.getOld());
-                this.removeMapMark(oldMark.getPosition());
+                this.removeMapMark(new MapMark(req.getOld()));
                 MapMark newMark = new MapMark(req.getMark());
                 this.addMapMark(newMark);
             }
             case OPERATION_DEL -> {
-                MapMark deleteMark = new MapMark(req.getMark());
-                this.removeMapMark(deleteMark.getPosition());
+                this.removeMapMark(new MapMark(req.getMark()));
             }
         }
         if (op != Operation.OPERATION_GET) {
@@ -55,13 +53,25 @@ public class MapMarksManager extends BasePlayerManager {
         return "x" + (int) position.getX() + "z" + (int) position.getZ();
     }
 
+    /** Pins are told apart by scene and map layer too, so pins stacked on different layers coexist. */
+    public String getMapMarkKey(MapMark mark) {
+        return "s" + mark.getSceneId() + "l" + mark.getMapLayerId() + this.getMapMarkKey(mark.getPosition());
+    }
+
     public void removeMapMark(Position position) {
         this.getMapMarks().remove(this.getMapMarkKey(position));
     }
 
+    public void removeMapMark(MapMark mark) {
+        if (this.getMapMarks().remove(this.getMapMarkKey(mark)) == null) {
+            // Pins saved before keys included the scene and layer.
+            this.removeMapMark(mark.getPosition());
+        }
+    }
+
     public void addMapMark(MapMark mapMark) {
         if (this.getMapMarks().size() < mapMarkMaxCount) {
-            this.getMapMarks().put(this.getMapMarkKey(mapMark.getPosition()), mapMark);
+            this.getMapMarks().put(this.getMapMarkKey(mapMark), mapMark);
         }
     }
 

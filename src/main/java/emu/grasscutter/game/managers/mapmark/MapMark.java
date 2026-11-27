@@ -15,6 +15,7 @@ public class MapMark {
     private int monsterId;
     private MapMarkFromType mapMarkFromType;
     private int questId;
+    private int mapLayerId;
 
     @Deprecated // Morhpia
     public MapMark() {
@@ -30,6 +31,7 @@ public class MapMark {
         this.monsterId = mapMarkPoint.getMonsterId();
         this.mapMarkFromType = mapMarkPoint.getFromType();
         this.questId = mapMarkPoint.getQuestId();
+        this.mapLayerId = mapMarkPoint.getMapLayerId();
     }
 
     public int getSceneId() {
@@ -54,6 +56,10 @@ public class MapMark {
 
     public MapMarkFromType getMapMarkFromType() {
         return this.mapMarkFromType;
+    }
+
+    public int getMapLayerId() {
+        return this.mapLayerId;
     }
 
     public int getQuestId() {
