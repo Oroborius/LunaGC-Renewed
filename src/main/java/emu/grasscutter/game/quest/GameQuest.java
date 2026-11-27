@@ -241,6 +241,16 @@ public class GameQuest {
         }
 
         this.getMainQuest().getTalks().values().removeIf(talk -> talk.getId() == this.getSubQuestId());
+        // A rewound step must be talked through again: forget the talks that finished it, otherwise
+        // the next unrelated talk event would finish the step again straight away.
+        if (questData.getFinishCond() != null) {
+            for (var condition : questData.getFinishCond()) {
+                if (condition.getType() == QuestContent.QUEST_CONTENT_COMPLETE_TALK) {
+                    var talkId = condition.getParam()[0];
+                    this.getMainQuest().getTalks().values().removeIf(talk -> talk.getId() == talkId);
+                }
+            }
+        }
 
         this.getOwner().getPlayerProgress().resetCurrentProgress(String.valueOf(this.subQuestId));
 
