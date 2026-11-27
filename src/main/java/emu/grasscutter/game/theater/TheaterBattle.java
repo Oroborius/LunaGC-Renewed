@@ -18,6 +18,7 @@ import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.net.packet.WireRemap;
 import emu.grasscutter.scripts.data.SceneGroup;
+import emu.grasscutter.utils.Utils;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
@@ -27,6 +28,8 @@ final class TheaterBattle implements DungeonSettleListener {
     private static final int BATTLE_GROUP = 248001001;
     private static final int TEAM_EDITOR = 70350507;
     private static final int TEAM_EDITOR_CONFIG = 1028;
+    private static final int RESULTS_RETURN_SECONDS = 45;
+    private static final int FINAL_RESULTS_REVEAL_SECONDS = 8;
 
     private final Player player;
     private final TheaterAct act;
@@ -114,6 +117,10 @@ final class TheaterBattle implements DungeonSettleListener {
         return cleared;
     }
 
+    boolean settled() {
+        return settled;
+    }
+
     boolean isInBattleScene() {
         return scene != null && scene == player.getScene();
     }
@@ -142,14 +149,18 @@ final class TheaterBattle implements DungeonSettleListener {
                 0, reason);
         cleared = reason.isSuccess();
         var members = player.getTeamManager().getActiveTeam();
+        int battleDuration = Math.max(1, stats.getTimeTaken());
         var recruits = cleared
-                ? performance.completeAct(members.stream().map(member -> member.getAvatar().getAvatarId()).toList())
+                ? performance.completeAct(
+                        members.stream().map(member -> member.getAvatar().getAvatarId()).toList(), battleDuration)
                 : List.<Long>of();
         var result = new BaseDungeonResult(manager.getDungeonData(), stats);
+        int now = Utils.getCurrentSeconds();
+        int closeTime = Math.clamp(result.getCloseTime(), now + 1, now + RESULTS_RETURN_SECONDS);
         try {
             var bytes = new ByteArrayOutputStream();
             bytes.write(WireRemap.outgoing(PacketOpcodes.DungeonSettleNotify,
-                    result.getProto().build().toByteArray()));
+                    result.getProto().setCloseTime(closeTime).build().toByteArray()));
             var details = new ByteArrayOutputStream();
             var out = CodedOutputStream.newInstance(details);
             if (cleared) {
@@ -165,14 +176,17 @@ final class TheaterBattle implements DungeonSettleListener {
                 objective.flush();
                 out.writeByteArray(6, target.toByteArray());
             }
+            boolean finalClear = cleared && act.actNumber() == act.actCount();
+            if (finalClear) {
+                out.writeBool(1, true);
+                out.writeByteArray(3, performance.encodeFinalResults());
+                out.writeUInt32(10, closeTime);
+            }
             out.writeUInt32(7, act.difficultyId());
             for (long guid : recruits) {
                 out.writeUInt64(15, guid);
             }
-            if (cleared && act.actNumber() < act.actCount() && recruits.isEmpty()) {
-                out.writeEnum(13, 1); // All Alternate Cast members have already joined.
-            }
-            out.writeUInt32(11, Math.max(1, stats.getTimeTaken()));
+            out.writeUInt32(11, battleDuration);
             for (var member : members) {
                 out.writeUInt64(14, member.getAvatar().getGuid());
             }
@@ -182,12 +196,31 @@ final class TheaterBattle implements DungeonSettleListener {
             settle.writeByteArray(373, details.toByteArray());
             settle.flush();
             packet.setData(bytes.toByteArray());
-            if (cleared) {
+            if (!recruits.isEmpty()) {
                 player.sendPacket(performance.board());
             }
             player.sendPacket(packet);
-            Grasscutter.getLogger().info("Theater Act {}: player {} settled stage {} with {}",
-                    act.actNumber(), player.getUid(), stage.id(), reason);
+            var scheduler = player.getServer().getScheduler();
+            if (finalClear) {
+                scheduler.scheduleDelayedTask(() -> {
+                    try {
+                        performance.showFinalResults(player);
+                    } catch (IOException e) {
+                        Grasscutter.getLogger().warn(
+                                "Could not show Theater results for player {}", player.getUid(), e);
+                    }
+                }, FINAL_RESULTS_REVEAL_SECONDS);
+            }
+            scheduler.scheduleDelayedTask(() -> {
+                try {
+                    performance.leaveAfterResults(player, this);
+                } catch (IOException e) {
+                    Grasscutter.getLogger().warn("Could not leave Theater results for player {}", player.getUid(), e);
+                }
+            }, closeTime - now);
+            Grasscutter.getLogger().info("Theater Act {}: player {} settled stage {} with {}, {} Flowers, {}s",
+                    act.actNumber(), player.getUid(), stage.id(), reason,
+                    cleared ? stage.flowers() : 0, stats.getTimeTaken());
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

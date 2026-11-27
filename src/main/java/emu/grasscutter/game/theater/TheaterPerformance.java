@@ -44,11 +44,13 @@ public final class TheaterPerformance {
 
     private TheaterAct act;
     private int flowers;
+    private int performanceDuration;
     private final HashMap<Integer, Integer> vigor = new HashMap<>();
     private final List<CastMember> cast;
     private boolean eventsDisplayed;
     private TheaterAct.Stage selectedStage;
     private TheaterBattle battle;
+    private boolean finalResultsShown;
     private List<CastMember> rewardCandidates = List.of();
 
     private TheaterPerformance(TheaterAct act, List<CastMember> cast) {
@@ -198,6 +200,14 @@ public final class TheaterPerformance {
         return startCombat(player, team);
     }
 
+    public synchronized void continuePerformance(Player player) throws IOException {
+        if (battle != null && battle.settled()) {
+            leaveAct(player);
+        } else {
+            enterStage(player);
+        }
+    }
+
     public boolean enterStage(Player player) {
         if (player.getSceneId() != TheaterLobby.SCENE_ID || selectedStage == null || battle != null) {
             return false;
@@ -225,14 +235,20 @@ public final class TheaterPerformance {
         return true;
     }
 
-    List<Long> completeAct(List<Integer> participants) {
+    List<Long> completeAct(List<Integer> participants, int battleDuration) {
         flowers += selectedStage.flowers();
+        performanceDuration += battleDuration;
         participants.forEach(avatarId -> vigor.computeIfPresent(avatarId, (id, value) -> value - 1));
         if (act.actNumber() < act.actCount()) {
             rewardCandidates = cast.stream()
                     .filter(member -> member.alternate() && !vigor.containsKey(member.avatarId()))
                     .limit(2)
                     .toList();
+        }
+        if (rewardCandidates.size() == 1) {
+            // There is no choice to present when only one Alternate Cast member remains.
+            recruit(rewardCandidates.getFirst());
+            return List.of();
         }
         return rewardCandidates.stream().map(member -> member.avatar().getGuid()).toList();
     }
@@ -242,7 +258,10 @@ public final class TheaterPerformance {
                 || index < 0 || index >= rewardCandidates.size()) {
             return 0;
         }
-        var member = rewardCandidates.get(index);
+        return recruit(rewardCandidates.get(index));
+    }
+
+    private long recruit(CastMember member) {
         vigor.put(member.avatarId(), INITIAL_VIGOR);
         rewardCandidates = List.of();
         return member.avatar().getGuid();
@@ -254,7 +273,7 @@ public final class TheaterPerformance {
         }
     }
 
-    public boolean leaveAct(Player player) throws IOException {
+    public synchronized boolean leaveAct(Player player) throws IOException {
         if (battle == null || !battle.isInBattleScene()) {
             return false;
         }
@@ -282,6 +301,33 @@ public final class TheaterPerformance {
         return true;
     }
 
+    public synchronized void showFinalResults(Player player) throws IOException {
+        if (!finalResultsShown && battle != null && battle.isInBattleScene() && battle.cleared()
+                && act.actNumber() == act.actCount()) {
+            player.sendPacket(packet(PacketOpcodes.RoleCombatResultsNotify,
+                    out -> out.writeByteArray(15, encodeFinalResults())));
+            finalResultsShown = true;
+        }
+    }
+
+    synchronized void leaveAfterResults(Player player, TheaterBattle finishedBattle) throws IOException {
+        if (battle != finishedBattle || !finishedBattle.isInBattleScene()
+                || player.getSession().getTheaterPerformance() != this) {
+            return;
+        }
+        if (!rewardCandidates.isEmpty()) {
+            recruit(rewardCandidates.getFirst());
+        }
+        leaveAct(player);
+    }
+
+    byte[] encodeFinalResults() throws IOException {
+        return encode(out -> {
+            out.writeUInt32(6, act.difficultyId());
+            out.writeUInt32(7, performanceDuration);
+        });
+    }
+
     public BasePacket refreshEvents() throws IOException {
         eventsDisplayed = true;
         return board();
@@ -295,7 +341,7 @@ public final class TheaterPerformance {
     public byte[] encodePerformance() throws IOException {
         return encode(out -> {
             int phase = selectedStage == null ? READY_SELECT_CARD : READY_ENTER_FIGHT;
-            if (battle != null && battle.cleared()) {
+            if (battle != null && battle.cleared() && !rewardCandidates.isEmpty()) {
                 phase = READY_SELECT_REWARD;
             }
             out.writeUInt32(1, phase);

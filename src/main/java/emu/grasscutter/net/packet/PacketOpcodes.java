@@ -1014,6 +1014,8 @@ public final class PacketOpcodes {
     public static final int RoleCombatPrepareRsp = 23016;
     public static final int RoleCombatEnterLobbyReq = 2823;
     public static final int RoleCombatEnterLobbyRsp = 480;
+    public static final int RoleCombatCheckResultsReq = 21707;
+    public static final int RoleCombatResultsNotify = 23931;
     public static final int GCGBasicDataNotify = 7662;
     public static final int GCGBossChallengeUpdateNotify = 24797;
     public static final int GCGChallengeUpdateNotify = 26298;
