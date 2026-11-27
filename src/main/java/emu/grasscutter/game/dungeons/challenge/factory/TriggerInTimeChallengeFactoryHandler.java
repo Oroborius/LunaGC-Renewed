@@ -37,6 +37,6 @@ public class TriggerInTimeChallengeFactoryHandler implements ChallengeFactoryHan
                 List.of(timeLimit, triggerCount),
                 timeLimit, // Limit
                 triggerCount, // Goal
-                List.of(new InTimeTrigger(), new TriggerGroupTriggerTrigger(Integer.toString(triggerTag))));
+                List.of(new InTimeTrigger(1), new TriggerGroupTriggerTrigger(Integer.toString(triggerTag))));
     }
 }
