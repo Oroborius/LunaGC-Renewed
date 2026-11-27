@@ -17,6 +17,7 @@ import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.net.proto.VisionTypeOuterClass;
 import emu.grasscutter.scripts.constants.EventType;
+import emu.grasscutter.scripts.constants.ScriptGadgetState;
 import emu.grasscutter.scripts.data.*;
 import emu.grasscutter.scripts.service.*;
 import emu.grasscutter.server.event.game.SceneMetaLoadEvent;
@@ -37,6 +38,8 @@ import org.luaj.vm2.*;
 import org.luaj.vm2.lib.jse.CoerceJavaToLua;
 
 public class SceneScriptManager {
+    private static final int COMBAT_CHALLENGE_STARTER = 70350082;
+
     private final Scene scene;
     private final Map<String, Integer> variables;
     private SceneMeta meta;
@@ -760,10 +763,22 @@ public class SceneScriptManager {
                                             || (!m.persistent && m.point_type == 0)
                                             || !groupInstance.getDeadEntities().contains(m.config_id));
                         })
-                .map(g -> createGadget(group.id, group.block_id, g, groupInstance.getCachedGadgetState(g)))
+                .map(g -> createGadget(group.id, group.block_id, g, getGadgetSpawnState(groupInstance, g)))
                 .filter(Objects::nonNull)
                 .peek(g -> groupInstance.cacheGadgetState(g.getMetaGadget(), g.getState()))
                 .toList();
+    }
+
+    private int getGadgetSpawnState(SceneGroupInstance group, SceneGadget gadget) {
+        int state = group.getCachedGadgetState(gadget);
+        if (gadget.gadget_id == COMBAT_CHALLENGE_STARTER && state == ScriptGadgetState.GearStart) {
+            var challenge = scene.getChallenge();
+            if (challenge == null || !challenge.inProgress() || challenge.getGroup().id != group.getGroupId()) {
+                // A challenge in progress cannot be restored from a saved group.
+                return gadget.state;
+            }
+        }
+        return state;
     }
 
 	private boolean isDefeatedDailyTaskMonster(int groupId, int configId) {
