@@ -2,6 +2,7 @@ package emu.grasscutter.game.quest.content;
 
 import static emu.grasscutter.game.quest.enums.QuestContent.QUEST_CONTENT_LEAVE_SCENE_RANGE;
 
+import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.quest.QuestData;
 import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.world.Position;
@@ -9,7 +10,7 @@ import java.util.regex.Pattern;
 
 /**
  * Met once the player is in scene param[0] and farther than param[1] from the point given in the
- * param string ("[scene_point:x,y,z,...]"). Usually a fail condition ("you left the area").
+ * condition. The point can be a named scene dummy point or an inline position.
  */
 @QuestValueContent(QUEST_CONTENT_LEAVE_SCENE_RANGE)
 public class ContentLeaveSceneRange extends BaseContent {
@@ -25,7 +26,7 @@ public class ContentLeaveSceneRange extends BaseContent {
         var player = quest.getOwner();
         var scene = player.getScene();
         if (scene == null || scene.getId() != expected[0]) return false;
-        var center = parsePoint(condition.getParamStr(), expected[0]);
+        var center = resolvePoint(condition.getParamStr(), scene.getId());
         double distance = center == null ? -1 : player.getPosition().computeDistance(center);
         emu.grasscutter.Grasscutter.getLogger()
                 .debug(
@@ -35,6 +36,26 @@ public class ContentLeaveSceneRange extends BaseContent {
                         distance,
                         expected[1]);
         return center != null && distance > expected[1];
+    }
+
+    private static Position resolvePoint(String spec, int sceneId) {
+        if (spec == null || spec.isBlank()) return null;
+        spec = spec.trim();
+        if (spec.startsWith("[")) return parsePoint(spec, sceneId);
+
+        var globals = GameData.getScriptSceneDataMap().get("flat.luas.scenes.full_globals.lua.json");
+        if (globals == null || globals.getScriptObjectList() == null) return null;
+        var points = globals.getScriptObjectList().get(sceneId + "/scene" + sceneId + "_dummy_points.lua");
+        if (points == null || points.getDummyPoints() == null) return null;
+        var position = points.getDummyPoints().get(spec + ".pos");
+        if (position == null || position.size() < 3) return null;
+        var x = position.get(0);
+        var y = position.get(1);
+        var z = position.get(2);
+        if (x == null || y == null || z == null) return null;
+        return Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z)
+                ? new Position(x, y, z)
+                : null;
     }
 
     static Position parsePoint(String spec, int sceneId) {
