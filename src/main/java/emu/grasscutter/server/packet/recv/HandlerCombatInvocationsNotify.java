@@ -170,6 +170,11 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
                         entity.setLastMoveSceneTimeMs(moveInfo.getSceneTime());
                         entity.setLastMoveReliableSeq(moveInfo.getReliableSeq());
                         entity.setMotionState(motionState);
+                        if (entity instanceof emu.grasscutter.game.entity.EntityAvatar avatar
+                                && avatar.getPlayer() == session.getPlayer()
+                                && isStandingState(motionState)) {
+                            session.getPlayer().updateLastSafePosition(event.getPosition());
+                        }
 
                         session
                                 .getPlayer()
@@ -210,6 +215,18 @@ public class HandlerCombatInvocationsNotify extends PacketHandler {
 
             session.getPlayer().getCombatInvokeHandler().addEntry(entry.getForwardType(), entry);
         }
+    }
+
+    private static boolean isStandingState(MotionState state) {
+        return switch (state) {
+            case MotionState_MOTION_STANDBY,
+                    MotionState_MOTION_STANDBY_MOVE,
+                    MotionState_MOTION_WALK,
+                    MotionState_MOTION_RUN,
+                    MotionState_MOTION_DASH,
+                    MotionState_MOTION_FALL_ON_GROUND -> true;
+            default -> false;
+        };
     }
 
     private void handleFallOnGround(GameSession session, GameEntity entity, MotionState motionState) {

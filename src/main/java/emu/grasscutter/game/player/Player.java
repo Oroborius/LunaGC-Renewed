@@ -95,6 +95,9 @@ public class Player implements PlayerHook, FieldFetch {
     @Getter @Setter private Position prevPos;
     @Getter @Setter private Position prevPosForHome;
     @Getter @Setter private int prevScene;
+    // Last spot the active character stood on, used to log back in on solid ground.
+    @Getter private Position lastSafePosition;
+    @Getter private int lastSafeSceneId;
     @Getter private Position rotation;
     @Getter private PlayerBirthday birthday;
     @Getter private PlayerCodex codex;
@@ -1703,6 +1706,12 @@ public class Player implements PlayerHook, FieldFetch {
     }
 }
 
+    public void updateLastSafePosition(Position position) {
+        if (this.lastSafePosition == null) this.lastSafePosition = new Position();
+        this.lastSafePosition.set(position);
+        this.lastSafeSceneId = this.getSceneId();
+    }
+
     public void onLogin() {
 
         if (this.getSceneTags() == null || this.getSceneTags().isEmpty()) {
@@ -1718,6 +1727,15 @@ public class Player implements PlayerHook, FieldFetch {
                 pos = ScriptLoader.getSceneMeta(this.getSceneId()).config.born_pos;
             }
             this.position.set(pos);
+        }
+
+        // A spot the character never stood on (logged out mid-fall, or put below the terrain) would
+        // drop them through the world on login: come back where they last stood in this scene.
+        if (this.lastSafePosition != null
+                && this.lastSafeSceneId == this.getSceneId()
+                && !this.lastSafePosition.equals(Position.ZERO)
+                && !this.lastSafePosition.equals(this.position)) {
+            this.position.set(this.lastSafePosition);
         }
 
         if (this.getWorldLevelLimit() < this.getWorldLevel()) {
