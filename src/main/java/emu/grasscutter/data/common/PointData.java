@@ -62,7 +62,16 @@ public final class PointData {
         for (int randomId : this.dungeonRandomList) {
             DailyDungeonData data = GameData.getDailyDungeonDataMap().get(randomId);
 
-            if (data != null) {
+            if (data == null) continue;
+            if (emu.grasscutter.config.Configuration.GAME_OPTIONS.allDailyDomainsOpen) {
+                // Every day's rotation, today's first, each domain once.
+                for (int offset = 0; offset < 7; offset++) {
+                    int other = (day - 1 + offset) % 7 + 1;
+                    for (int d : data.getDungeonsByDay(other)) {
+                        if (!newDungeons.contains(d)) newDungeons.add(d);
+                    }
+                }
+            } else {
                 for (int d : data.getDungeonsByDay(day)) {
                     newDungeons.add(d);
                 }

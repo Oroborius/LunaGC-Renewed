@@ -306,6 +306,8 @@ public class ConfigContainer {
         public boolean energyUsage = true;
         public boolean fishhookTeleport = true;
         public boolean trialCostumes = false;
+        /** Keep every weekday domain (talent books, weapon materials) open on every day. */
+        public boolean allDailyDomainsOpen = false;
 
         @SerializedName(value = "questing", alternate = "questOptions")
         public Questing questing = new Questing();

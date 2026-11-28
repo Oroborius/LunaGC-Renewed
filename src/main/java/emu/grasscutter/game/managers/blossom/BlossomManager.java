@@ -114,6 +114,15 @@ public class BlossomManager {
      * <p>The game rotates them at 04:00, not at midnight, so the day is derived from the time four
      * hours earlier - at 03:00 the previous day is still the current one.
      */
+    /** Ley line outcrops open with this open state (Adventure Rank, per the open state data). */
+    private static final int OPEN_STATE_BLOSSOM = 53;
+
+    private int lastBlossomDay = currentBlossomDay();
+
+    public static boolean isUnlockedFor(emu.grasscutter.game.player.Player player) {
+        return player != null && player.getProgressManager().getOpenState(OPEN_STATE_BLOSSOM) != 0;
+    }
+
     public static int currentBlossomDay() {
         return (int) LocalDateTime.now().minusHours(DAILY_RESET_HOUR).toLocalDate().toEpochDay();
     }
@@ -501,7 +510,9 @@ public class BlossomManager {
             return;
         }
 
-        player.sendPacket(new PacketBlossomBriefInfoNotify(this.buildBriefInfos(List.of())));
+        player.sendPacket(
+                new PacketBlossomBriefInfoNotify(
+                        isUnlockedFor(player) ? this.buildBriefInfos(List.of()) : List.of()));
     }
 
     /** The camps the world's host has already harvested, or null when there is no host to store them. */
@@ -675,7 +686,35 @@ public class BlossomManager {
         return (groupId >= 133000000 && region <= 6) ? region + 1 : 0;
     }
 
+    /**
+     * The daily reset moves the outcrops to other camps. Camps are otherwise only set up when their group
+     * loads, so groups that stay loaded across the reset would keep yesterday's outcrop and never get
+     * today's - the map would point at camps with nothing there.
+     */
+    private void refreshCampsForNewDay() {
+        for (var camp : getCamps(this.scene.getId())) {
+            var entity = scene.getEntityByConfigId(camp.configId(), camp.groupId());
+            if (!isCampActiveToday(camp)) {
+                if (entity instanceof EntityGadget gadget && gadget.getState() == 0) {
+                    scene.removeEntity(gadget);
+                }
+                continue;
+            }
+            var group = this.findLoadedGroup(camp.groupId());
+            if (group != null) {
+                this.onCampGroupLoaded(group);
+            }
+        }
+        this.notifyIcon();
+    }
+
     public void onTick() {
+        int today = currentBlossomDay();
+        if (today != this.lastBlossomDay) {
+            this.lastBlossomDay = today;
+            this.refreshCampsForNewDay();
+        }
+
         synchronized (blossomActivities) {
             var it = blossomActivities.iterator();
             while (it.hasNext()) {
@@ -799,7 +838,10 @@ public class BlossomManager {
     }
 
     public void notifyIcon() {
-        scene.broadcastPacket(new PacketBlossomBriefInfoNotify(this.buildBriefInfos(List.of())));
+        var briefs = this.buildBriefInfos(List.of());
+        for (var player : scene.getPlayers()) {
+            player.sendPacket(new PacketBlossomBriefInfoNotify(isUnlockedFor(player) ? briefs : List.of()));
+        }
     }
 
     /**

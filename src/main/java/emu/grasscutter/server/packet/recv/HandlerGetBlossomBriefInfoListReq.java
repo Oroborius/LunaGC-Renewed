@@ -36,6 +36,8 @@ public class HandlerGetBlossomBriefInfoListReq extends PacketHandler {
 
         session.send(
                 new PacketGetBlossomBriefInfoListRsp(
-                        player.getScene().getBlossomManager().buildBriefInfos(cityIds)));
+                        emu.grasscutter.game.managers.blossom.BlossomManager.isUnlockedFor(player)
+                                ? player.getScene().getBlossomManager().buildBriefInfos(cityIds)
+                                : List.of()));
     }
 }
