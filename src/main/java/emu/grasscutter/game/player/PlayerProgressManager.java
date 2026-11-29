@@ -136,6 +136,11 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
     /**********
      * Condition checking for setting open states.
      **********/
+    public boolean hasCompletedGuildIntroduction() {
+        var introduction = this.player.getQuestManager().getMainQuestById(20030);
+        return introduction != null && introduction.getState() == ParentQuestState.PARENT_QUEST_STATE_FINISHED;
+    }
+
     private boolean hasCompletedPrologue() {
         var prologue = this.player.getQuestManager().getMainQuestById(SONG_OF_THE_DRAGON_AND_FREEDOM);
         return prologue != null && prologue.getState() == ParentQuestState.PARENT_QUEST_STATE_FINISHED;

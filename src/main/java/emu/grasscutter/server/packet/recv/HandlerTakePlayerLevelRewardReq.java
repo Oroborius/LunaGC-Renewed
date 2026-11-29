@@ -18,7 +18,8 @@ public class HandlerTakePlayerLevelRewardReq extends PacketHandler {
         synchronized (player) {
             var levelData = GameData.getPlayerLevelDataMap().get(level);
             Set<Integer> rewardedLevels = player.getRewardedLevels();
-            if (levelData == null || level > player.getLevel() || rewardedLevels.contains(level)) {
+            if (!player.getProgressManager().hasCompletedGuildIntroduction()
+                    || levelData == null || level > player.getLevel() || rewardedLevels.contains(level)) {
                 session.send(new PacketTakePlayerLevelRewardRsp(level, 0));
                 return;
             }
