@@ -2149,6 +2149,12 @@ public class ScriptLib {
 		return 0;
 	}
 
+	/** Region form used by some boss arenas (small region, big region, ...): a camera hint only, accepted as a no-op. */
+	public int TrySetPlayerEyePoint(LuaTable smallRegion, LuaTable bigRegion, int duration, LuaTable params) {
+		logger.debug("[LUA] Call fallback TrySetPlayerEyePoint with region tables");
+		return 0;
+	}
+
 	public int TrySetPlayerEyePoint(int uid, int groupId, int configId, int duration) {
 		logger.debug(
 				"[LUA] Call fallback TrySetPlayerEyePoint with uid={}, groupId={}, configId={}, duration={}",
