@@ -132,6 +132,14 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
             return true;
         }
 
+        // Items used on pickup (archive books unlocking their entry, avatar cards, ...) are not
+        // stored, but they were obtained: the pickup succeeded and quests waiting for them advance.
+        if (item.getItemData() != null && item.getItemData().isUseOnGain()) {
+            this.triggerAddItemEvents(item, count);
+            new PlayerObtainItemEvent(this.getPlayer(), item).call();
+            return true;
+        }
+
         return false;
     }
 

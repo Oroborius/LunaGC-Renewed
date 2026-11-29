@@ -835,9 +835,20 @@ public class Scene {
      * before the daily reset - not through a relog, a group reload or a spawn data entry.
      */
     public boolean isHarvestedBlossom(GameEntity entity) {
-        return entity instanceof EntityGadget gadget
-                && BlossomManager.isBlossomOperator(gadget.getGadgetId(), gadget.getGroupId())
-                && this.blossomManager.isCampHarvested(gadget.getGroupId());
+        if (!(entity instanceof EntityGadget gadget)
+                || !BlossomManager.isBlossomOperator(gadget.getGadgetId(), gadget.getGroupId())) {
+            return false;
+        }
+        // Not there at all until the world's host has unlocked ley line outcrops.
+        var host = this.getWorld() == null ? null : this.getWorld().getHost();
+        if (host != null && !BlossomManager.isUnlockedFor(host)) {
+            return true;
+        }
+        // Camps outside today's rotation stay empty, like the map shows them.
+        if (!BlossomManager.isCampUpToday(gadget.getGroupId())) {
+            return true;
+        }
+        return this.blossomManager.isCampHarvested(gadget.getGroupId());
     }
 
     private boolean isCollectedOculus(GameEntity entity) {

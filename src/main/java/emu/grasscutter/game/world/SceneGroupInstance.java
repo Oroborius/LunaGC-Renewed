@@ -64,8 +64,12 @@ public final class SceneGroupInstance {
     }
 
     public void cacheGadgetState(SceneGadget g, int state) {
-        if (g.persistent) // Only cache when is persistent
-        cachedGadgetStates.put(g.config_id, state);
+        boolean opened = state == emu.grasscutter.scripts.constants.ScriptGadgetState.ChestOpened;
+        if (!g.persistent && !opened) return; // Only persistent gadgets, and chests once opened
+        var old = cachedGadgetStates.put(g.config_id, state);
+        // An opened chest stays opened: write it now rather than only when the group unloads,
+        // which a relog or a crash can skip.
+        if (opened && (old == null || old != state)) save();
     }
 
     public int getCachedGadgetState(SceneGadget g) {

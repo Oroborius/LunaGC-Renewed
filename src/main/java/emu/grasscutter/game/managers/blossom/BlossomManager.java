@@ -119,6 +119,12 @@ public class BlossomManager {
 
     private int lastBlossomDay = currentBlossomDay();
 
+    /** False for a camp group that is not part of today's rotation (other groups are always up). */
+    public static boolean isCampUpToday(int groupId) {
+        var camp = getCamp(groupId);
+        return camp == null || isCampActiveToday(camp);
+    }
+
     public static boolean isUnlockedFor(emu.grasscutter.game.player.Player player) {
         return player != null && player.getProgressManager().getOpenState(OPEN_STATE_BLOSSOM) != 0;
     }
