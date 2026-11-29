@@ -157,7 +157,13 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
                                     (item.getItemId() % 1000) + 10000000, reason, item));
         }
 
-        if (reason != null && (forceNotify || result)) {
+        // Items used on pickup only show a pickup hint when they are quest items (archive books);
+        // energy orbs and the like are used silently, as before.
+        boolean silentUse =
+                item.getItemData() != null
+                        && item.getItemData().isUseOnGain()
+                        && item.getItemData().getMaterialType() != MaterialType.MATERIAL_QUEST;
+        if (reason != null && !silentUse && (forceNotify || result)) {
             getPlayer().sendPacket(new PacketItemAddHintNotify(item, reason));
         }
 
