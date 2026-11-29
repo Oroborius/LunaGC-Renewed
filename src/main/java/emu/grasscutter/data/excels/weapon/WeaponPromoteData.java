@@ -59,6 +59,12 @@ public class WeaponPromoteData extends GameResource {
             trim.add(itemParam);
         }
         this.costItems = trim.toArray(new ItemParamData[trim.size()]);
+        // Some resource packs ship placeholder ascension materials for newer weapons; use the real ones.
+        var fixed = costFixes().get(weaponPromoteId + ":" + promoteLevel);
+        if (fixed != null) {
+            this.costItems =
+                    fixed.stream().map(c -> new ItemParamData(c.get(0), c.get(1))).toArray(ItemParamData[]::new);
+        }
         // Trim fight prop data
         ArrayList<FightPropData> parsed = new ArrayList<>(getAddProps().length);
         for (FightPropData prop : getAddProps()) {
@@ -68,5 +74,26 @@ public class WeaponPromoteData extends GameResource {
             }
         }
         this.addProps = parsed.toArray(new FightPropData[parsed.size()]);
+    }
+
+    private static java.util.Map<String, java.util.List<java.util.List<Integer>>> costFixes;
+
+    private static synchronized java.util.Map<String, java.util.List<java.util.List<Integer>>> costFixes() {
+        if (costFixes == null) {
+            costFixes = java.util.Map.of();
+            try (var in = WeaponPromoteData.class.getResourceAsStream("/weapon-promote-costs.json")) {
+                if (in != null) {
+                    costFixes =
+                            new com.google.gson.Gson()
+                                    .fromJson(
+                                            new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8),
+                                            new com.google.gson.reflect.TypeToken<
+                                                    java.util.Map<String, java.util.List<java.util.List<Integer>>>>() {}.getType());
+                }
+            } catch (Exception ignored) {
+                // Without the table the pack's own costs are used.
+            }
+        }
+        return costFixes;
     }
 }
