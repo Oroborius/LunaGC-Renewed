@@ -1144,9 +1144,11 @@ public class ScriptLib {
         return TransPlayerToPos(var1);
     }
 
-    public int PlayCutScene(int cutsceneId, int var2) {
-        logger.debug("[LUA] Call unchecked PlayCutScene with {} {}", cutsceneId, var2);
-        sceneScriptManager.get().getScene().broadcastPacket(new PacketCutsceneBeginNotify(cutsceneId));
+    public int PlayCutScene(int cutsceneId, int timeoutSeconds) {
+        logger.debug("[LUA] PlayCutScene {} with timeout {}", cutsceneId, timeoutSeconds);
+        var manager = getSceneScriptManager();
+        getCurrentGroup().ifPresent(group -> manager.awaitDungeonCutscene(group.id, cutsceneId, timeoutSeconds));
+        manager.getScene().broadcastPacket(new PacketCutsceneBeginNotify(cutsceneId));
 
         return 0;
     }

@@ -17,8 +17,16 @@ public final class HandlerClientLockGameTimeNotify extends PacketHandler {
                         session.getPlayer() != null ? session.getPlayer().getUid() : 0,
                         packet.getIsLock());
 
-        if (session.getPlayer() != null && session.getPlayer().getWorld() != null) {
-            session.getPlayer().getWorld().lockTime(packet.getIsLock());
+        var player = session.getPlayer();
+        if (player != null && player.getWorld() != null) {
+            var world = player.getWorld();
+            world.lockTime(packet.getIsLock());
+
+            // The client unlocks game time when it returns from the dungeon cutscene.
+            var scene = player.getScene();
+            if (!packet.getIsLock() && world.getHost() == player && scene != null) {
+                scene.getScriptManager().finishDungeonCutscene();
+            }
         }
     }
 }

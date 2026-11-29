@@ -32,6 +32,7 @@ import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import javax.annotation.*;
 import kotlin.Pair;
@@ -77,6 +78,10 @@ public class SceneScriptManager {
     private SceneMeta meta;
     private boolean isInit;
     private boolean noCacheGroupGridsToDisk;
+
+    private record PendingCutscene(int groupId, int cutsceneId, long deadlineNanos) {}
+
+    private final AtomicReference<PendingCutscene> pendingCutscene = new AtomicReference<>();
 
     private final Map<String, SceneTimeAxis> timeAxis = new ConcurrentHashMap<>();
 
@@ -166,6 +171,23 @@ public class SceneScriptManager {
 
     public Set<SceneTrigger> getTriggersByEvent(int eventId) {
         return currentTriggers.computeIfAbsent(eventId, e -> ConcurrentHashMap.newKeySet());
+    }
+
+    public void awaitDungeonCutscene(int groupId, int cutsceneId, int timeoutSeconds) {
+        if (scene.getDungeonManager() != null && timeoutSeconds > 0
+                && getTriggersByEvent(EventType.EVENT_CUTSCENE_END).stream()
+                        .anyMatch(trigger -> trigger.getCurrentGroup().id == groupId)) {
+            pendingCutscene.set(new PendingCutscene(
+                    groupId, cutsceneId, System.nanoTime() + TimeUnit.SECONDS.toNanos(timeoutSeconds)));
+        }
+    }
+
+    public void finishDungeonCutscene() {
+        var cutscene = pendingCutscene.getAndSet(null);
+        if (cutscene != null && System.nanoTime() - cutscene.deadlineNanos() < 0) {
+            callEvent(new ScriptArgs(cutscene.groupId(), EventType.EVENT_CUTSCENE_END, cutscene.cutsceneId())
+                    .setEventSource(cutscene.cutsceneId()));
+        }
     }
 
     public int getTriggerCount() {
