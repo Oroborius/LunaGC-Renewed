@@ -1759,6 +1759,7 @@ public class Player implements PlayerHook, FieldFetch {
         session.send(new PacketStoreWeightLimitNotify());
         PacketTcgDeckData.send(this);
         session.send(new PacketPlayerStoreNotify(this));
+        this.getCookingManager().grantJadeParcelsQuestRecipe();
         // SB-30: the 7.0 client keeps a per-item bag dictionary that it only creates when it
         // receives CmdId 25355. Without it, switching to the Artifacts/Gadgets tab threw
         // ArgumentNullException and broke input. An empty 25355 creates the (empty) dictionary.

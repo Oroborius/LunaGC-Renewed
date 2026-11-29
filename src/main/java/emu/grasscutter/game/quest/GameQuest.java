@@ -89,6 +89,9 @@ public class GameQuest {
         this.getQuestData()
                 .getBeginExec()
                 .forEach(e -> getOwner().getServer().getQuestSystem().triggerExec(this, e, e.getParam()));
+        if (this.subQuestId == 1100516) {
+            this.getOwner().getCookingManager().grantJadeParcelsQuestRecipe();
+        }
         this.getOwner().getQuestManager().checkQuestAlreadyFulfilled(this);
 
         if (DebugConstants.LOG_QUEST_START) {

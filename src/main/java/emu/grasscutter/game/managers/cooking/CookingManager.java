@@ -7,6 +7,7 @@ import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.player.*;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.props.WatcherTriggerType;
+import emu.grasscutter.game.quest.enums.QuestState;
 import emu.grasscutter.net.proto.CookRecipeDataOuterClass;
 import emu.grasscutter.net.proto.PlayerCookArgsReqOuterClass.PlayerCookArgsReq;
 import emu.grasscutter.net.proto.PlayerCookReqOuterClass.PlayerCookReq;
@@ -32,6 +33,16 @@ public class CookingManager extends BasePlayerManager {
             if (recipe.isDefaultUnlocked()) {
                 defaultUnlockedRecipies.add(recipe.getId());
             }
+        }
+    }
+
+    public void grantJadeParcelsQuestRecipe() {
+        var quest = this.player.getQuestManager().getQuestById(1100516);
+        var inventory = this.player.getInventory();
+        if (quest != null && quest.getState() == QuestState.QUEST_STATE_UNFINISHED
+                && !this.player.getUnlockedRecipies().containsKey(4101)
+                && inventory.getItemById(109404) == null) {
+            inventory.addItem(109404, 1, ActionReason.QuestItem);
         }
     }
 
