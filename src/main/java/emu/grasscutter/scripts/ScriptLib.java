@@ -1807,6 +1807,15 @@ public class ScriptLib {
         var scriptManager = sceneScriptManager.getIfExists();
         if (scriptManager == null || scriptManager.getScene() == null) return 1;
         var scene = scriptManager.getScene();
+        if (scene.getId() == 3 && dungeonEntryId == 50) {
+            // Some resource packs also call this when the garden is merely approached.
+            // Only the activated Anemo monument can raise the entrance.
+            var monument = scene.getEntityByConfigId(342, 133004088);
+            if (monument instanceof EntityGadget gadget && gadget.getState() == ScriptGadgetState.GearStart) {
+                return updateDungeonEntry(dungeonEntryId);
+            }
+            return 0;
+        }
         for (var player : scene.getPlayers()) {
             player.sendPacket(new PacketUnfreezeGroupLimitNotify(dungeonEntryId, scene.getId()));
         }

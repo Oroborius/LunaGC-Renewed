@@ -23,6 +23,13 @@ public class PacketGetScenePointRsp extends BasePacket {
             p.addAllUnhidePointList(unlockedPoints);
         }
 
+        for (int pointId : unlockedPoints) {
+            var entry = GameData.getScenePointEntryById(sceneId, pointId);
+            if (entry != null && entry.getPointData().isGroupLimit()) {
+                p.addGroupUnlimitPointList(pointId);
+            }
+        }
+
         for (int i = 1; i < 9; i++) {
             p.addUnlockAreaList(i);
         }
