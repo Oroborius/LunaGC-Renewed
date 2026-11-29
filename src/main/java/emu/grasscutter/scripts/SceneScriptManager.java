@@ -1179,12 +1179,15 @@ public class SceneScriptManager {
             cancelGroupTimerEvent(trigger.currentGroup.id, trigger.getSource());
         }
 
-        // always deregister on error, otherwise only if the count is reached
+        // Recurring gadget listeners also see changes to unrelated gadgets in the group.
+        // Their actions can return a nonzero status to skip those changes.
+        boolean recurringGadgetListener =
+                trigger.getEvent() == EventType.EVENT_GADGET_STATE_CHANGE && trigger.getTrigger_count() == 0;
         // or the trigger should be preserved after a RefreshGroup call
         if (trigger.isPreserved()) {
             trigger.setPreserved(false);
         } else if (ret.isboolean() && !ret.checkboolean()
-                || ret.isint() && ret.checkint() != 0
+                || !recurringGadgetListener && ret.isint() && ret.checkint() != 0
                 || trigger.getTrigger_count() > 0 && invocations >= trigger.getTrigger_count()) {
             deregisterTrigger(trigger);
         }
