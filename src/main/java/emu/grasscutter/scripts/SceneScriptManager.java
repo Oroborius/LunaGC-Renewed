@@ -8,6 +8,7 @@ import com.github.davidmoten.rtreemulti.geometry.Geometry;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.server.Grid;
+import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.entity.*;
 import emu.grasscutter.game.entity.gadget.platform.BaseRoute;
@@ -15,7 +16,7 @@ import emu.grasscutter.game.props.EntityIdType;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.world.*;
-import emu.grasscutter.net.proto.MotionStateOuterClass.MotionState;
+import emu.grasscutter.game.quest.enums.QuestState;
 import emu.grasscutter.net.proto.VisionTypeOuterClass;
 import emu.grasscutter.scripts.constants.EventType;
 import emu.grasscutter.scripts.constants.ScriptGadgetState;
@@ -41,10 +42,34 @@ import org.luaj.vm2.lib.jse.CoerceJavaToLua;
 public class SceneScriptManager {
     private static final int COMBAT_CHALLENGE_STARTER = 70350082;
 
-    private static final int GLIDING_EXAM_GROUP = 133001244;
-    private static final int FIRST_EXAM_RING = 244201;
-    private static final int LAST_EXAM_RING = 244206;
+    private enum GlidingCourse {
+        LICENSE(133001244, 48002, 244200, 6),
+        MONDSTADT_FIRST(133004148, 42702, 148200, 12),
+        MONDSTADT_SECOND(133004149, 42705, 149200, 21);
 
+        final int groupId;
+        final int questId;
+        final int startRegion;
+        final int ringCount;
+
+        GlidingCourse(int groupId, int questId, int startRegion, int ringCount) {
+            this.groupId = groupId;
+            this.questId = questId;
+            this.startRegion = startRegion;
+            this.ringCount = ringCount;
+        }
+
+        static GlidingCourse forGroup(int groupId) {
+            return switch (groupId) {
+                case 133001244 -> LICENSE;
+                case 133004148 -> MONDSTADT_FIRST;
+                case 133004149 -> MONDSTADT_SECOND;
+                default -> null;
+            };
+        }
+    }
+
+    private WorldChallenge lastGlidingChallenge;
     private Map<Integer, Position> lastGlidingPositions = Map.of();
     private CompletableFuture<Void> examRingEvents = CompletableFuture.completedFuture(null);
     private final Scene scene;
@@ -726,16 +751,18 @@ public class SceneScriptManager {
     }
 
     public void checkRegions() {
-        var previousGlidingPositions = lastGlidingPositions;
-        lastGlidingPositions = Map.of();
         var challenge = this.scene.getChallenge();
-        if (challenge != null && challenge.inProgress() && challenge.getGroup().id == GLIDING_EXAM_GROUP) {
+        var course = challenge != null && challenge.inProgress()
+                ? GlidingCourse.forGroup(challenge.getGroup().id) : null;
+        var previousGlidingPositions = challenge == lastGlidingChallenge ? lastGlidingPositions
+                : Map.<Integer, Position>of();
+        lastGlidingChallenge = course == null ? null : challenge;
+        lastGlidingPositions = Map.of();
+        if (course != null) {
             lastGlidingPositions = new HashMap<>();
             for (var player : this.scene.getPlayers()) {
                 var avatar = player.getTeamManager().getCurrentAvatarEntity();
-                if (avatar != null && (avatar.getMotionState() == MotionState.MotionState_MOTION_FLY
-                        || avatar.getMotionState() == MotionState.MotionState_MOTION_FLY_FAST
-                        || avatar.getMotionState() == MotionState.MotionState_MOTION_FLY_SLOW)) {
+                if (this.scene.getEntities().containsKey(avatar.getId())) {
                     lastGlidingPositions.put(avatar.getId(), avatar.getPosition().clone());
                 }
             }
@@ -746,10 +773,22 @@ public class SceneScriptManager {
 
         var crossedRings = new ArrayList<ScriptArgs>();
         for (var region : this.regions.values()) {
-            boolean examRing = region.getGroupId() == GLIDING_EXAM_GROUP
-                    && region.getConfigId() >= FIRST_EXAM_RING && region.getConfigId() <= LAST_EXAM_RING;
-            // currently all condition_ENTER_REGION Events check for avatar, so we have no necessary to
-            // add other types of entity
+            var regionCourse = GlidingCourse.forGroup(region.getGroupId());
+            boolean examRing = course != null && course == regionCourse
+                    && region.getConfigId() > course.startRegion
+                    && region.getConfigId() <= course.startRegion + course.ringCount;
+            boolean examStart = regionCourse != null && region.getConfigId() == regionCourse.startRegion;
+            // Amber can finish talking while the player is already inside the start region.
+            if (examStart) {
+                var quest = this.scene.getWorld().getHost().getQuestManager().getQuestById(regionCourse.questId);
+                if ((challenge != null && challenge.inProgress())
+                        || quest == null || quest.getState() != QuestState.QUEST_STATE_UNFINISHED) {
+                    for (var id : region.getEntities()) {
+                        region.removeEntity(id);
+                    }
+                    continue;
+                }
+            }
             var entities =
                     getScene().getEntities().values().stream()
                             .filter(e -> region.getMetaRegion().contains(e.getPosition()))

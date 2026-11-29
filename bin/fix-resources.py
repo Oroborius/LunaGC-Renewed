@@ -69,7 +69,11 @@ def write_atomic(path, data):
 
 ASTA_COMMIT = "6cfecfb55f889f8e3b7156adb12809608db4f74b"
 ASTA_URL = "https://github.com/MeChen618/AstaPS-Resource.git"
-COURSES = {133001244, 133004148, 133004149}
+COURSES = {
+    133001244: (3001, 3, 1723.400, 263.249, -1310.966),
+    133004148: (3004, 1, 2349.575, 260.030, -700.192),
+    133004149: (3004, 1, 2243.797, 258.259, -773.534),
+}
 GROUP_FILE = re.compile(r"scene\d+_group(\d+)\.lua")
 BLOCK_ENTRY = re.compile(rb"(?m)^[ \t]*\{[ \t]*id\s*=\s*(\d+)\s*,[^\r\n]+")
 GROUP_CALL = re.compile(
@@ -99,7 +103,7 @@ def quest_group_ids(root, excel):
     for path in (root / "BinOutput/Quest").glob("*.json"):
         quests.extend(read_json(path).get("subQuests", []))
 
-    groups = set(COURSES)
+    groups = set()
     for quest in quests:
         for field in ("beginExec", "finishExec", "failExec"):
             for entry in quest.get(field) or []:
@@ -196,6 +200,40 @@ def create_group(path, data):
         os.unlink(temporary)
 
 
+def install_gliding_courses(root, check):
+    scene = Path(root) / "Scripts/Scene/3"
+    bundled = Path(__file__).resolve().parent.parent / "resources-extra/Scripts/Scene/3"
+    needed = False
+    for group, (block_id, area, x, y, z) in COURSES.items():
+        block = scene / f"scene3_block{block_id}.lua"
+        data = block.read_bytes()
+        group_entry = next((match for match in BLOCK_ENTRY.finditer(data)
+                            if int(match[1]) == group), None)
+        if group_entry:
+            registration = re.sub(rb"dynamic_load\s*=\s*true", b"dynamic_load = false",
+                                  group_entry[0])
+            updated = data[:group_entry.start()] + registration + data[group_entry.end():]
+        else:
+            registration = (f"    {{ id = {group}, area = {area}, pos = "
+                            f"{{ x = {x}, y = {y}, z = {z} }}, dynamic_load = false }},").encode()
+            updated, count = re.subn(rb"(?m)^groups\s*=\s*\{",
+                                     lambda match: match[0] + b"\n" + registration, data, count=1)
+            if not count:
+                raise ValueError(f"Missing groups table in {block}")
+        name = f"scene3_group{group}.lua"
+        destination = scene / name
+        script = (bundled / name).read_bytes()
+        if not destination.is_file() or destination.read_bytes() != script:
+            needed = True
+            if not check:
+                write_atomic(destination, script)
+        if updated != data:
+            needed = True
+            if not check:
+                write_atomic(block, updated)
+    return needed
+
+
 def fill_scene_groups(root, check):
     root = Path(root)
     scene = root / "Scripts/Scene"
@@ -229,7 +267,6 @@ def fill_scene_groups(root, check):
                if "id" in row}
         for kind in ("gadget", "monster")
     }
-    overrides = Path(__file__).resolve().parent.parent / "resources-extra/Scripts/Scene"
     added = skipped = 0
     while pending:
         group = pending.pop()
@@ -243,9 +280,6 @@ def fill_scene_groups(root, check):
         relative = path.relative_to(source)
         destination = scene / relative
         script = path.read_bytes()
-        override = overrides / relative
-        if override.is_file():
-            script += b"\n" + override.read_bytes()
         missing = {}
         for kind, valid_ids in entity_ids.items():
             pattern = rb"\b" + kind.encode() + rb"_id\s*=\s*(\d+)"
@@ -265,11 +299,6 @@ def fill_scene_groups(root, check):
                 skipped += 1
                 continue
             registration = entry[1]
-            if group in COURSES:
-                # The older client starts these trials by entering their regions. The
-                # scripts themselves gate the challenge on the active quest step.
-                registration = re.sub(rb"dynamic_load\s*=\s*true", b"dynamic_load = false",
-                                      registration)
             data, count = re.subn(
                 rb"(?m)^groups\s*=\s*\{", lambda match: match[0] + b"\n" + registration + b",",
                 block.read_bytes(), count=1,
@@ -324,8 +353,9 @@ def main(argv):
             errors += 1
     if errors:
         return 2
+    courses_needed = install_gliding_courses(root, check)
     groups_needed = fill_scene_groups(root, check)
-    return 1 if check and (needed or groups_needed) else 0
+    return 1 if check and (needed or courses_needed or groups_needed) else 0
 
 
 if __name__ == "__main__":
