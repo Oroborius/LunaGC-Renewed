@@ -1861,7 +1861,14 @@ public class Player implements PlayerHook, FieldFetch {
 		DailyCheckInSystem.checkAndSend(this);
     }
 
+    private transient volatile boolean loggedOut;
+
     public void onLogout() {
+        // A kicked session closes after its logout already ran; the second call must not save again.
+        synchronized (this) {
+            if (this.loggedOut) return;
+            this.loggedOut = true;
+        }
         // SB-42: every cleanup step is isolated, so a failure in one (e.g. removing the player from
         // the world) can no longer skip the save that follows; the save itself always runs.
         this.logoutStep("clear chat", () -> this.getServer().getChatSystem().clearHistoryOnLogout(this));
@@ -1885,7 +1892,7 @@ public class Player implements PlayerHook, FieldFetch {
                     this.getEnterHomeRequests().clear();
                 });
         try {
-            this.logoutStep("save player", this::save);
+            this.logoutStep("save player", () -> DatabaseHelper.savePlayerNow(this));
             this.logoutStep("save avatars", () -> this.getTeamManager().saveAvatars());
             this.logoutStep("save friends", () -> this.getFriendsList().save());
             this.logoutStep("quit event", () -> new PlayerQuitEvent(this).call());

@@ -319,8 +319,11 @@ public class StaminaManager extends BasePlayerManager {
     // Kills avatar, removes entity and sends notification.
     // TODO: Probably move this to Avatar class? since other components may also need to kill avatar.
     public void killAvatar(GameSession session, GameEntity entity, PlayerDieType dieType) {
-        session.send(new PacketAvatarLifeStateChangeNotify(player.getTeamManager().getCurrentAvatarEntity().getAvatar(),
-            LifeState.LIFE_DEAD, dieType));
+        if (!(entity instanceof EntityAvatar target) || entity.getFightProperties() == null) {
+            // Only characters die this way; anything else would be half-killed and soft-lock the client.
+            return;
+        }
+        session.send(new PacketAvatarLifeStateChangeNotify(target.getAvatar(), LifeState.LIFE_DEAD, dieType));
         entity.setFightProperty(FightProperty.FIGHT_PROP_CUR_HP, 0);
         entity.getWorld().broadcastPacket(new PacketEntityFightPropUpdateNotify(entity, FightProperty.FIGHT_PROP_CUR_HP));
         entity.getWorld().broadcastPacket(new PacketLifeStateChangeNotify(entity, LifeState.LIFE_DEAD, dieType));
@@ -542,7 +545,13 @@ public class StaminaManager extends BasePlayerManager {
             logger.trace(getCurrentCharacterStamina() + "/" +
                 getMaxCharacterStamina() + "\t" + currentState);
             if (currentState != MotionState.MotionState_MOTION_SWIM_IDLE) {
-                killAvatar(cachedSession, cachedEntity, PlayerDieType.PlayerDieType_PLAYER_DIE_DRAWN);
+                // The drowning character, not whatever entity moved last (a carried or ridden gadget).
+                var avatar = player.getTeamManager().getCurrentAvatarEntity();
+                if (avatar != null && avatar.isAlive()) {
+                    killAvatar(cachedSession, avatar, PlayerDieType.PlayerDieType_PLAYER_DIE_DRAWN);
+                    // The next character starts with full stamina instead of drowning at once.
+                    setStamina(cachedSession, "drowned", getMaxCharacterStamina(), true);
+                }
             }
         }
     }

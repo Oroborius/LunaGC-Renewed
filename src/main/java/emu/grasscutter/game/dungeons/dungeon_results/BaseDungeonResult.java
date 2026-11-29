@@ -25,6 +25,8 @@ public class BaseDungeonResult {
                         .setDungeonId(dungeonData.getId())
                         .setIsSuccess(success)
                         .setCloseTime(getCloseTime())
+                        // The clear time the result screen shows.
+                        .setUseTime(dungeonStats.getTimeTaken())
                         .setResult(success ? 1 : 0);
 
         // TODO check

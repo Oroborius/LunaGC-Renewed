@@ -17,6 +17,7 @@ import emu.grasscutter.game.gacha.GachaRecord;
 import emu.grasscutter.game.home.GameHome;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.mail.Mail;
+import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.quest.GameMainQuest;
 import emu.grasscutter.game.world.SceneGroupInstance;
@@ -69,6 +70,40 @@ public final class DatabaseHelper {
      */
     public static void saveGameAsync(Object object) {
         DatabaseHelper.queueSave(object, () -> DatabaseManager.getGameDatastore().save(object));
+    }
+
+    /**
+     * Saves the player and waits until it is written, together with any save of it still queued.
+     * Used on logout: the next login reads the player back from the database, and must not start
+     * from an older copy. If the lane does not finish in time (stuck), the player is written directly.
+     */
+    public static void savePlayerNow(Player player) {
+        var done = new CompletableFuture<Void>();
+        Runnable save = retryOnConcurrentChange(() -> DatabaseManager.getGameDatastore().save(player));
+        try {
+            saveLanes.submit(
+                    player,
+                    () -> {
+                        try {
+                            save.run();
+                            done.complete(null);
+                        } catch (Throwable t) {
+                            done.completeExceptionally(t);
+                        }
+                    });
+            done.get(5, TimeUnit.SECONDS);
+            return;
+        } catch (TimeoutException stuck) {
+            Grasscutter.getLogger()
+                    .warn("[Database] Save of player {} did not finish in 5s; writing it directly.", player.getUid());
+        } catch (Exception e) {
+            logSaveError(player, e instanceof ExecutionException ? e.getCause() : e);
+        }
+        try {
+            save.run();
+        } catch (Throwable t) {
+            logSaveError(player, t);
+        }
     }
 
     /** SB-07: queue a save on the object's lane; if the lanes are shut down, save right here. */

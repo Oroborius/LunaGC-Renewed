@@ -32,19 +32,16 @@ public class NormalChestInteractHandler implements ChestInteractHandler {
         player.getInventory().addItem(202, (int) mora);
 
         for (int i = 0; i < chestReward.getContent().size(); i++) {
-            chest
-                    .getGadget()
-                    .getScene()
-                    .addItemEntity(
-                            chestReward.getContent().get(i).getItemId(),
-                            chestReward.getContent().get(i).getCount(),
-                            chest.getGadget());
+            var item = chestReward.getContent().get(i);
+            if (!isChestItem(item.getItemId())) continue;
+            chest.getGadget().getScene().addItemEntity(item.getItemId(), item.getCount(), chest.getGadget());
         }
 
         var random = new Random(System.currentTimeMillis());
-        for (int i = 0; i < chestReward.getRandomCount(); i++) {
-            var index = random.nextInt(chestReward.getRandomContent().size());
-            var item = chestReward.getRandomContent().get(index);
+        var randomPool =
+                chestReward.getRandomContent().stream().filter(item -> isChestItem(item.getItemId())).toList();
+        for (int i = 0; i < chestReward.getRandomCount() && !randomPool.isEmpty(); i++) {
+            var item = randomPool.get(random.nextInt(randomPool.size()));
             chest
                     .getGadget()
                     .getScene()
@@ -52,5 +49,15 @@ public class NormalChestInteractHandler implements ChestInteractHandler {
         }
 
         return true;
+    }
+
+    /**
+     * The fallback reward table predates the real chest drops and lists wish items and 5-star gear.
+     * Official chests never drop either, so the fallback leaves them out.
+     */
+    private static boolean isChestItem(int itemId) {
+        if (itemId == 223 || itemId == 224) return false; // Intertwined / Acquaint Fate
+        var data = emu.grasscutter.data.GameData.getItemDataMap().get(itemId);
+        return data == null || data.getRankLevel() < 5;
     }
 }
