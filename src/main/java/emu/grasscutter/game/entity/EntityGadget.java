@@ -209,6 +209,12 @@ public class EntityGadget extends EntityBaseGadget {
             return;
         }
 
+        int shrineKey = GadgetShrineOfDepths.getKey(this);
+        if (shrineKey != 0) {
+            this.content = new GadgetShrineOfDepths(this, shrineKey);
+            return;
+        }
+
         this.content =
                 switch (this.getGadgetData().getType()) {
                     case GatherPoint -> new GadgetGatherPoint(this);

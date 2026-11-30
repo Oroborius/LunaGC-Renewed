@@ -1,0 +1,55 @@
+package emu.grasscutter.game.entity.gadget;
+
+import static emu.grasscutter.net.proto.InterOpTypeOuterClass.InterOpType.InterOpType_INTER_OP_FINISH;
+import static emu.grasscutter.net.proto.InteractTypeOuterClass.InteractType.InteractType_INTERACT_CONSUM;
+
+import emu.grasscutter.game.entity.EntityGadget;
+import emu.grasscutter.game.player.Player;
+import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
+import emu.grasscutter.net.proto.SceneGadgetInfoOuterClass.SceneGadgetInfo;
+import emu.grasscutter.scripts.constants.ScriptGadgetState;
+import emu.grasscutter.server.packet.send.PacketGadgetInteractRsp;
+
+public final class GadgetShrineOfDepths extends GadgetContent {
+    private final int keyId;
+
+    public GadgetShrineOfDepths(EntityGadget gadget, int keyId) {
+        super(gadget);
+        this.keyId = keyId;
+    }
+
+    public static int getKey(EntityGadget gadget) {
+        var placement = gadget.getMetaGadget();
+        if (placement == null) return 0;
+        return switch (gadget.getGadgetId()) {
+            case 70360041 -> placement.interact_id == 2 ? 107006 : 0;
+            case 70360068 -> placement.interact_id == 3 ? 107007 : 0;
+            case 70900383 -> placement.interact_id == 42 ? 107008 : 0;
+            case 70360363 -> placement.interact_id == 123 ? 107018 : 0;
+            default -> 0;
+        };
+    }
+
+    @Override
+    public synchronized boolean onInteract(Player player, GadgetInteractReq req) {
+        var gate = getGadget();
+        if (player != gate.getScene().getWorld().getHost()
+                || player.getPosition().computeDistance(gate.getPosition()) > 8
+                || gate.getState() != ScriptGadgetState.Default
+                || (req.getOpType() == InterOpType_INTER_OP_FINISH && !player.getInventory().payItem(keyId, 1))) {
+            player.sendPacket(new PacketGadgetInteractRsp(gate.getId(), gate.getGadgetId(),
+                    InteractType_INTERACT_CONSUM, Retcode.RET_GADGET_INTERACT_COND_NOT_MEET_VALUE));
+            return false;
+        }
+        if (req.getOpType() == InterOpType_INTER_OP_FINISH) {
+            gate.updateState(ScriptGadgetState.GearStart);
+            player.save();
+        }
+        player.sendPacket(new PacketGadgetInteractRsp(gate, InteractType_INTERACT_CONSUM, req.getOpType()));
+        return false;
+    }
+
+    @Override
+    public void onBuildProto(SceneGadgetInfo.Builder gadgetInfo) {}
+}
