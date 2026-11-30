@@ -1124,7 +1124,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
         TeamInfo newTeam = new TeamInfo();
 
         if (sourceTeam != null) {
-            newTeam.copyFrom(sourceTeam, this.getMaxTeamSize());
+            newTeam.copyFrom(sourceTeam);
         }
 
         // If something still went wrong, do not create an empty backup team.
@@ -1358,7 +1358,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
         }
 
         boolean changed = false;
-        int maxTeamSize = this.getMaxTeamSize();
+        int maxTeamSize = GAME_OPTIONS.avatarLimits.singlePlayerTeam;
 
         // Ensure the four default teams always exist.
         for (int i = 1; i <= GameConstants.DEFAULT_TEAMS; i++) {
