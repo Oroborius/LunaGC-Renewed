@@ -1375,6 +1375,10 @@ public class ScriptLib {
         return 1;
     }
 
+    public int SetGroupLogicStateValue(String name, int value) {
+        return SetGroupVariableValue(name, value);
+    }
+
     public int SetGroupVariableValue(String var, int value) {
         logger.debug("[LUA] Call SetGroupVariableValue with {},{}", var, value);
         val groupId = currentGroup.get().id;
