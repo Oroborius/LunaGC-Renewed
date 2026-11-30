@@ -10,6 +10,7 @@ public class ScriptArgs {
     public int source_eid; // Source entity
     public int target_eid;
     public int group_id;
+    private int playerUid;
     public String source; // source string, used for timers
     public String source_name = ""; // source exposed to script callbacks
     public int type; // lua event type, used by scripts and the ScriptManager
@@ -27,6 +28,15 @@ public class ScriptArgs {
         this.type = eventType;
         this.param1 = param1;
         this.param2 = param2;
+    }
+
+    public int getPlayerUid() {
+        return playerUid;
+    }
+
+    public ScriptArgs setPlayerUid(int playerUid) {
+        this.playerUid = playerUid;
+        return this;
     }
 
     public int getParam1() {

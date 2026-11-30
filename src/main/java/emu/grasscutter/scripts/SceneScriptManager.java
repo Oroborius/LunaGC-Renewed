@@ -258,6 +258,15 @@ public class SceneScriptManager {
         triggersByGroupScene.put(group.id + "_" + suiteIndex, groupSceneTriggers);
     }
 
+    private static final int BOREAS_ARENA_GROUP = 133002259;
+    private static final int BOREAS_STORY_SUITE = 1;
+    private static final int BOREAS_WEEKLY_SUITE = 4;
+    private static final int BOREAS_STORY_MONSTER = 913;
+    private static final List<Integer> BOREAS_STORY_ARENA_GADGETS = List.of(2222, 2223, 2238);
+    private static final int BOREAS_WEEKLY_SWORD = 2299;
+    private static final int BOREAS_QUEST_FIGHT = 45405;
+    private static final int BOREAS_QUEST_EPILOGUE = 45406;
+
     public void refreshGroup(SceneGroupInstance groupInstance) {
         if (groupInstance == null || groupInstance.getLuaGroup().suites == null) {
             return;
@@ -286,6 +295,21 @@ public class SceneScriptManager {
             } else suiteIndex = group.findInitSuiteIndex(0);
         }
         if (suiteIndex == 0) return 0;
+
+        if (group.id == BOREAS_ARENA_GROUP) {
+            var epilogue = scene.getHost().getQuestManager().getQuestById(BOREAS_QUEST_EPILOGUE);
+            if (epilogue != null && epilogue.getState() == QuestState.QUEST_STATE_FINISHED) {
+                suiteIndex = BOREAS_WEEKLY_SUITE;
+            }
+            if (suiteIndex != BOREAS_STORY_SUITE
+                    && groupInstance.getActiveSuiteId() == BOREAS_STORY_SUITE) {
+                cancelGroupTimerEvent(group.id, "Prepare");
+                removeBoreasStoryEntity(group.id, BOREAS_STORY_MONSTER);
+                for (int configId : BOREAS_STORY_ARENA_GADGETS) {
+                    removeBoreasStoryEntity(group.id, configId);
+                }
+            }
+        }
 
         var suiteData = group.getSuiteByIndex(suiteIndex);
         if (suiteData == null) {
@@ -1126,6 +1150,12 @@ public class SceneScriptManager {
             ScriptLoader.getScriptLib().setCurrentGroup(trigger.currentGroup);
             ScriptLoader.getScriptLib().setCurrentCallParams(params);
 
+            if (trigger.currentGroup.id == BOREAS_ARENA_GROUP
+                    && params.type == EventType.EVENT_SELECT_OPTION
+                    && params.param1 == BOREAS_WEEKLY_SWORD) {
+                var instance = getGroupInstanceById(BOREAS_ARENA_GROUP);
+                if (instance == null || instance.getActiveSuiteId() != BOREAS_WEEKLY_SUITE) return false;
+            }
             if (evaluateTriggerCondition(trigger, params)) {
                 callTrigger(trigger, params);
                 return true;
@@ -1158,10 +1188,42 @@ public class SceneScriptManager {
         return ret.isboolean() && ret.checkboolean();
     }
 
+    private void removeBoreasStoryEntity(int groupId, int configId) {
+        var entity = scene.getEntityByConfigId(configId, groupId);
+        if (entity != null) {
+            scene.removeEntity(entity, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE);
+        }
+    }
+
+    private boolean isBoreasStoryPreparation(SceneTrigger trigger, ScriptArgs params) {
+        return trigger.currentGroup.id == BOREAS_ARENA_GROUP
+                && params.type == EVENT_TIMER_EVENT
+                && "Prepare".equals(params.getEventSource());
+    }
+
+    private LuaValue spawnBoreasForQuest(SceneGroup group) {
+        var fight = scene.getHost().getQuestManager().getQuestById(BOREAS_QUEST_FIGHT);
+        var instance = getGroupInstanceById(group.id);
+        if (instance != null && instance.getActiveSuiteId() == BOREAS_STORY_SUITE
+                && fight != null && fight.getState() == QuestState.QUEST_STATE_UNFINISHED) {
+            for (int configId : BOREAS_STORY_ARENA_GADGETS) {
+                if (scene.getEntityByConfigId(configId, group.id) != null) continue;
+                var placement = group.gadgets.get(configId);
+                if (placement == null) continue;
+                var gadget = createGadget(group.id, group.block_id, placement);
+                if (gadget != null) scene.addEntity(gadget);
+            }
+            spawnMonstersByConfigId(group, BOREAS_STORY_MONSTER, 0);
+        }
+        return LuaValue.ZERO;
+    }
+
     private void callTrigger(SceneTrigger trigger, ScriptArgs params) {
         // the SetGroupVariableValueByGroup in tower need the param to record the first stage time
         ongoingTriggers.add(trigger);
-        var ret = this.callScriptFunc(trigger.getAction(), trigger.currentGroup, params);
+        var ret = isBoreasStoryPreparation(trigger, params)
+                ? spawnBoreasForQuest(trigger.currentGroup)
+                : this.callScriptFunc(trigger.getAction(), trigger.currentGroup, params);
         var invocationsCounter = triggerInvocations.get(trigger.getName());
         var invocations = invocationsCounter.incrementAndGet();
         Grasscutter.getLogger().trace("Call Action Trigger {}", trigger.getAction());
@@ -1227,15 +1289,27 @@ public class SceneScriptManager {
                 args = CoerceJavaToLua.coerce(params);
             }
 
-            ret = safetyCall(funcName, funcLua, args, group);
+            var context = ScriptLoader.getScriptLibLua();
+            if (params != null && params.getPlayerUid() > 0) {
+                var fields = new LuaTable();
+                fields.set("uid", params.getPlayerUid());
+                var metatable = new LuaTable();
+                metatable.set("__index", fields);
+                context = new LuaUserdata(ScriptLoader.getScriptLib(), metatable);
+            }
+            ret = safetyCall(funcName, funcLua, args, group, context);
         }
         return ret;
     }
 
     public LuaValue safetyCall(String name, LuaValue func, LuaValue args, SceneGroup group) {
+        return safetyCall(name, func, args, group, ScriptLoader.getScriptLibLua());
+    }
+
+    private LuaValue safetyCall(
+            String name, LuaValue func, LuaValue args, SceneGroup group, LuaValue context) {
         try {
-            return ScriptLoader.withBindings(
-                    group.getBindings(), () -> func.call(ScriptLoader.getScriptLibLua(), args));
+            return ScriptLoader.withBindings(group.getBindings(), () -> func.call(context, args));
         } catch (LuaError error) {
             ScriptLib.logger.error(
                     "[LUA] call trigger failed in group {} with {},{}", group.id, name, args, error);

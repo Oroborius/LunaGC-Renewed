@@ -35,7 +35,8 @@ public class HandlerSelectWorktopOptionReq extends PacketHandler {
                                     entity.getGroupId(),
                                     EventType.EVENT_SELECT_OPTION,
                                     entity.getConfigId(),
-                                    req.getOptionId()));
+                                    req.getOptionId())
+                                    .setPlayerUid(session.getPlayer().getUid()));
 
             session
                     .getPlayer()
