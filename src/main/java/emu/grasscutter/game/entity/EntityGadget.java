@@ -31,6 +31,7 @@ import emu.grasscutter.net.proto.VectorOuterClass.Vector;
 import emu.grasscutter.net.proto.FishPoolInfoOuterClass;
 import emu.grasscutter.scripts.EntityControllerScriptManager;
 import emu.grasscutter.scripts.constants.EventType;
+import emu.grasscutter.scripts.constants.ScriptGadgetState;
 import emu.grasscutter.scripts.data.*;
 import emu.grasscutter.server.packet.send.*;
 import emu.grasscutter.utils.helpers.ProtoHelper;
@@ -172,6 +173,8 @@ public class EntityGadget extends EntityBaseGadget {
 
     public void updateState(int state) {
         if (state == this.getState()) return; // Don't triggers events
+        if (this.getState() == ScriptGadgetState.ChestOpened
+                && GadgetShrineOfDepths.isShrineChest(this.getMetaGadget())) return;
 
         var oldState = this.getState();
         this.setState(state);

@@ -8,7 +8,9 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.proto.GadgetInteractReqOuterClass.GadgetInteractReq;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
 import emu.grasscutter.net.proto.SceneGadgetInfoOuterClass.SceneGadgetInfo;
+import emu.grasscutter.net.proto.VisionTypeOuterClass.VisionType;
 import emu.grasscutter.scripts.constants.ScriptGadgetState;
+import emu.grasscutter.scripts.data.SceneGadget;
 import emu.grasscutter.server.packet.send.PacketGadgetInteractRsp;
 
 public final class GadgetShrineOfDepths extends GadgetContent {
@@ -31,6 +33,10 @@ public final class GadgetShrineOfDepths extends GadgetContent {
         };
     }
 
+    public static boolean isShrineChest(SceneGadget placement) {
+        return placement != null && placement.drop_tag != null && placement.drop_tag.startsWith("灵龛");
+    }
+
     @Override
     public synchronized boolean onInteract(Player player, GadgetInteractReq req) {
         var gate = getGadget();
@@ -43,11 +49,32 @@ public final class GadgetShrineOfDepths extends GadgetContent {
             return false;
         }
         if (req.getOpType() == InterOpType_INTER_OP_FINISH) {
-            gate.updateState(ScriptGadgetState.GearStart);
+            openGate(gate);
             player.save();
         }
         player.sendPacket(new PacketGadgetInteractRsp(gate, InteractType_INTERACT_CONSUM, req.getOpType()));
         return false;
+    }
+
+    private void openGate(EntityGadget gate) {
+        var scene = gate.getScene();
+        var group = scene.getScriptManager().getGroupInstanceById(gate.getGroupId());
+        gate.updateState(ScriptGadgetState.GearStart);
+        if (group == null) return;
+
+        for (var placement : group.getLuaGroup().gadgets.values()) {
+            if (!isShrineChest(placement) || placement.pos.computeDistance(gate.getPosition()) > 4) continue;
+            if (group.getCachedGadgetState(placement) != ScriptGadgetState.ChestLocked) continue;
+            var chest = scene.getEntityByConfigId(placement.config_id, gate.getGroupId());
+            if (chest instanceof EntityGadget gadget) {
+                gadget.updateState(ScriptGadgetState.Default);
+            } else {
+                group.cacheGadgetState(placement, ScriptGadgetState.Default);
+            }
+        }
+        group.getDeadEntities().add(gate.getConfigId());
+        scene.removeEntity(gate, VisionType.VisionType_VISION_REMOVE);
+        group.save();
     }
 
     @Override
