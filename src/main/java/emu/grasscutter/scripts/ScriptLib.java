@@ -1809,20 +1809,30 @@ public class ScriptLib {
         var scriptManager = sceneScriptManager.getIfExists();
         if (scriptManager == null || scriptManager.getScene() == null) return 1;
         var scene = scriptManager.getScene();
-        if (scene.getId() == 3 && dungeonEntryId == 50) {
-            // Some resource packs also call this when the garden is merely approached.
-            // Only the activated Anemo monument can raise the entrance.
-            var monument = scene.getEntityByConfigId(342, 133004088);
-            if (monument instanceof EntityGadget gadget && gadget.getState() == ScriptGadgetState.GearStart) {
-                return updateDungeonEntry(dungeonEntryId);
+        var point = GameData.getScenePointEntryById(scene.getId(), dungeonEntryId);
+        if (point != null && "DungeonEntry".equals(point.getPointData().getType())
+                && point.getPointData().isGroupLimit()) {
+            // Some scripts resend the unlock on approach or group load.
+            if (scene.getId() == 3) {
+                boolean puzzleSolved = switch (dungeonEntryId) {
+                    case 50 -> isDungeonMonumentActivated(133004088, 342);
+                    case 107 -> isDungeonMonumentActivated(133102758, 758006);
+                    default -> true;
+                };
+                if (!puzzleSolved) return 0;
             }
-            return 0;
+            return updateDungeonEntry(dungeonEntryId);
         }
         for (var player : scene.getPlayers()) {
             player.sendPacket(new PacketUnfreezeGroupLimitNotify(dungeonEntryId, scene.getId()));
         }
 
         return 0;
+    }
+
+    private boolean isDungeonMonumentActivated(int groupId, int configId) {
+        var monument = getSceneScriptManager().getScene().getEntityByConfigId(configId, groupId);
+        return monument instanceof EntityGadget gadget && gadget.getState() == ScriptGadgetState.GearStart;
     }
 
     public int ForceUnlockDungeonEntry(int dungeonEntryId) {
