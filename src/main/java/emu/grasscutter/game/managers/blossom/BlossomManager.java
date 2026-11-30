@@ -698,16 +698,27 @@ public class BlossomManager {
      * today's - the map would point at camps with nothing there.
      */
     private void refreshCampsForNewDay() {
-        for (var camp : getCamps(this.scene.getId())) {
-            var entity = scene.getEntityByConfigId(camp.configId(), camp.groupId());
-            if (!isCampActiveToday(camp)) {
-                if (entity instanceof EntityGadget gadget && gadget.getState() == 0) {
-                    scene.removeEntity(gadget);
-                }
-                continue;
+        var camps = getCamps(this.scene.getId());
+        var retired = new ArrayList<GameEntity>();
+        for (var entity : scene.getEntities().values()) {
+            var camp = getCamp(entity.getGroupId());
+            if (entity instanceof EntityGadget gadget
+                    && camp != null && !isCampActiveToday(camp)
+                    && getBlossomType(gadget.getGadgetId(), gadget.getGroupId()) != null) {
+                retired.add(gadget);
             }
+        }
+        for (var entity : retired) {
+            scene.removeEntity(entity, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE);
+        }
+        synchronized (createdEntity) {
+            createdEntity.removeAll(retired);
+        }
+
+        for (var camp : camps) {
+            if (!isCampActiveToday(camp)) continue;
             var group = this.findLoadedGroup(camp.groupId());
-            if (group != null) {
+            if (group != null && scene.getScriptManager().getGroupInstanceById(camp.groupId()) != null) {
                 this.onCampGroupLoaded(group);
             }
         }
@@ -904,7 +915,9 @@ public class BlossomManager {
 
         // 2. The outcrops that only exist as a scene group gadget (every nation's own camps).
         for (var gadget : snapshotCreatedEntities()) {
-            if (gadget.getSpawnEntry() != null || gadget.getScene() == null) {
+            if (gadget.getSpawnEntry() != null || gadget.getScene() == null
+                    || getCamp(gadget.getGroupId()) != null
+                    || scene.getEntityById(gadget.getId()) != gadget) {
                 // Spawned from the spawn data (already listed above) or already detached.
                 continue;
             }
