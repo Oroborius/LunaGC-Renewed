@@ -90,7 +90,7 @@ public class SceneScriptManager {
 
     private final Set<SceneTrigger> ongoingTriggers;
     private final Map<String, Set<SceneTrigger>> triggersByGroupScene;
-    private final Map<Integer, Set<Pair<String, Integer>>> activeGroupTimers;
+    private final Map<Pair<Integer, String>, GroupTimer> activeGroupTimers;
     private final Map<String, AtomicInteger> triggerInvocations;
     private final Map<Integer, EntityRegion> regions; // <EntityId-Region>
     private final Map<Integer, SceneGroup> sceneGroups;
@@ -1197,10 +1197,6 @@ public class SceneScriptManager {
             }
         }
 
-        if (trigger.getEvent() == EVENT_TIMER_EVENT) {
-            cancelGroupTimerEvent(trigger.currentGroup.id, trigger.getSource());
-        }
-
         // Recurring gadget listeners also see changes to unrelated gadgets in the group.
         // Their actions can return a nonzero status to skip those changes.
         boolean recurringGadgetListener =
@@ -1460,63 +1456,36 @@ public class SceneScriptManager {
         toRemove.forEach(getScene()::killEntity);
     }
 
-    public int createGroupTimerEvent(int groupID, String source, double time) {
-        // TODO also remove timers when refreshing and test
+    private static class GroupTimer {
+        private int taskId;
+    }
+
+    public synchronized int createGroupTimerEvent(int groupID, String source, double time) {
         var group = getGroupById(groupID);
-        if (group == null || group.triggers == null) {
-            Grasscutter.getLogger()
-                    .debug(
-                            "trying to create a timer for unknown group with id {} and source {}",
-                            groupID,
-                            source);
-            return 1;
-        }
-        Grasscutter.getLogger()
-                .debug(
-                        "creating group timer event for group {} with source {} and time {}",
-                        groupID,
-                        source,
-                        time);
-        for (SceneTrigger trigger : group.triggers.values()) {
-            if (trigger.getEvent() == EVENT_TIMER_EVENT && trigger.getSource().equals(source)) {
-                Grasscutter.getLogger()
-                        .debug(
-                                "[LUA] Found timer trigger with source {} for group {} : {}",
-                                source,
-                                groupID,
-                                trigger.getName());
-                this.cancelGroupTimerEvent(groupID, source);
-                var taskIdentifier =
-                        Grasscutter.getGameServer()
-                                .getScheduler()
-                                .scheduleDelayedRepeatingTask(
-                                        () ->
-                                                callEvent(
-                                                        new ScriptArgs(groupID, EVENT_TIMER_EVENT).setEventSource(source)),
-                                        (int) time,
-                                        (int) time);
-                var groupTasks = activeGroupTimers.computeIfAbsent(groupID, k -> new HashSet<>());
-                groupTasks.add(new Pair<>(source, taskIdentifier));
-            }
-        }
+        if (group == null || group.triggers == null) return 1;
+        boolean hasTrigger = group.triggers.values().stream()
+                .anyMatch(trigger -> trigger.getEvent() == EVENT_TIMER_EVENT
+                        && (trigger.getSource().isEmpty() || trigger.getSource().equals(source)));
+        if (!hasTrigger) return 1;
+
+        cancelGroupTimerEvent(groupID, source);
+        var key = new Pair<>(groupID, source);
+        var timer = new GroupTimer();
+        activeGroupTimers.put(key, timer);
+        timer.taskId = Grasscutter.getGameServer().getScheduler().scheduleDelayedTask(
+                () -> {
+                    synchronized (this) {
+                        if (!activeGroupTimers.remove(key, timer)) return;
+                    }
+                    callEvent(new ScriptArgs(groupID, EVENT_TIMER_EVENT).setEventSource(source));
+                },
+                (int) time);
         return 0;
     }
 
-    public int cancelGroupTimerEvent(int groupID, String source) {
-        // TODO test
-        var groupTimers = activeGroupTimers.get(groupID);
-        if (groupTimers != null && !groupTimers.isEmpty()) {
-            for (var timer : new HashSet<>(groupTimers)) {
-                if (timer.component1().equals(source)) {
-                    Grasscutter.getGameServer().getScheduler().cancelTask(timer.component2());
-                    groupTimers.remove(timer);
-                    return 0;
-                }
-            }
-        }
-
-        Grasscutter.getLogger()
-                .warn("trying to cancel a timer that's not active {} {}", groupID, source);
+    public synchronized int cancelGroupTimerEvent(int groupID, String source) {
+        var timer = activeGroupTimers.remove(new Pair<>(groupID, source));
+        if (timer != null) Grasscutter.getGameServer().getScheduler().cancelTask(timer.taskId);
         return 0;
     }
 
@@ -1558,11 +1527,9 @@ public class SceneScriptManager {
         }
     }
 
-    public void onDestroy() {
-        activeGroupTimers.forEach(
-                (gid, times) ->
-                        times.forEach(
-                                (e) -> Grasscutter.getGameServer().getScheduler().cancelTask(e.getSecond())));
+    public synchronized void onDestroy() {
+        var scheduler = Grasscutter.getGameServer().getScheduler();
+        activeGroupTimers.values().forEach(timer -> scheduler.cancelTask(timer.taskId));
         activeGroupTimers.clear();
     }
 }
