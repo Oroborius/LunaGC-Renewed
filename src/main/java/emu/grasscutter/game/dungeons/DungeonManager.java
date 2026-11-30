@@ -1,5 +1,6 @@
 package emu.grasscutter.game.dungeons;
 
+import java.util.concurrent.atomic.AtomicInteger;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.common.ItemParamData;
@@ -40,7 +41,7 @@ public final class DungeonManager {
     private final Set<Integer> activeDungeonWayPoints = new HashSet<>();
     private boolean ended = false;
     private int newestWayPoint = 0;
-    @Getter private int startSceneTime = 0;
+    private final AtomicInteger startSceneTime = new AtomicInteger(-1);
     @Setter @Getter private boolean towerDungeon = false;
 
     DungeonTrialTeam trialTeam = null;
@@ -313,8 +314,13 @@ public final class DungeonManager {
         this.trialTeam = null;
     }
 
+    public int getElapsedTimeSeconds() {
+        int start = Math.max(0, this.startSceneTime.get());
+        return Math.max(1, (this.scene.getSceneTime() - start) / 1000);
+    }
+
     public void startDungeon() {
-        this.startSceneTime = scene.getSceneTimeSeconds();
+        this.startSceneTime.compareAndSet(-1, scene.getSceneTime());
         scene
                 .getPlayers()
                 .forEach(
@@ -402,6 +408,7 @@ public final class DungeonManager {
     }
 
     public void restartDungeon() {
+        this.startSceneTime.set(this.scene.getSceneTime());
         this.scene.setKilledMonsterCount(0);
         this.rewardedPlayers.clear();
         Arrays.fill(finishedConditions, 0);
