@@ -217,25 +217,26 @@ public class InvestigationManager extends BasePlayerManager {
         return trigger != null && STATE_TRIGGERS.contains(trigger.getTriggerType());
     }
 
-    /** Counted events (chests opened, monsters defeated, dishes cooked...) for open chapters. */
+    /** Count events even before the handbook or the target's chapter is available. */
     public synchronized void onEvent(WatcherTriggerType type, int param, int count, int areaId) {
-        var open = this.sentInvestigations.keySet();
-        if (open.isEmpty()) return;
         boolean changed = false;
+        boolean openTargetChanged = false;
         for (var data : GameData.getInvestigationTargetDataMap().values()) {
-            if (data.isDisuse() || !open.contains(data.getInvestigationId())) continue;
+            if (data.isDisuse()) continue;
             var trigger = data.getTriggerConfig();
             if (trigger == null || !type.name().equals(trigger.getTriggerType()) || isStateTrigger(data)) continue;
             if (!eventMatches(type, trigger, param)) continue;
-            var target = this.getPlayer().getInvestigationTargets().get(data.getId());
-            if (target == null || target.getState() != InvestigationTarget.State.State_IN_PROGRESS_VALUE) continue;
-            target.setProgress(Math.min(Math.max(1, data.getProgress()), target.getProgress() + count));
+            var target = this.getPlayer().getInvestigationTargets()
+                    .computeIfAbsent(data.getId(), ignored -> new PlayerInvestigationTarget());
+            int total = Math.max(1, data.getProgress());
+            if (target.getState() == InvestigationTarget.State.State_REWARD_TAKEN_VALUE
+                    || target.getProgress() >= total) continue;
+            target.setProgress((int) Math.min(total, (long) target.getProgress() + count));
             changed = true;
+            openTargetChanged |= this.sentInvestigations.containsKey(data.getInvestigationId());
         }
-        if (changed) {
-            this.refresh();
-            this.getPlayer().save();
-        }
+        if (openTargetChanged) this.refresh();
+        if (changed) this.getPlayer().save();
     }
 
     private static boolean eventMatches(
