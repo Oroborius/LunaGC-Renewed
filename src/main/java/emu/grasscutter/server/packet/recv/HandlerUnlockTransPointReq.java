@@ -11,11 +11,10 @@ public class HandlerUnlockTransPointReq extends PacketHandler {
     @Override
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         UnlockTransPointReq req = UnlockTransPointReq.parseFrom(payload);
+        var progress = session.getPlayer().getProgressManager();
         boolean unlocked =
-                session
-                        .getPlayer()
-                        .getProgressManager()
-                        .unlockTransPoint(req.getSceneId(), req.getPointId(), false);
+                progress.canClientUnlockPoint(req.getSceneId(), req.getPointId())
+                        && progress.unlockTransPoint(req.getSceneId(), req.getPointId(), false);
         session
                 .getPlayer()
                 .sendPacket(

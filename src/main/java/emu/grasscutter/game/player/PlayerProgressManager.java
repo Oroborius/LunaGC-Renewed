@@ -113,12 +113,31 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         }
     }
 
+    /** Taishan Mansion's waypoint may only be unlocked by the client once its water puzzle is done. */
+    public boolean canClientUnlockPoint(int sceneId, int pointId) {
+        if (sceneId != 3 || pointId != TAISHAN_MANSION_POINT) return true;
+        var scene = player.getScene();
+        if (scene != null && scene.getId() == 3 && scene.getScriptManager() != null) {
+            var vars = scene.getScriptManager().getVariables(TAISHAN_MANSION_PUZZLE);
+            if (vars != null && vars.containsKey("waterlevel2")) return vars.get("waterlevel2") == 1;
+        }
+        var puzzle = DatabaseHelper.loadGroupInstance(TAISHAN_MANSION_PUZZLE, player);
+        return puzzle != null && puzzle.getCachedVariables().getOrDefault("waterlevel2", 0) == 1;
+    }
+
     private void restoreTaishanMansionPuzzle() {
         var points = player.getUnlockedScenePoints(3);
         if (!points.contains(TAISHAN_MANSION_POINT)) return;
 
         var puzzle = DatabaseHelper.loadGroupInstance(TAISHAN_MANSION_PUZZLE, player);
-        if (puzzle == null || puzzle.getActiveSuiteId() != TAISHAN_MANSION_BYPASS_SUITE
+        if (puzzle == null || puzzle.getCachedVariables().getOrDefault("waterlevel2", 0) == 0
+                && puzzle.getActiveSuiteId() != TAISHAN_MANSION_BYPASS_SUITE) {
+            // Unlocked before the water puzzle was ever done: lock it again until it is.
+            points.remove(TAISHAN_MANSION_POINT);
+            player.save();
+            return;
+        }
+        if (puzzle.getActiveSuiteId() != TAISHAN_MANSION_BYPASS_SUITE
                 || puzzle.getCachedVariables().getOrDefault("waterlevel2", 0) != 0) return;
 
         puzzle.setActiveSuiteId(0);
