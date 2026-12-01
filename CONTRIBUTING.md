@@ -21,6 +21,6 @@ the intended behaviour.
 
 ## Setup / build
 This repo is the **server** only. To run it under Linux/Wine, use the
-[ProLinux Toolkit](https://git.wyrd.games/oroborius/ProLinux-Toolkit) and
-[GI-PS-Launcher](https://git.wyrd.games/oroborius/GI-PS-Launcher). Upstream is
+[ProLinux Toolkit](https://github.com/Oroborius/ProLinux-Toolkit) and
+[GI-PS-Launcher](https://github.com/Oroborius/GI-PS-Launcher). Upstream is
 [Merprose2/LunaGC-Renewed](https://github.com/Merprose2/LunaGC-Renewed).
