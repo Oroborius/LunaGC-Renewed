@@ -270,7 +270,7 @@ public final class ResourceLoader {
                         trialAvatars)
                 .join();
 
-        indexStandaloneStatues();
+        indexStatueNpcs();
         loadedAll = true;
 
         long endTime = System.nanoTime();
@@ -945,7 +945,7 @@ public final class ResourceLoader {
                                 + " HomeworldDefaultSaveDatas.");
     }
 
-    private static void indexStandaloneStatues() {
+    private static void indexStatueNpcs() {
         GameData.getSceneNpcBornData().forEach((sceneId, data) -> {
             var points = GameData.getScenePointsPerScene().get(sceneId);
             if (points == null) return;
@@ -959,20 +959,14 @@ public final class ResourceLoader {
                 }
             }
 
-            var groupCounts = new HashMap<Integer, Integer>();
-            data.getBornPosList().forEach(entry -> groupCounts.merge(entry.getGroupId(), 1, Integer::sum));
-            var standaloneStatues = new HashSet<SceneNpcBornEntry>();
+            var statueNpcs = new HashSet<SceneNpcBornEntry>();
             for (var entry : data.getBornPosList()) {
-                int groupId = entry.getGroupId();
-                if (groupId <= 0 || !statueNpcIds.contains(entry.getConfigId())
-                        || groupCounts.get(groupId) != 1 || !List.of(1).equals(entry.getSuiteIdList())) {
-                    continue;
+                if (entry.getGroupId() > 0 && statueNpcIds.contains(entry.getConfigId())
+                        && List.of(1).equals(entry.getSuiteIdList())) {
+                    statueNpcs.add(entry);
                 }
-                var script = FileUtils.getScriptPath("Scene/%d/scene%d_group%d.lua"
-                        .formatted(sceneId, sceneId, groupId));
-                if (!Files.isRegularFile(script)) standaloneStatues.add(entry);
             }
-            data.setStandaloneStatues(Set.copyOf(standaloneStatues));
+            data.setStatueNpcs(Set.copyOf(statueNpcs));
         });
     }
 

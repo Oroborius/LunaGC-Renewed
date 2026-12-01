@@ -2352,8 +2352,8 @@ public class Scene {
         Map<Integer, Integer> activeSuites = new HashMap<>();
         for (var entry : sceneNpcBornCanidates) {
             var groupInstance = scriptManager.getGroupInstanceById(entry.getGroupId());
-            // The statue can still offer its dialogue when its standalone NPC script is absent.
-            if (groupInstance == null && !data.getStandaloneStatues().contains(entry)) continue;
+            // A statue can be far from the loading position of its NPC group.
+            if (groupInstance == null && !data.getStatueNpcs().contains(entry)) continue;
             int activeSuite = groupInstance == null ? 1 : groupInstance.getActiveSuiteId();
             if (entry.getSuiteIdList() != null && !entry.getSuiteIdList().contains(activeSuite)) {
                 continue;
