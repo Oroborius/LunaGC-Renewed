@@ -13,6 +13,8 @@ import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.entity.*;
 import emu.grasscutter.game.entity.gadget.platform.BaseRoute;
 import emu.grasscutter.game.props.EntityIdType;
+import emu.grasscutter.game.props.EntityType;
+import emu.grasscutter.game.props.SceneType;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.world.*;
@@ -1339,6 +1341,14 @@ public class SceneScriptManager {
     }
 
     public EntityGadget createGadget(int groupId, int blockId, SceneGadget g, int state) {
+        if (g.isOneoff && g.persistent && g.boss_chest == null && scene.getSceneType() == SceneType.SCENE_WORLD) {
+            var group = getGroupInstanceById(groupId);
+            var gadgetData = GameData.getGadgetDataMap().get(g.gadget_id);
+            if (group != null && gadgetData != null && gadgetData.getType() == EntityType.Chest
+                    && group.getCachedGadgetState(g) == ScriptGadgetState.ChestOpened) {
+                return null;
+            }
+        }
         if (g.isOneoff) {
             var hasEntity =
                     getScene().getEntities().values().stream()
