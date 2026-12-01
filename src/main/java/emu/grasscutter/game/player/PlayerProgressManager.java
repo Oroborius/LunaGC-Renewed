@@ -8,6 +8,7 @@ import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.binout.ScenePointEntry;
 import emu.grasscutter.data.excels.OpenStateData;
 import emu.grasscutter.data.excels.OpenStateData.OpenStateCondType;
+import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.quest.enums.*;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
@@ -29,6 +30,10 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
      * OPEN STATES
      ******************************************************************************************************************
      *****************************************************************************************************************/
+
+    private static final int TAISHAN_MANSION_POINT = 131;
+    private static final int TAISHAN_MANSION_PUZZLE = 133103015;
+    private static final int TAISHAN_MANSION_BYPASS_SUITE = 6;
 
     private static final int MAP_GUIDE = 24;
     private static final int MONDSTADT_EXPLORATION = 47;
@@ -83,6 +88,8 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
      * Handler for player login.
      **********/
     public void onPlayerLogin() {
+        this.restoreTaishanMansionPuzzle();
+
         // Try unlocking open states on player login. This handles accounts where unlock conditions were
         // already met before certain open state unlocks were implemented.
         this.tryUnlockOpenStates(false);
@@ -104,6 +111,24 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
             // Allow the player to visit all areas.
             this.setOpenState(47, 1, true);
         }
+    }
+
+    private void restoreTaishanMansionPuzzle() {
+        var points = player.getUnlockedScenePoints(3);
+        if (!points.contains(TAISHAN_MANSION_POINT)) return;
+
+        var puzzle = DatabaseHelper.loadGroupInstance(TAISHAN_MANSION_PUZZLE, player);
+        if (puzzle == null || puzzle.getActiveSuiteId() != TAISHAN_MANSION_BYPASS_SUITE
+                || puzzle.getCachedVariables().getOrDefault("waterlevel2", 0) != 0) return;
+
+        puzzle.setActiveSuiteId(0);
+        puzzle.setTargetSuiteId(0);
+        for (int configId : List.of(15004, 15036, 15037, 15038, 15039)) {
+            puzzle.getCachedGadgetStates().remove(configId);
+        }
+        puzzle.save();
+        points.remove(TAISHAN_MANSION_POINT);
+        player.save();
     }
 
     /**********
