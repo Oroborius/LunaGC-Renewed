@@ -1345,7 +1345,9 @@ public class SceneScriptManager {
             var group = getGroupInstanceById(groupId);
             var gadgetData = GameData.getGadgetDataMap().get(g.gadget_id);
             if (group != null && gadgetData != null && gadgetData.getType() == EntityType.Chest
-                    && group.getCachedGadgetState(g) == ScriptGadgetState.ChestOpened) {
+                    && (group.getCachedGadgetState(g) == ScriptGadgetState.ChestOpened
+                            // Saves from before opened chests were recorded only list them as dead.
+                            || group.getDeadEntities().contains(g.config_id))) {
                 return null;
             }
         }
