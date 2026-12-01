@@ -91,6 +91,15 @@ public class SceneScriptManager {
     private final Set<SceneTrigger> ongoingTriggers;
     private final Map<String, Set<SceneTrigger>> triggersByGroupScene;
     private final Map<Pair<Integer, String>, GroupTimer> activeGroupTimers;
+    private final Map<Integer, SealBattle> sealBattles = new ConcurrentHashMap<>();
+
+    private record SealBattle(
+            int groupId, int gadgetId, int entityId, int remainingKills, long deadline) {
+        SealBattle countKill() {
+            return new SealBattle(groupId, gadgetId, entityId, remainingKills - 1, deadline);
+        }
+    }
+
     private final Map<String, AtomicInteger> triggerInvocations;
     private final Map<Integer, EntityRegion> regions; // <EntityId-Region>
     private final Map<Integer, SceneGroup> sceneGroups;
@@ -1532,6 +1541,52 @@ public class SceneScriptManager {
 
     private static class GroupTimer {
         private int taskId;
+    }
+
+    public int startKillSealBattle(
+            int groupId, int gadgetId, int monsterGroupId, int kills, int seconds) {
+        var gadget = scene.getEntityByConfigId(gadgetId, groupId);
+        if (!(gadget instanceof EntityGadget) || monsterGroupId <= 0 || kills <= 0 || seconds <= 0) {
+            return 1;
+        }
+
+        var battle = new SealBattle(
+                groupId, gadgetId, gadget.getId(), kills, System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds));
+        if (sealBattles.putIfAbsent(monsterGroupId, battle) != null) {
+            return 1;
+        }
+        callEvent(new ScriptArgs(groupId, EventType.EVENT_SEAL_BATTLE_BEGIN, gadgetId).setSourceEntityId(gadget.getId()));
+        return 0;
+    }
+
+    public void onSealBattleMonsterDeath(EntityMonster monster) {
+        sealBattles.computeIfPresent(monster.getGroupId(), (groupId, battle) -> {
+            if (System.nanoTime() - battle.deadline() >= 0) {
+                endSealBattle(battle, false);
+                return null;
+            }
+            var progress = battle.countKill();
+            if (progress.remainingKills() == 0) {
+                endSealBattle(progress, true);
+                return null;
+            }
+            return progress;
+        });
+    }
+
+    public void tickSealBattles() {
+        var now = System.nanoTime();
+        sealBattles.forEach((groupId, battle) -> {
+            if (now - battle.deadline() >= 0 && sealBattles.remove(groupId, battle)) {
+                endSealBattle(battle, false);
+            }
+        });
+    }
+
+    private void endSealBattle(SealBattle battle, boolean success) {
+        callEvent(new ScriptArgs(
+                battle.groupId(), EventType.EVENT_SEAL_BATTLE_END, battle.gadgetId(), success ? 1 : 0)
+                .setSourceEntityId(battle.entityId()));
     }
 
     public synchronized int createGroupTimerEvent(int groupID, String source, double time) {

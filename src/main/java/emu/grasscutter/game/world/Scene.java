@@ -1337,6 +1337,7 @@ public class Scene {
 		}
 
 		this.scriptManager.checkRegions();
+		this.scriptManager.tickSealBattles();
 
         if (challenge != null) {
             challenge.onCheckTimeOut();

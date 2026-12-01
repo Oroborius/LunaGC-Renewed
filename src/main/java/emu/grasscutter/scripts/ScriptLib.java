@@ -1692,10 +1692,19 @@ public class ScriptLib {
         return entityGadget.startPlatform() ? 0 : 2;
     }
 
-    public int StartSealBattle(int gadgetId, LuaTable var2) {
-        logger.debug("[LUA] unimplemented Call StartSealBattle with {} {}", gadgetId, printTable(var2));
+    public int StartSealBattle(int gadgetId, LuaTable rules) {
+        if (rules.get("battle_type").toint() != SealBattleType.KILL_MONSTER.ordinal()) {
+            return 0;
+        }
 
-        return 0;
+        var group = getCurrentGroup().orElse(null);
+        if (group == null) {
+            return 1;
+        }
+
+        return getSceneScriptManager().startKillSealBattle(
+                group.id, gadgetId, rules.get("monster_group_id").toint(),
+                rules.get("max_progress").toint(), rules.get("kill_time").toint());
     }
 
     public int StopChallenge(int challengeIndex, int result) {

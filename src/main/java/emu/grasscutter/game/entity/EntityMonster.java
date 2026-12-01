@@ -281,15 +281,13 @@ public class EntityMonster extends GameEntity {
     }
 
     @Override
-    public void onTick(int sceneTime) {
-        super.onTick(sceneTime);
-
-        // Lua event
-        getScene()
-                .getScriptManager()
-                .callEvent(
-                        new ScriptArgs(
-                                this.getGroupId(), EventType.EVENT_ANY_MONSTER_LIVE, this.getConfigId()));
+    public void onCreate() {
+        super.onCreate();
+        if (getGroupId() > 0) {
+            getScene().getScriptManager().callEvent(new ScriptArgs(
+                    getGroupId(), EventType.EVENT_ANY_MONSTER_LIVE, getConfigId())
+                    .setSourceEntityId(getId()));
+        }
     }
 
     @Override
@@ -343,6 +341,7 @@ public class EntityMonster extends GameEntity {
         // first set the challenge data
         challenge.ifPresent(c -> c.onMonsterDeath(this));
         scene.onChallengeMonsterDeath(this);
+        scriptManager.onSealBattleMonsterDeath(this);
 
         if (scriptManager.isInit() && this.getGroupId() > 0) {
             Optional.ofNullable(scriptManager.getScriptMonsterSpawnService())
