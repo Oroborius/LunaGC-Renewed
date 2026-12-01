@@ -17,6 +17,8 @@
 > [GI-PS-Launcher](https://github.com/Oroborius/GI-PS-Launcher). Upstream:
 > [Merprose2/LunaGC-Renewed](https://github.com/Merprose2/LunaGC-Renewed).
 >
+> **What's different from upstream:** see [`CHANGES-FROM-UPSTREAM.md`](CHANGES-FROM-UPSTREAM.md).
+>
 > **Contributing:** bug reports and PRs welcome - see [`CONTRIBUTING.md`](CONTRIBUTING.md) and the issue/PR
 > templates. The goal is parity with **official Genshin 7.0**; for bugs include repro steps, your AR/quest
 > state, and a server-log snippet.
