@@ -19,6 +19,7 @@ import emu.grasscutter.game.activity.ActivityManager;
 import emu.grasscutter.game.managers.blossom.BlossomConfig;
 import emu.grasscutter.game.quest.*;
 import emu.grasscutter.game.world.*;
+import emu.grasscutter.game.props.EntityType;
 import emu.grasscutter.game.world.SpawnDataEntry.*;
 import emu.grasscutter.scripts.*;
 import emu.grasscutter.utils.*;
@@ -269,6 +270,7 @@ public final class ResourceLoader {
                         trialAvatars)
                 .join();
 
+        indexStandaloneStatues();
         loadedAll = true;
 
         long endTime = System.nanoTime();
@@ -941,6 +943,37 @@ public final class ResourceLoader {
                         "Loaded "
                                 + GameData.getHomeworldDefaultSaveData().size()
                                 + " HomeworldDefaultSaveDatas.");
+    }
+
+    private static void indexStandaloneStatues() {
+        GameData.getSceneNpcBornData().forEach((sceneId, data) -> {
+            var points = GameData.getScenePointsPerScene().get(sceneId);
+            if (points == null) return;
+
+            var statueNpcIds = new HashSet<Integer>();
+            for (int pointId : points) {
+                var point = GameData.getScenePointEntryById(sceneId, pointId).getPointData();
+                var gadget = GameData.getGadgetDataMap().get(point.getGadgetId());
+                if (point.getNpcId() > 0 && gadget != null && gadget.getType() == EntityType.TransPointFirst) {
+                    statueNpcIds.add(point.getNpcId());
+                }
+            }
+
+            var groupCounts = new HashMap<Integer, Integer>();
+            data.getBornPosList().forEach(entry -> groupCounts.merge(entry.getGroupId(), 1, Integer::sum));
+            var standaloneStatues = new HashSet<SceneNpcBornEntry>();
+            for (var entry : data.getBornPosList()) {
+                int groupId = entry.getGroupId();
+                if (groupId <= 0 || !statueNpcIds.contains(entry.getConfigId())
+                        || groupCounts.get(groupId) != 1 || !List.of(1).equals(entry.getSuiteIdList())) {
+                    continue;
+                }
+                var script = FileUtils.getScriptPath("Scene/%d/scene%d_group%d.lua"
+                        .formatted(sceneId, sceneId, groupId));
+                if (!Files.isRegularFile(script)) standaloneStatues.add(entry);
+            }
+            data.setStandaloneStatues(Set.copyOf(standaloneStatues));
+        });
     }
 
     private static void loadNpcBornData() {

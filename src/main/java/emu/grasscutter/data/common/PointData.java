@@ -12,6 +12,7 @@ public final class PointData {
     @Getter @Setter private int id;
     @Getter private int areaId;
     @Getter private int gadgetId;
+    @Getter private int npcId;
 
     private String $type;
     @Getter private Position tranPos;

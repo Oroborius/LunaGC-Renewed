@@ -262,22 +262,25 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
      ******************************************************************************************************************
      *****************************************************************************************************************/
     private void addStatueQuestsOnLogin() {
-        // Get all currently existing subquests for the "unlock all statues" main quest.
-        var statueMainQuest = GameData.getMainQuestDataMap().get(303);
-        var statueSubQuests = statueMainQuest.getSubQuests();
-
-        // Add the main statue quest if it isn't active yet.
-        var statueGameMainQuest = this.player.getQuestManager().getMainQuestById(303);
-        if (statueGameMainQuest == null) {
-            this.player.getQuestManager().addQuest(30302);
-            statueGameMainQuest = this.player.getQuestManager().getMainQuestById(303);
+        var questManager = this.player.getQuestManager();
+        var statueQuest = questManager.getMainQuestById(303);
+        if (statueQuest == null) {
+            questManager.addQuest(30302);
+            statueQuest = questManager.getMainQuestById(303);
+            if (statueQuest == null) return;
         }
 
-        // Set all subquests to active if they aren't already finished.
-        for (var subData : statueSubQuests) {
-            var subGameQuest = statueGameMainQuest.getChildQuestById(subData.getSubId());
-            if (subGameQuest != null && subGameQuest.getState() == QuestState.QUEST_STATE_UNSTARTED) {
-                this.player.getQuestManager().addQuest(subData.getSubId());
+        // Later statues can have steps in the quest table without a corresponding entry
+        // in the parent quest file. Their dialogue still depends on those steps being active.
+        var statueStepIds = GameData.getQuestDataMap().values().stream()
+                .filter(quest -> quest.getMainId() == 303)
+                .mapToInt(quest -> quest.getSubId())
+                .sorted()
+                .toArray();
+        for (int stepId : statueStepIds) {
+            var step = statueQuest.getChildQuestById(stepId);
+            if (step == null || step.getState() == QuestState.QUEST_STATE_UNSTARTED) {
+                questManager.addQuest(stepId);
             }
         }
     }

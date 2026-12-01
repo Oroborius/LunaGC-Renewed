@@ -16,6 +16,8 @@ public class SceneNpcBornData {
     @SerializedName(value = "bornPosList", alternate = "GJLIHAJHKEO")
     List<SceneNpcBornEntry> bornPosList;
 
+    transient Set<SceneNpcBornEntry> standaloneStatues = Set.of();
+
     /** Spatial Index For NPC */
     transient RTree<SceneNpcBornEntry, Geometry> index;
 
