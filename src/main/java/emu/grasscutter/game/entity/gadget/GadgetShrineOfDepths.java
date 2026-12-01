@@ -40,10 +40,11 @@ public final class GadgetShrineOfDepths extends GadgetContent {
     @Override
     public synchronized boolean onInteract(Player player, GadgetInteractReq req) {
         var gate = getGadget();
+        // A gate left in a non-default state by an earlier bug was already paid for: open it without a key.
+        boolean paid = gate.getState() != ScriptGadgetState.Default;
         if (player != gate.getScene().getWorld().getHost()
                 || player.getPosition().computeDistance(gate.getPosition()) > 8
-                || gate.getState() != ScriptGadgetState.Default
-                || (req.getOpType() == InterOpType_INTER_OP_FINISH && !player.getInventory().payItem(keyId, 1))) {
+                || (!paid && req.getOpType() == InterOpType_INTER_OP_FINISH && !player.getInventory().payItem(keyId, 1))) {
             player.sendPacket(new PacketGadgetInteractRsp(gate.getId(), gate.getGadgetId(),
                     InteractType_INTERACT_CONSUM, Retcode.RET_GADGET_INTERACT_COND_NOT_MEET_VALUE));
             return false;
