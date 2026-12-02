@@ -334,6 +334,9 @@ public class Avatar {
         this.getPlayer().setMainCharacterElement(elementTypeToChange);
         if (notify && this.getPlayer().getWorld() != null && this.getAsEntity() != null) {
             this.getPlayer().getTeamManager().updateTeamProperties();
+            // The client keeps the abilities it got when the avatar entered the scene; hand it the
+            // new element's skill abilities now, or the skill deals no damage until the next login.
+            this.getPlayer().sendPacket(new PacketAbilityChangeNotify(this.getAsEntity()));
         }
         this.recalcStats(true);
         return true;
