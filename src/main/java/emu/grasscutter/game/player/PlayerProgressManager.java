@@ -40,6 +40,8 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
     private static final int GLOBAL_EXPLORATION = 48;
     private static final int SONG_OF_THE_DRAGON_AND_FREEDOM = 396;
     private static final int VOLKODLAK_TUNDRA_WAYPOINT = 1842;
+    private static final int OPEN_STATE_TOWER = 42;
+    private static final int TOWER_OPEN_LEVEL = 20;
 
     // Set of open states that are never unlocked, whether they fulfill the conditions or not.
     // (Previously blocked 48 = OPEN_STATE_LIMIT_REGION_GLOBAL, which also gates the co-op UI — so
@@ -293,6 +295,11 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
         }
         if (this.getOpenState(MONDSTADT_EXPLORATION) != 0 && this.getOpenState(MAP_GUIDE) == 0) {
             this.setOpenState(MAP_GUIDE, 1, sendNotify);
+        }
+        // OPEN_STATE_TOWER (Spiral Abyss) is missing from OpenStateConfigData, so the loop above never
+        // unlocks it and the client kept showing the Adventure Rank 20 requirement as unmet.
+        if (this.player.getLevel() >= TOWER_OPEN_LEVEL && this.getOpenState(OPEN_STATE_TOWER) == 0) {
+            this.setOpenState(OPEN_STATE_TOWER, 1, sendNotify);
         }
     }
 
