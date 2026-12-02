@@ -18,8 +18,16 @@ public class HandlerExecuteGadgetLuaReq extends PacketHandler {
         GameEntity entity = player.getScene().getEntities().get(req.getSourceEntityId());
 
         int result = 1;
-        if (entity instanceof EntityGadget gadget)
+        if (entity instanceof EntityGadget gadget) {
             result = gadget.onClientExecuteRequest(req.getParam1(), req.getParam2(), req.getParam3());
+            // Anemo blowing a dandelion's seeds off ends in this call; goals tracking the gadget count it.
+            emu.grasscutter.game.player.ProgressTriggers.onEvent(
+                    player,
+                    emu.grasscutter.game.props.WatcherTriggerType.TRIGGER_GADGET_INTERACTABLE,
+                    gadget.getGadgetId(),
+                    1,
+                    0);
+        }
 
         player.sendPacket(new PacketExecuteGadgetLuaRsp(result));
     }

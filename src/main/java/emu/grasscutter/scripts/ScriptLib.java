@@ -1108,7 +1108,7 @@ public class ScriptLib {
         var scene = getSceneScriptManager() == null ? null : getSceneScriptManager().getScene();
         if (scene == null) return 0;
         for (var player : scene.getPlayers()) {
-            emu.grasscutter.game.achievement.AchievementTriggers.onPlayerAction(player, var1, var2, var3);
+            emu.grasscutter.game.achievement.AchievementTriggers.onPlayerAction(player, var1, var2, var3, scene.getId());
         }
         return 0;
     }

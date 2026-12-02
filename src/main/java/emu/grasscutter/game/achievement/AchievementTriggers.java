@@ -91,15 +91,28 @@ public final class AchievementTriggers {
     }
 
     /** A scene script marked a player action ("action, stage, value"). */
-    public static void onPlayerAction(Player player, int action, int stage, int value) {
+    public static void onPlayerAction(Player player, int action, int stage, int value, int sceneId) {
         var achievements = player.getAchievements();
         if (achievements == null) return;
         var list = index().get(WatcherTriggerType.TRIGGER_GROUP_NOTIFY);
         if (list == null) return;
         var marked = List.of(action, stage, value);
+        int areaId = -1;
         for (var data : list) {
             if (achievements.isFinished(data.getId())) continue;
-            if (!marked.equals(ids(param(data.getTriggerConfig().getParamList(), 0)))) continue;
+            var params = data.getTriggerConfig().getParamList();
+            if (!marked.equals(ids(param(params, 0)))) continue;
+            // Region goals (e.g. Seelies of one region) only count where the player is.
+            var region = param(params, 1);
+            var areas = param(params, 2);
+            if (!region.isEmpty() || !areas.isEmpty()) {
+                if (areaId < 0) areaId = ProgressTriggers.areaIdAt(sceneId, player.getPosition());
+                if (!areas.isEmpty() && !listContains(areas, areaId, false)) continue;
+                if (areas.isEmpty() && !region.isEmpty()) {
+                    var city = GameData.getCityDataMap().get(parse(region));
+                    if (city == null || city.getAreaIdVec() == null || !city.getAreaIdVec().contains(areaId)) continue;
+                }
+            }
             achievements.addProgress(data.getId(), 1);
         }
     }
