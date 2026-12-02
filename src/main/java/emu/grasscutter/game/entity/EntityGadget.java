@@ -175,6 +175,15 @@ public class EntityGadget extends EntityBaseGadget {
         if (state == this.getState()) return; // Don't triggers events
         if (this.getState() == ScriptGadgetState.ChestOpened
                 && GadgetShrineOfDepths.isShrineChest(this.getMetaGadget())) return;
+        // An opened one-time chest stays opened: a later script "unlock" (for example from a
+        // camp's monsters dying again) must not turn it back into a closed chest.
+        if (this.getState() == ScriptGadgetState.ChestOpened
+                && state != ScriptGadgetState.ChestOpened
+                && this.getMetaGadget() != null
+                && this.getMetaGadget().isOneoff
+                && this.getMetaGadget().persistent
+                && this.getGadgetData() != null
+                && this.getGadgetData().getType() == emu.grasscutter.game.props.EntityType.Chest) return;
 
         var oldState = this.getState();
         this.setState(state);
