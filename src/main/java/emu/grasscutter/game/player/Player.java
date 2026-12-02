@@ -1272,6 +1272,20 @@ public class Player implements PlayerHook, FieldFetch {
         getStaminaManager().startSustainedStaminaHandler();
     }
 
+    /**
+     * Tells the client which Adventure Rank rewards are taken. Until the Guild introduction is done
+     * they all show as taken, so Katheryne does not offer the reward option yet.
+     */
+    public void sendLevelRewardState() {
+        var shown = new HashSet<>(rewardedLevels);
+        if (!this.getProgressManager().hasCompletedGuildIntroduction()) {
+            for (var data : emu.grasscutter.data.GameData.getPlayerLevelDataMap().values()) {
+                if (data.getRewardId() > 0) shown.add(data.getLevel());
+            }
+        }
+        this.sendPacket(new PacketPlayerLevelRewardUpdateNotify(shown));
+    }
+
     public void sendPacket(BasePacket packet) {
         this.getSession().send(packet);
     }
@@ -1838,7 +1852,7 @@ public class Player implements PlayerHook, FieldFetch {
         session.send(new PacketPlayerFishingDataNotify(this.getFishingManager().getLastFishRodId()));
 
         session.send(new PacketPlayerEnterSceneNotify(this));
-        session.send(new PacketPlayerLevelRewardUpdateNotify(rewardedLevels));
+        this.sendLevelRewardState();
 
         this.hasSentLoginPackets = true;
 
