@@ -52,10 +52,10 @@ public class ScriptLoader {
     private static final Pattern WIND_FIELD_REQUIRE = Pattern.compile(
             "(?m)^\\h*require\\h+[\"'](V3_1/Activity_WindMaze(?:_Normal|_Battle)?)[\"']\\h*\\r?$");
 
-    // The black-smoke observation library reads its group's local base_info / defs_miscs, so it has to
+    // The black-smoke observation and death-field libraries read its group's local base_info / defs_miscs, so it has to
     // be compiled into the group script instead of being loaded as a separate chunk.
     private static final Pattern DEATH_ZONE_REQUIRE = Pattern.compile(
-            "(?m)^\\h*require\\h+[\"'](V3_0/DeathZoneObservation)[\"']\\h*\\r?$");
+            "(?m)^\\h*require\\h+[\"'](V3_0/(?:DeathZoneObservation|DeathFieldStandard))[\"']\\h*\\r?$");
 
     private static final Pattern SEA_LANTERN_PARKOUR_REQUIRE = Pattern.compile(
             "(?m)^\\h*require\\h+[\"'](V3_4/Activity_SeaLampParkour)[\"']\\h*\\r?$");
