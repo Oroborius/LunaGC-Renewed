@@ -1207,6 +1207,13 @@ public class BlossomManager {
                             // Only static spawn data entries can be marked as consumed.
                             blossomConsumed.add(spawnEntry);
                         }
+                        // The Adventurer Handbook counts claimed outcrop rewards: 1 = wealth, 3 = revelation.
+                        emu.grasscutter.game.player.ProgressTriggers.onEvent(
+                                player,
+                                emu.grasscutter.game.props.WatcherTriggerType.TRIGGER_OPEN_BLOSSOM_CHEST,
+                                type == BlossomType.GOLD ? 1 : 3,
+                                1,
+                                0);
                         return items;
                     }
                     return null;
