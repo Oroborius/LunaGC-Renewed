@@ -1890,6 +1890,15 @@ public class ScriptLib {
         return 0;
     }
 
+    public int UnlockScenePoint(int pointId) {
+        logger.debug("[LUA] Call UnlockScenePoint {}", pointId);
+        var scene = getSceneScriptManager().getScene();
+        for (var player : scene.getPlayers()) {
+            player.getProgressManager().unlockTransPoint(scene.getId(), pointId, false);
+        }
+        return 0;
+    }
+
     public int UnlockForce(int force) {
         logger.debug("[LUA] Call UnlockForce {}", force);
         getSceneScriptManager().getScene().unlockForce(force);
