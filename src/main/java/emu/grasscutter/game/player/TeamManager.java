@@ -50,6 +50,8 @@ public final class TeamManager extends BasePlayerDataManager {
 
     @Transient private int useTemporarilyTeamIndex = -1;
     @Transient private List<TeamInfo> temporaryTeam;
+    /** Party forced by a quest (QUEST_EXEC_LOCK_AVATAR_TEAM): the main character only. */
+    @Transient private TeamInfo questLockedTeam;
     @Transient @Getter @Setter private boolean usingTrialTeam;
     @Transient @Getter @Setter private TeamInfo trialAvatarTeam;
 
@@ -190,7 +192,47 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
         if (this.getPlayer().isInMultiplayer()) {
             return this.getMpTeam();
         }
+        if (this.questLockedTeam != null) {
+            return this.questLockedTeam;
+        }
         return this.getTeams().get(this.currentTeamIndex);
+    }
+
+    public boolean isQuestTeamLocked() {
+        return this.questLockedTeam != null;
+    }
+
+    /**
+     * Quest lock: the party becomes the main character alone until unlocked. The saved teams are
+     * untouched, so unlocking (or a relog, which re-runs the quest step) restores them.
+     */
+    public synchronized boolean lockToMainCharacter() {
+        if (this.questLockedTeam != null) return true;
+        var player = this.getPlayer();
+        int mainId = player.getMainCharacterId();
+        if (player.getAvatars().getAvatarById(mainId) == null) return false;
+
+        var avatars = new ArrayList<Integer>();
+        avatars.add(mainId);
+        this.questLockedTeam = new TeamInfo(avatars);
+        this.applyQuestTeamChange();
+        return true;
+    }
+
+    public synchronized boolean unlockQuestTeam() {
+        if (this.questLockedTeam == null) return false;
+        this.questLockedTeam = null;
+        this.applyQuestTeamChange();
+        return true;
+    }
+
+    private void applyQuestTeamChange() {
+        // Before the login packets the team is built later by onPlayerLogin.
+        if (!this.getPlayer().hasSentLoginPackets() || this.getPlayer().getScene() == null) return;
+        if (this.isUsingTrialTeam()) return;
+        this.updateTeamEntities(null);
+        this.getPlayer().sendPacket(new PacketAvatarTeamAllDataNotify(this.getPlayer()));
+        this.getPlayer().sendPacket(new PacketAvatarTeamUpdateNotify(this.getPlayer()));
     }
 
     public TeamInfo getCurrentSinglePlayerTeamInfo() {
@@ -1464,6 +1506,6 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
     }
 
 	public boolean isUsingTemporaryTeam() {
-		return this.useTemporarilyTeamIndex >= 0;
+		return this.useTemporarilyTeamIndex >= 0 || this.questLockedTeam != null;
 	}
 }
