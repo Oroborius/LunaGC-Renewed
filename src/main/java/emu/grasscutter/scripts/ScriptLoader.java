@@ -52,6 +52,11 @@ public class ScriptLoader {
     private static final Pattern WIND_FIELD_REQUIRE = Pattern.compile(
             "(?m)^\\h*require\\h+[\"'](V3_1/Activity_WindMaze(?:_Normal|_Battle)?)[\"']\\h*\\r?$");
 
+    // The black-smoke observation library reads its group's local base_info / defs_miscs, so it has to
+    // be compiled into the group script instead of being loaded as a separate chunk.
+    private static final Pattern DEATH_ZONE_REQUIRE = Pattern.compile(
+            "(?m)^\\h*require\\h+[\"'](V3_0/DeathZoneObservation)[\"']\\h*\\r?$");
+
     private static final Pattern SEA_LANTERN_PARKOUR_REQUIRE = Pattern.compile(
             "(?m)^\\h*require\\h+[\"'](V3_4/Activity_SeaLampParkour)[\"']\\h*\\r?$");
 
@@ -273,6 +278,12 @@ public class ScriptLoader {
         return SIGNORA_GROUP_SCRIPTS.contains(path);
     }
 
+    private static boolean usesDeathZoneModule(String path) {
+        if (!path.startsWith("Scene/")) return false;
+        var source = ScriptLoader.readScript(path);
+        return source != null && DEATH_ZONE_REQUIRE.matcher(source).find();
+    }
+
     private static CompiledScript compileWithGroupModules(String path, Pattern imports, String locals) throws ScriptException {
         var source = ScriptLoader.readScript(path);
         if (source == null) {
@@ -331,6 +342,8 @@ public class ScriptLoader {
                         "local gadgets, suites, base_info = gadgets, suites, base_info\n");
             } else if (!useAbsPath && path.equals("Scene/3/scene3_group133001080.lua")) {
                 script = compileWithGroupModules(path, SEA_LANTERN_PARKOUR_REQUIRE, "");
+            } else if (!useAbsPath && usesDeathZoneModule(path)) {
+                script = compileWithGroupModules(path, DEATH_ZONE_REQUIRE, "");
             } else if (Configuration.FAST_REQUIRE) {
                 // Attempt to load the script.
                 var scriptPath = useAbsPath ? Paths.get(path) : FileUtils.getScriptPath(path);
