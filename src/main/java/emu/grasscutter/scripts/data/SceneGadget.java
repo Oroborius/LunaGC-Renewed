@@ -20,6 +20,8 @@ public class SceneGadget extends SceneObject {
     public int owner;
     public SceneBossChest boss_chest;
     public int interact_id;
+    /** Offering (e.g. Frostbearing Tree) this gadget stands for: {offering_id = n}. */
+    public SceneOfferingConfig offering_config;
 
     /** Fish pool id (FishPoolExcelConfigData) for fishing shoal gadgets (e.g. gadget 70950099). */
     public int fishing_id;

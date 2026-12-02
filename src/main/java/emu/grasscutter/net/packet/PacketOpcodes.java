@@ -1310,6 +1310,7 @@ public final class PacketOpcodes {
     public static final int PlayerNicknameAuditDataNotify = 27011;
     public static final int PlayerNicknameNotify = 1503;
     public static final int PlayerOfferingDataNotify = 622;
+    public static final int PlayerOfferingReq = 1423;
     public static final int PlayerOfferingRsp = 1112;
     public static final int PlayerQuitFromMpNotify = 27175;
     public static final int PlayerRandomCookReq = 9122;

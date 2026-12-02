@@ -611,6 +611,10 @@ public final class GameData {
             new Int2ObjectOpenHashMap<>();
 
     @Getter
+    private static final Int2ObjectMap<OfferingLevelUpData> offeringLevelUpDataMap =
+            new Int2ObjectOpenHashMap<>();
+
+    @Getter
     private static final Int2ObjectMap<StatuePromoteData> statuePromoteDataMap =
             new Int2ObjectOpenHashMap<>();
 
@@ -787,6 +791,10 @@ public final class GameData {
 
     public static WeaponPromoteData getWeaponPromoteData(int promoteId, int promoteLevel) {
         return weaponPromoteDataMap.get((promoteId << 8) + promoteLevel);
+    }
+
+    public static OfferingLevelUpData getOfferingLevelUpData(int offeringId, int level) {
+        return offeringLevelUpDataMap.get((offeringId << 8) + level);
     }
 
     public static StatuePromoteData getStatuePromoteData(int cityId, int promoteLevel) {

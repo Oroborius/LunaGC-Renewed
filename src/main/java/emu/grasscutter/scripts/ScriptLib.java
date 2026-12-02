@@ -1890,6 +1890,13 @@ public class ScriptLib {
         return 0;
     }
 
+    public int GetOfferingLevel(int offeringId) {
+        var host = getSceneScriptManager().getScene().getHost();
+        int level = host == null ? 0 : host.getOfferingLevel(offeringId);
+        logger.debug("[LUA] Call GetOfferingLevel {} = {}", offeringId, level);
+        return level;
+    }
+
     public int UnlockScenePoint(int pointId) {
         logger.debug("[LUA] Call UnlockScenePoint {}", pointId);
         var scene = getSceneScriptManager().getScene();

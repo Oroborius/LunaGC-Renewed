@@ -758,6 +758,13 @@ public class EntityGadget extends EntityBaseGadget {
             gadgetInfo.setFishPoolInfo(poolInfo);
         }
 
+        if (this.metaGadget != null && this.metaGadget.offering_config != null
+                && this.metaGadget.offering_config.offering_id > 0) {
+            gadgetInfo.setOfferingInfo(
+                    emu.grasscutter.net.proto.OfferingInfoOuterClass.OfferingInfo.newBuilder()
+                            .setOfferingId(this.metaGadget.offering_config.offering_id));
+        }
+
         if (this.getContent() != null) {
             this.getContent().onBuildProto(gadgetInfo);
         }

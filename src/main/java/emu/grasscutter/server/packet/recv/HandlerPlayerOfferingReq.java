@@ -1,0 +1,77 @@
+package emu.grasscutter.server.packet.recv;
+
+import com.google.protobuf.CodedInputStream;
+import emu.grasscutter.data.GameData;
+import emu.grasscutter.data.common.ItemParamData;
+import emu.grasscutter.game.entity.EntityGadget;
+import emu.grasscutter.game.props.ActionReason;
+import emu.grasscutter.net.packet.*;
+import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
+import emu.grasscutter.scripts.constants.EventType;
+import emu.grasscutter.scripts.data.ScriptArgs;
+import emu.grasscutter.server.game.GameSession;
+import emu.grasscutter.server.packet.send.PacketPlayerOfferingDataNotify;
+import emu.grasscutter.server.packet.send.PacketPlayerOfferingRsp;
+import java.util.Arrays;
+
+/** Raises a world offering (e.g. the Frostbearing Tree) by one level: pays the items, gives the reward. */
+@Opcodes(PacketOpcodes.PlayerOfferingReq)
+public class HandlerPlayerOfferingReq extends PacketHandler {
+    @Override
+    public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
+        // PlayerOfferingReq { uint32 offering_id = 1; }
+        int offeringId = 0;
+        var in = CodedInputStream.newInstance(payload);
+        for (int tag = in.readTag(); tag != 0; tag = in.readTag()) {
+            if (tag == 8) offeringId = in.readUInt32();
+            else in.skipField(tag);
+        }
+
+        var player = session.getPlayer();
+        synchronized (player) {
+            int level = player.getOfferingLevel(offeringId);
+            var next = GameData.getOfferingLevelUpData(offeringId, level + 1);
+            if (next == null) {
+                session.send(new PacketPlayerOfferingRsp(Retcode.RET_FAIL.getNumber(), offeringId, level));
+                return;
+            }
+
+            var cost = next.getConsumeItemConfigVec() == null
+                    ? new ItemParamData[0]
+                    : Arrays.stream(next.getConsumeItemConfigVec()).filter(c -> c != null && c.getId() > 0 && c.getCount() > 0)
+                            .toArray(ItemParamData[]::new);
+            if (cost.length > 0 && !player.getInventory().payItems(cost)) {
+                session.send(new PacketPlayerOfferingRsp(Retcode.RET_FAIL.getNumber(), offeringId, level));
+                return;
+            }
+
+            level++;
+            player.setOfferingLevel(offeringId, level);
+            var reward = next.getRewardId() == 0 ? null : GameData.getRewardDataMap().get(next.getRewardId());
+            if (reward != null) {
+                var items = reward.getRewardItemList().stream().filter(i -> i.getCount() > 0).toList();
+                player.getInventory().addItemParamDatas(items, ActionReason.OfferingItem);
+            }
+            player.save();
+
+            session.send(new PacketPlayerOfferingRsp(0, offeringId, level));
+            session.send(new PacketPlayerOfferingDataNotify(player));
+
+            // Let the offering's group react (the Frostbearing Tree swaps its look per level).
+            var scene = player.getScene();
+            if (scene != null && scene.getScriptManager() != null) {
+                final int id = offeringId;
+                final int newLevel = level;
+                scene.getEntities().values().stream()
+                        .filter(e -> e instanceof EntityGadget g
+                                && g.getMetaGadget() != null
+                                && g.getMetaGadget().offering_config != null
+                                && g.getMetaGadget().offering_config.offering_id == id)
+                        .map(e -> ((EntityGadget) e).getGroupId())
+                        .distinct()
+                        .forEach(groupId -> scene.getScriptManager().callEvent(
+                                new ScriptArgs(groupId, EventType.EVENT_OFFERING_LEVELUP, id, newLevel)));
+            }
+        }
+    }
+}

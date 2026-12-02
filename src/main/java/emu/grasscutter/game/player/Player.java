@@ -251,6 +251,8 @@ public class Player implements PlayerHook, FieldFetch {
 
     @Getter @Setter private Map<Integer, CityInfoData> cityInfoData;
     private Map<Integer, Integer> cityReputationExp = new HashMap<>();
+    /** offering id -> level (Frostbearing Tree etc.). */
+    private Map<Integer, Integer> offeringLevels = new HashMap<>();
     private Map<Integer, Set<Integer>> cityReputationRewardedLevels = new HashMap<>();
     @Getter private HuntingProgress huntingProgress = new HuntingProgress();
     @Transient @Getter private HuntingManager huntingManager = new HuntingManager(this);
@@ -1586,6 +1588,22 @@ public class Player implements PlayerHook, FieldFetch {
         DatabaseHelper.savePlayer(this);
     }
 
+    public int getOfferingLevel(int offeringId) {
+        // Level 1 is the free base level in OfferingLevelUpExcelConfigData, so an offering starts there.
+        int base = GameData.getOfferingLevelUpData(offeringId, 1) != null ? 1 : 0;
+        return this.offeringLevels == null ? base : this.offeringLevels.getOrDefault(offeringId, base);
+    }
+
+    public void setOfferingLevel(int offeringId, int level) {
+        if (this.offeringLevels == null) this.offeringLevels = new HashMap<>();
+        this.offeringLevels.put(offeringId, level);
+    }
+
+    public Map<Integer, Integer> getOfferingLevels() {
+        if (this.offeringLevels == null) this.offeringLevels = new HashMap<>();
+        return this.offeringLevels;
+    }
+
     public int getCityReputationExp(int cityId) {
         return this.cityReputationExp.getOrDefault(cityId, 0);
     }
@@ -1773,6 +1791,7 @@ public class Player implements PlayerHook, FieldFetch {
         session.send(new PacketStoreWeightLimitNotify());
         PacketTcgDeckData.send(this);
         session.send(new PacketPlayerStoreNotify(this));
+        session.send(new emu.grasscutter.server.packet.send.PacketPlayerOfferingDataNotify(this));
         this.getCookingManager().grantJadeParcelsQuestRecipe();
         // SB-30: the 7.0 client keeps a per-item bag dictionary that it only creates when it
         // receives CmdId 25355. Without it, switching to the Artifacts/Gadgets tab threw
