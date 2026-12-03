@@ -167,7 +167,6 @@ terms. For the exact change, see the [commit history](https://github.com/Orobori
 
 ---
 
-Known gaps and open bugs: so far, nearly all reports have been tracked on the fork's original home,
-[git.wyrd.games](https://git.wyrd.games/oroborius/LunaGC-Renewed/issues). GitHub is now the main repository and
-takes [issues](https://github.com/Oroborius/LunaGC-Renewed/issues) as well. Reports with steps, your AR and quest
-state, and a server-log snippet help the most.
+Known gaps and open bugs are tracked in the [GitHub issues](https://github.com/Oroborius/LunaGC-Renewed/issues).
+Every report from the fork's earlier tracker was moved there with the same issue number. Reports with steps, your
+AR and quest state, and a server-log snippet help the most.
