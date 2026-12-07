@@ -950,6 +950,37 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
         this.updateTeamEntities(new PacketChooseCurAvatarTeamRsp(teamId));
     }
 
+    /**
+     * Party setup reorder: the team at fromTeamId moves to toTeamId's slot and the teams in
+     * between shift by one. Team ids stay fixed slots, so the contents move between them; the
+     * active team keeps being the active team.
+     */
+    public synchronized void moveTeam(int fromTeamId, int toTeamId) {
+        Grasscutter.getLogger().debug("MoveTeamReq uid={} from={} to={}",
+                this.getPlayer().getUid(), fromTeamId, toTeamId);
+        // Backup slots use the order sent in AvatarTeamAllDataNotify, including reused IDs.
+        var ids = new ArrayList<>(this.teams.keySet());
+        int fromPos = ids.indexOf(fromTeamId), toPos = ids.indexOf(toTeamId);
+        if (fromPos < 0 || toPos < 0) {
+            this.getPlayer().sendPacket(new PacketMoveTeamRsp(Retcode.RET_FAIL, fromTeamId, toTeamId));
+            return;
+        }
+        if (fromPos != toPos) {
+            TeamInfo current = this.teams.get(this.currentTeamIndex);
+            var order = new ArrayList<TeamInfo>();
+            ids.forEach(id -> order.add(this.teams.get(id)));
+            order.add(toPos, order.remove(fromPos));
+            this.teams.clear();
+            for (int i = 0; i < ids.size(); i++) {
+                this.teams.put(ids.get(i), order.get(i));
+                if (order.get(i) == current) this.currentTeamIndex = ids.get(i);
+            }
+            this.getPlayer().sendPacket(new PacketAvatarTeamAllDataNotify(this.getPlayer()));
+        }
+        this.getPlayer().sendPacket(new PacketMoveTeamRsp(Retcode.RET_SUCC, fromTeamId, toTeamId));
+        this.getPlayer().save();
+    }
+
     public synchronized void setTeamName(int teamId, String teamName) {
 
         TeamInfo teamInfo = this.getTeams().get(teamId);
