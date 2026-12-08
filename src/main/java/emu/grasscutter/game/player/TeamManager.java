@@ -970,11 +970,14 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
             var order = new ArrayList<TeamInfo>();
             ids.forEach(id -> order.add(this.teams.get(id)));
             order.add(toPos, order.remove(fromPos));
-            this.teams.clear();
+            // Overwrite each slot in place (same keys, same order): readers that don't take
+            // this lock never see a missing team, unlike clear() + refill.
+            int newCurrent = this.currentTeamIndex;
             for (int i = 0; i < ids.size(); i++) {
                 this.teams.put(ids.get(i), order.get(i));
-                if (order.get(i) == current) this.currentTeamIndex = ids.get(i);
+                if (order.get(i) == current) newCurrent = ids.get(i);
             }
+            this.currentTeamIndex = newCurrent;
             this.getPlayer().sendPacket(new PacketAvatarTeamAllDataNotify(this.getPlayer()));
         }
         this.getPlayer().sendPacket(new PacketMoveTeamRsp(Retcode.RET_SUCC, fromTeamId, toTeamId));
