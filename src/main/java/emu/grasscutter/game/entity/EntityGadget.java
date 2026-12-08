@@ -35,6 +35,7 @@ import emu.grasscutter.scripts.EntityControllerScriptManager;
 import emu.grasscutter.scripts.constants.EventType;
 import emu.grasscutter.scripts.constants.ScriptGadgetState;
 import emu.grasscutter.scripts.data.*;
+import emu.grasscutter.scripts.data.controller.CookingPotController;
 import emu.grasscutter.server.packet.send.*;
 import emu.grasscutter.utils.helpers.ProtoHelper;
 import it.unimi.dsi.fastutil.ints.*;
@@ -134,7 +135,9 @@ public class EntityGadget extends EntityBaseGadget {
             }
         }
 
-        if (GameData.getGadgetMappingMap().containsKey(gadgetId)) {
+        if (gadgetId == CookingPotController.GADGET_ID) {
+            this.setEntityController(new CookingPotController());
+        } else if (GameData.getGadgetMappingMap().containsKey(gadgetId)) {
             var controllerName = GameData.getGadgetMappingMap().get(gadgetId).getServerController();
             this.setEntityController(EntityControllerScriptManager.getGadgetController(controllerName));
             if (this.getEntityController() == null) {
