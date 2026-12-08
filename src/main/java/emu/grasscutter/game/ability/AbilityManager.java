@@ -1352,7 +1352,7 @@ public final class AbilityManager extends BasePlayerManager {
 
         if (data.onAdded != null) {
             for (var action : data.onAdded) {
-                if (action.type == null) continue;
+                if (action.type == null || isConditionalKill(action)) continue;
                 executeAction(ability, action, com.google.protobuf.ByteString.EMPTY, entity);
             }
         }
@@ -1361,10 +1361,21 @@ public final class AbilityManager extends BasePlayerManager {
             var defaultMod = data.modifiers.get("Default");
             if (defaultMod != null && defaultMod.onAdded != null) {
                 for (var action : defaultMod.onAdded) {
-                    if (action.type == null) continue;
+                    if (action.type == null || isConditionalKill(action)) continue;
                     executeAction(ability, action, com.google.protobuf.ByteString.EMPTY, entity);
                 }
             }
         }
+    }
+
+    /**
+     * A KillSelf with a condition (e.g. the Geo resonance shockwave removing itself when it is
+     * outside The Chasm) is decided by the client, which reports the death if it happens. The
+     * server cannot evaluate those conditions, so it must not run the kill when an ability is added.
+     */
+    private static boolean isConditionalKill(AbilityModifierAction action) {
+        return action.type == AbilityModifierAction.Type.KillSelf
+            && action.predicates != null
+            && !action.predicates.isEmpty();
     }
 }
