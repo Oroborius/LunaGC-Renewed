@@ -4,6 +4,8 @@ import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.excels.ItemData;
 import emu.grasscutter.data.excels.monster.MonsterData;
 import emu.grasscutter.game.entity.*;
+import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.quest.enums.QuestState;
 import emu.grasscutter.game.world.Position;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.QuestCreateEntityReqOuterClass.QuestCreateEntityReq;
@@ -49,6 +51,8 @@ public class HandlerQuestCreateEntityReq extends PacketHandler {
                         };
 
                 if (gameEntity instanceof EntityGadget gadget) {
+                    gadget.setQuestId(req.getQuestId());
+                    gadget.setQuestOwnerUid(getStepOwnerUid(session.getPlayer(), req.getQuestId()));
                     gadget.buildContent();
                 }
             }
@@ -73,5 +77,14 @@ public class HandlerQuestCreateEntityReq extends PacketHandler {
         val createdEntityId = gameEntity != null ? gameEntity.getId() : -1;
 
         session.send(new PacketQuestCreateEntityRsp(createdEntityId, req));
+    }
+
+    /** The sender, unless it asks for a step of another player that is only shown to it. */
+    private static int getStepOwnerUid(Player sender, int subQuestId) {
+        var quests = sender.getQuestManager();
+        var own = quests.getQuestById(subQuestId);
+        if (own != null && own.getState() == QuestState.QUEST_STATE_UNFINISHED) return sender.getUid();
+        var shown = quests.getSharedQuests().getMainQuestOfStep(subQuestId);
+        return shown == null ? sender.getUid() : shown.getOwner().getUid();
     }
 }

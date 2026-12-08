@@ -7,12 +7,14 @@ import emu.grasscutter.data.common.ItemParamData;
 import emu.grasscutter.data.excels.*;
 import emu.grasscutter.data.excels.quest.QuestData;
 import emu.grasscutter.game.dungeons.enums.DungeonPassConditionType;
+import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.hunting.ReputationRequests;
 import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.quest.enums.*;
 import emu.grasscutter.net.proto.ChapterStateOuterClass;
 import emu.grasscutter.net.proto.QuestOuterClass.Quest;
+import emu.grasscutter.net.proto.VisionTypeOuterClass.VisionType;
 import emu.grasscutter.scripts.data.SceneGroup;
 import emu.grasscutter.scripts.data.SceneRegion;
 import emu.grasscutter.server.event.player.PlayerCompleteQuestEvent;
@@ -294,6 +296,30 @@ public class GameQuest {
         return true;
     }
 
+    /**
+     * Takes away the points this player's step put into the world to be used. The client does not ask
+     * for that, so their prompts would stay. Points of another player's step are left alone.
+     */
+    private void removeInteractionPoints() {
+        var world = this.getOwner().getWorld();
+        var gadgetIds =
+                this.getQuestData().getFinishCond().stream()
+                        .filter(c -> c.getType() == QuestContent.QUEST_CONTENT_INTERACT_GADGET)
+                        .map(c -> c.getParam()[0])
+                        .toList();
+        if (world == null || gadgetIds.isEmpty()) return;
+        for (var scene : List.copyOf(world.getScenes().values())) {
+            for (var entity : scene.getEntities().values()) {
+                if (entity instanceof EntityGadget point
+                        && point.getQuestId() == this.subQuestId
+                        && point.getQuestOwnerUid() == this.getOwner().getUid()
+                        && gadgetIds.contains(point.getGadgetId())) {
+                    scene.removeEntity(point, VisionType.VisionType_VISION_REMOVE);
+                }
+            }
+        }
+    }
+
     public void finish() {
         // Call PlayerCompleteQuestEvent.
         var event = new PlayerCompleteQuestEvent(this.getOwner(), this);
@@ -317,6 +343,7 @@ public class GameQuest {
         if (this.getOwner().isQuestListSent()) {
             this.getOwner().sendPacket(new PacketQuestListUpdateNotify(this));
         }
+        this.removeInteractionPoints();
 
         if (this.getQuestData().isFinishParent()) {
             // This quest finishes the questline - the main quest will also save the quest to db, so we

@@ -58,6 +58,9 @@ public class EntityGadget extends EntityBaseGadget {
 
     @Getter private int state;
     @Getter @Setter private int pointType;
+    /** The quest step that asked for this gadget, 0 if none did, and whose step it is. */
+    @Getter @Setter private int questId;
+    @Getter @Setter private int questOwnerUid;
     @Getter private GadgetContent content;
 
     @Getter(onMethod_ = @Override, lazy = true)
@@ -265,6 +268,7 @@ public class EntityGadget extends EntityBaseGadget {
                     case Chest -> new GadgetChest(this);
                     case Gadget -> new GadgetObject(this);
                     case ViewPoint -> new GadgetViewPoint(this);
+                    case QuestGadget -> new GadgetQuest(this);
                     default -> null;
                 };
     }
