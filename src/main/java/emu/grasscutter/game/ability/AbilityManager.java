@@ -898,15 +898,27 @@ public final class AbilityManager extends BasePlayerManager {
                 }
             }
         } else if (modChange.getAction() == ModifierAction.MODIFIER_ACTION_REMOVED) {
-            entity.getInstancedModifiers().remove(head.getInstancedModifierId());
+            var removed = entity.getInstancedModifiers().remove(head.getInstancedModifierId());
 
-            // Destroy breakable rocks / ores when their durability modifier is removed
-            if (entity instanceof EntityGadget targetGadget && targetGadget.getContent() instanceof GadgetGatherObject) {
-                this.getPlayer().getScene().killEntity(targetGadget);
+            if (entity instanceof EntityGadget gadget
+                    && (gadget.getContent() instanceof GadgetGatherObject
+                            || isBrokenStonePile(gadget, removed))) {
+                gadget.getScene().killEntity(gadget);
             }
         } else {
             Grasscutter.getLogger().debug("Unknown action");
         }
+    }
+
+    private static boolean isBrokenStonePile(EntityGadget gadget, AbilityModifierController removed) {
+        // Stone piles use a durability modifier whose removal breaks the pile and runs its scene script.
+        if (removed == null || removed.getAbilityData() == null
+                || !"SceneObj_Environment_Rock_StonePileWorld".equals(removed.getAbilityData().abilityName)
+                || removed.getModifierData() != removed.getAbilityData().modifiers.get("BeHitBlunt")) {
+            return false;
+        }
+        return gadget.getInstancedAbilities().stream()
+                .anyMatch(ability -> ability != null && ability.getData() == removed.getAbilityData());
     }
 
     private void handleMixinCostStamina(AbilityInvokeEntry invoke)
