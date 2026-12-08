@@ -10,10 +10,12 @@ import emu.grasscutter.game.player.Player;
 import emu.grasscutter.game.props.SceneType;
 import emu.grasscutter.game.world.*;
 import emu.grasscutter.net.packet.*;
+import emu.grasscutter.net.proto.Uint32PairOuterClass.Uint32Pair;
 import emu.grasscutter.server.game.*;
 import emu.grasscutter.server.packet.send.PacketDungeonEntryInfoRsp;
 import it.unimi.dsi.fastutil.ints.*;
 import java.util.List;
+import java.util.Objects;
 
 public final class DungeonSystem extends BaseGameSystem {
     private static final BasicDungeonSettleListener basicDungeonSettleObserver =
@@ -74,6 +76,17 @@ public final class DungeonSystem extends BaseGameSystem {
         } else {
             player.sendPacket(new PacketDungeonEntryInfoRsp(player, entry.getPointData()));
         }
+    }
+
+    /** Sends the entry info for a batch of scene/point pairs. */
+    public void sendEntryInfoFor(Player player, List<Uint32Pair> points) {
+        var entries = points.stream()
+                .map(point -> GameData.getScenePointEntryById(point.getKey(), point.getValue()))
+                .filter(Objects::nonNull)
+                .filter(entry -> entry.getPointData() != null)
+                .distinct()
+                .toList();
+        player.sendPacket(new PacketDungeonEntryInfoRsp(player, entries));
     }
 
     public boolean triggerCondition(

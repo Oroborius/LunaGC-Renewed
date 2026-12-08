@@ -34,6 +34,10 @@ public class PacketOpenStateUpdateNotify extends BasePacket {
             }
         });
 
+        // The Abyss unlock is recorded by the progress manager even when absent from the table.
+        proto.putOpenStateMap(
+                PlayerProgressManager.OPEN_STATE_TOWER,
+                player.getProgressManager().getOpenState(PlayerProgressManager.OPEN_STATE_TOWER));
         this.setData(proto);
     }
 }

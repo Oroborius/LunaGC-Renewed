@@ -45,7 +45,7 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
     private static final int GLOBAL_EXPLORATION = 48;
     private static final int SONG_OF_THE_DRAGON_AND_FREEDOM = 396;
     private static final int VOLKODLAK_TUNDRA_WAYPOINT = 1842;
-    private static final int OPEN_STATE_TOWER = 42;
+    public static final int OPEN_STATE_TOWER = 42;
     private static final int TOWER_OPEN_LEVEL = 20;
 
     // Set of open states that are never unlocked, whether they fulfill the conditions or not.

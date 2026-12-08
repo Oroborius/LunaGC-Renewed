@@ -11,9 +11,13 @@ public class HandlerDungeonEntryInfoReq extends PacketHandler {
     public void handle(GameSession session, byte[] header, byte[] payload) throws Exception {
         DungeonEntryInfoReq req = DungeonEntryInfoReq.parseFrom(payload);
 
-        session
-                .getServer()
-                .getDungeonSystem()
-                .sendEntryInfoFor(session.getPlayer(), req.getPointId(), req.getSceneId());
+        var player = session.getPlayer();
+        var dungeons = session.getServer().getDungeonSystem();
+        if (req.getScenePointIdListCount() > 0) {
+            dungeons.sendEntryInfoFor(player, req.getScenePointIdListList());
+            return;
+        }
+
+        dungeons.sendEntryInfoFor(player, req.getPointId(), req.getSceneId());
     }
 }
