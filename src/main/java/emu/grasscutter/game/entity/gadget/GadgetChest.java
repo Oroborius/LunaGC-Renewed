@@ -9,6 +9,7 @@ import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.entity.gadget.chest.BossChestInteractHandler;
 import emu.grasscutter.game.entity.gadget.chest.NormalChestInteractHandler;
 import emu.grasscutter.game.player.Player;
+import emu.grasscutter.game.props.SceneType;
 import emu.grasscutter.game.props.WatcherTriggerType;
 import emu.grasscutter.net.proto.*;
 import emu.grasscutter.net.proto.BossChestInfoOuterClass.BossChestInfo;
@@ -36,6 +37,14 @@ public class GadgetChest extends GadgetContent {
      * @return Whether we should remove the gadget.
      */
     public synchronized boolean onInteract(Player player, GadgetInteractReq req) {
+        var gadget = getGadget();
+        if (gadget.getState() == ScriptGadgetState.ChestOpened) {
+            player.sendPacket(new PacketGadgetInteractRsp(
+                    gadget.getId(), gadget.getGadgetId(),
+                    InteractType.InteractType_INTERACT_OPEN_CHEST, Retcode.RET_GADGET_NOT_EXIST_VALUE));
+            return false;
+        }
+
         // If bigWorldScript enabled, use new drop system.
         if (Grasscutter.getConfig().server.game.enableScriptInBigWorld) {
             SceneGadget chest = getGadget().getMetaGadget();
@@ -54,7 +63,7 @@ public class GadgetChest extends GadgetContent {
                             (player != host || getGadget().isLootCopy())
                                     && (!quests.isCoopQuesting()
                                             || (!quests.isSharingLoot() && getGadget().isCollectedBy(player)));
-                    if (forbidden || getGadget().getState() == ScriptGadgetState.ChestOpened) {
+                    if (forbidden) {
                         player.sendPacket(
                                 new PacketGadgetInteractRsp(
                                         getGadget().getId(),
@@ -151,7 +160,18 @@ public class GadgetChest extends GadgetContent {
                 return false;
             }
 
-            getGadget().updateState(ScriptGadgetState.ChestOpened);
+            // A chest from the static spawn list has no script group to save its state.
+            if (handler instanceof NormalChestInteractHandler
+                    && gadget.getSpawnEntry() != null
+                    && gadget.getScene().getSceneType() == SceneType.SCENE_WORLD
+                    && gadget.getGroupId() > 0
+                    && gadget.getConfigId() > 0) {
+                var host = gadget.getWorld().getHost();
+                host.getPlayerProgress().markCollectedInCoop(
+                        gadget.getScene().getId(), gadget.getGroupId(), gadget.getConfigId());
+                host.save();
+            }
+            gadget.updateState(ScriptGadgetState.ChestOpened);
             player.sendPacket(
                     new PacketGadgetInteractRsp(
                             this.getGadget(),

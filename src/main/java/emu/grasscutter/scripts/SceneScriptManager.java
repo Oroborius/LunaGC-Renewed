@@ -1689,7 +1689,7 @@ public class SceneScriptManager {
         }
         var group = getGroupInstanceById(groupId);
         if (group == null) group = cachedSceneGroupsInstances.get(groupId);
-        if (group == null) group = DatabaseHelper.loadGroupInstance(groupId, scene.getWorld().getHost());
+        if (group == null && host != null) group = DatabaseHelper.loadGroupInstance(groupId, host);
         return group != null
                 && (Integer.valueOf(ScriptGadgetState.ChestOpened).equals(group.getCachedGadgetStates().get(configId))
                         || group.getDeadEntities().contains(configId));
@@ -1724,13 +1724,11 @@ public class SceneScriptManager {
     }
 
     public EntityGadget createGadget(int groupId, int blockId, SceneGadget g, int state) {
-        if (g.isOneoff && g.persistent && g.boss_chest == null && scene.getSceneType() == SceneType.SCENE_WORLD) {
-            var group = getGroupInstanceById(groupId);
+        if (g.isOneoff && g.boss_chest == null && scene.getSceneType() == SceneType.SCENE_WORLD) {
             var gadgetData = GameData.getGadgetDataMap().get(g.gadget_id);
-            if (group != null && gadgetData != null && gadgetData.getType() == EntityType.Chest
-                    && (group.getCachedGadgetState(g) == ScriptGadgetState.ChestOpened
-                            // Saves from before opened chests were recorded only list them as dead.
-                            || group.getDeadEntities().contains(g.config_id))) {
+            if (gadgetData != null && gadgetData.getType() == EntityType.Chest
+                    && (state == ScriptGadgetState.ChestOpened
+                            || this.isOneoffChestOpened(groupId, g.config_id))) {
                 return null;
             }
         }

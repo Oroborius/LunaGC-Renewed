@@ -143,12 +143,12 @@ public final class MissingLoot {
     private static boolean isLoot(SceneGadget gadget) {
         if (!gadget.isOneoff
                 || gadget.boss_chest != null
-                || (!gadget.persistent && gadget.point_type == 0)
                 || GadgetShrineOfDepths.isShrineChest(gadget)) return false;
         var data = GameData.getGadgetDataMap().get(gadget.gadget_id);
         if (data == null) return false;
         if (data.getType() == EntityType.Chest) return gadget.drop_tag != null || gadget.chest_drop_id != 0;
-        if (data.getType() != EntityType.GatherObject && data.getType() != EntityType.GatherPoint) return false;
+        if ((!gadget.persistent && gadget.point_type == 0)
+                || (data.getType() != EntityType.GatherObject && data.getType() != EntityType.GatherPoint)) return false;
         // Oculi and the like. Things picked up for a quest belong to that quest.
         var gather = GameData.getGatherDataMap().get(gadget.point_type);
         var item = gather == null ? null : GameData.getItemDataMap().get(gather.getItemId());

@@ -189,12 +189,8 @@ public class EntityGadget extends EntityBaseGadget {
         // An opened one-time chest stays opened: a later script "unlock" (for example from a
         // camp's monsters dying again) must not turn it back into a closed chest.
         if (this.getState() == ScriptGadgetState.ChestOpened
-                && state != ScriptGadgetState.ChestOpened
-                && this.getMetaGadget() != null
-                && this.getMetaGadget().isOneoff
-                && this.getMetaGadget().persistent
-                && this.getGadgetData() != null
-                && this.getGadgetData().getType() == emu.grasscutter.game.props.EntityType.Chest) return;
+                && this.getContent() instanceof GadgetChest
+                && this.isOneTimeLoot()) return;
 
         var oldState = this.getState();
         this.setState(state);
@@ -297,7 +293,7 @@ public class EntityGadget extends EntityBaseGadget {
     public boolean isOneTimeLoot() {
         return metaGadget != null
                 && metaGadget.isOneoff
-                && (metaGadget.persistent || metaGadget.point_type != 0)
+                && (getContent() instanceof GadgetChest || metaGadget.persistent || metaGadget.point_type != 0)
                 && metaGadget.boss_chest == null
                 && getGroupId() > 0
                 && getConfigId() > 0

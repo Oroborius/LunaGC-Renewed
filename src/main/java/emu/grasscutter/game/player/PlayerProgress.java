@@ -29,8 +29,8 @@ public class PlayerProgress {
     }
 
     /**
-     * One-time chests and pickups this player got in Co-Op, as scene:group:config. They do not come
-     * back in the player's own world, whose groups never saw them being taken.
+     * One-time loot stored by scene:group:config when the player's script group does not record it,
+     * including rewards from Co-Op and chests from the static spawn list.
      */
     private Set<String> collectedInCoop = ConcurrentHashMap.newKeySet();
 

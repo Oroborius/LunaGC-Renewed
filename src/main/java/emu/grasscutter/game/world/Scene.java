@@ -1701,11 +1701,20 @@ public class Scene {
 
 					entity = monster;
 				} else if (entry.getGadgetId() > 0) {
+					var data = GameData.getGadgetDataMap().get(entry.getGadgetId());
+					int groupId = entry.getGroup().getGroupId();
+					int configId = entry.getConfigId();
+					if (this.getSceneType() == SceneType.SCENE_WORLD
+							&& data != null && data.getType() == EntityType.Chest
+							&& groupId > 0 && configId > 0
+							&& this.getScriptManager().isOneoffChestOpened(groupId, configId)) {
+						continue;
+					}
 					EntityGadget gadget =
 							new EntityGadget(this, entry.getGadgetId(), entry.getPos(), entry.getRot());
 
-					gadget.setGroupId(entry.getGroup().getGroupId());
-					gadget.setConfigId(entry.getConfigId());
+					gadget.setGroupId(groupId);
+					gadget.setConfigId(configId);
 					gadget.setSpawnEntry(entry);
 
 					int state = entry.getGadgetState();
@@ -1781,19 +1790,7 @@ public class Scene {
 		 * whether an equivalent script/runtime gadget already exists nearby.
 		 */
 		if (entry.getGadgetId() > 0) {
-			if (!this.isMissingScriptSpawn(entry) || this.hasEquivalentScriptGadget(entry)) {
-				return false;
-			}
-			/*
-			 * An opened one-time chest is withheld from its script group, so it looks "missing" here;
-			 * the static data must not bring it back.
-			 */
-			var gadgetData = GameData.getGadgetDataMap().get(entry.getGadgetId());
-			return !(entry.getGroup() != null
-					&& gadgetData != null
-					&& gadgetData.getType() == EntityType.Chest
-					&& this.getScriptManager()
-							.isOneoffChestOpened(entry.getGroup().getGroupId(), entry.getConfigId()));
+			return this.isMissingScriptSpawn(entry) && !this.hasEquivalentScriptGadget(entry);
 		}
 
 		return false;
