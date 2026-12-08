@@ -34,6 +34,14 @@ public final class ActionSetGlobalValue extends AbilityActionHandler {
                 // The shared `ratio` field defaults to 1 for other actions, so check for that default.
                 float computedValue =
                         action.ratio == DynamicFloat.ONE ? 0f : action.ratio.get(properties, 0f);
+                if (action.useLimitRange) {
+                    // Clamp into the configured range (an omitted value starts at the minimum).
+                    // A bound left out of the data stays the shared ZERO default: don't apply it.
+                    if (action.minValue != DynamicFloat.ZERO)
+                        computedValue = Math.max(computedValue, action.minValue.get(properties, 0f));
+                    if (action.maxValue != DynamicFloat.ZERO)
+                        computedValue = Math.min(computedValue, action.maxValue.get(properties, 0f));
+                }
                 target.getGlobalAbilityValues().put(valueKey, computedValue);
                 target.onAbilityValueUpdate();
 
