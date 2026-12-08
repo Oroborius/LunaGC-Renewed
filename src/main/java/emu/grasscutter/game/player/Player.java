@@ -98,6 +98,7 @@ public class Player implements PlayerHook, FieldFetch {
     // Last spot the active character stood on, used to log back in on solid ground.
     @Getter private Position lastSafePosition;
     @Getter private int lastSafeSceneId;
+    @Getter private StuckRecovery stuckRecovery = new StuckRecovery();
     @Getter private Position rotation;
     @Getter private PlayerBirthday birthday;
     @Getter private PlayerCodex codex;
@@ -1833,6 +1834,13 @@ public class Player implements PlayerHook, FieldFetch {
             this.position.set(pos);
         }
 
+        // Before the position is used: leave a spot where the last logins never finished loading.
+        try {
+            this.stuckRecovery.beforeEnterWorld(this);
+        } catch (RuntimeException e) {
+            Grasscutter.getLogger().warn("Could not move stuck player {}", this.getUid(), e);
+        }
+
         // A spot the character never stood on (logged out mid-fall, or put below the terrain) would
         // drop them through the world on login: come back where they last stood in this scene.
         if (this.lastSafePosition != null
@@ -1959,6 +1967,7 @@ public class Player implements PlayerHook, FieldFetch {
         // Official servers push the player's fishing data (last used rod) during the login batch.
         session.send(new PacketPlayerFishingDataNotify(this.getFishingManager().getLastFishRodId()));
 
+        this.stuckRecovery.beforeSceneEntry(this);
         session.send(new PacketPlayerEnterSceneNotify(this));
         this.sendLevelRewardState();
 
@@ -1998,6 +2007,7 @@ public class Player implements PlayerHook, FieldFetch {
         this.logoutStep("remove portable waypoint gadget", this.portableWaypoint::removeGadget);
         this.logoutStep("remove Parametric Transformer", () -> this.parametricTransformer.removeGadget(this));
         this.logoutStep("stop stamina", () -> getStaminaManager().stopSustainedStaminaHandler());
+        this.logoutStep("note unfinished load", () -> this.stuckRecovery.onDisconnect(this));
         this.logoutStep("exit dungeon", () -> this.getServer().getDungeonSystem().exitDungeon(this));
         this.logoutStep(
                 "leave world",

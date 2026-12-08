@@ -71,6 +71,16 @@
     }
   },
   "commands": {
+    "unstuck": {
+      "description": "Move yourself, or the player with the given UID, to a safe spot.",
+      "success": "The player was moved to a safe spot.",
+      "next_login": "The player will be moved to a safe spot on their next login.",
+      "left_dungeon": "The player was sent out of the domain.",
+      "guest": "The player is a guest in another world. Try again once they have left it.",
+      "failed": "Could not move the player. Try again in a moment.",
+      "moved": "You were moved to a safe spot.",
+      "moved_after_failed_loads": "You were moved to a safe spot because the last two loads didn't finish."
+    },
     "generic": {
       "not_specified": "No command specified.",
       "unknown_command": "Unknown command: %s",

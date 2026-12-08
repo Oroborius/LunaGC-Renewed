@@ -532,6 +532,22 @@ public final class DatabaseHelper {
         return id;
     }
 
+    /**
+     * Marks an offline player to be moved to a safe spot on their next login. Only that field is
+     * written.
+     *
+     * @return False if there is no such player.
+     */
+    public static boolean requestUnstuck(int uid) {
+        return DatabaseManager.getGameDatastore()
+                        .find(Player.class)
+                        .filter(Filters.eq("_id", uid))
+                        .update(dev.morphia.query.experimental.updates.UpdateOperators.set("stuckRecovery.requested", true))
+                        .execute()
+                        .getMatchedCount()
+                > 0;
+    }
+
     public static void savePlayer(Player character) {
         DatabaseHelper.saveGameAsync(character);
     }

@@ -112,6 +112,7 @@ public class HandlerSceneTransToPointReq extends PacketHandler {
                                 req.getSceneId(),
                                 TeleportType.WAYPOINT,
                                 destination)) {
+            player.getStuckRecovery().onWaypointUsed(player, req.getSceneId(), req.getPointId());
             // Adapted from AstaPS (MeChen618/AstaPS, GPL-3.0), commit f03c07e9.
             emu.grasscutter.game.managers.SotSManager.replenishNatlanPhlogistonAtPoint(
                     player, req.getSceneId(), req.getPointId());

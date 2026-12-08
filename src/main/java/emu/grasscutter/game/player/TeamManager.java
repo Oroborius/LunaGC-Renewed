@@ -1234,7 +1234,7 @@ public AbilityControlBlockOuterClass.AbilityControlBlock getAbilityControlBlock(
      * The party revives at the closest unlocked Teleport Waypoint or Statue of The Seven. Current
      * point data names these "TransPointNormal" (older data: "SceneTransPoint").
      */
-    private static boolean isRevivePoint(emu.grasscutter.data.binout.ScenePointEntry point) {
+    static boolean isRevivePoint(emu.grasscutter.data.binout.ScenePointEntry point) {
         if (point == null || point.getPointData() == null) return false;
         var data = point.getPointData();
         var type = data.getType();

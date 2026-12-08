@@ -68,6 +68,8 @@ public class HandlerPostEnterSceneReq extends PacketHandler {
         session.send(
                 new PacketPostEnterSceneRsp(player));
 
+        player.getStuckRecovery().onSceneEntered(player);
+
         if (session.getTheaterPerformance() != null) {
             session.getTheaterPerformance().onSceneReady();
         }
