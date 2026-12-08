@@ -1455,6 +1455,10 @@ public class SceneScriptManager {
                                 .collect(Collectors.toSet());
                     };
 
+            if (eventType == EventType.EVENT_SELECT_OPTION && params.getGroupId() == CRANE_STATUE_GROUP) {
+                turnCraneStatue(params.param1, relevantTriggers);
+            }
+
             for (SceneTrigger trigger : relevantTriggers) {
                 handleEventForTrigger(params, trigger);
             }
@@ -1464,6 +1468,39 @@ public class SceneScriptManager {
         } finally {
             // make sure it is removed
             ScriptLoader.getScriptLib().removeSceneScriptManager();
+        }
+    }
+
+    /** The three rotating crane statues on Qingyun Peak. */
+    private static final int CRANE_STATUE_GROUP = 133103010;
+
+    private static final Set<Integer> CRANE_STATUES = Set.of(121, 122, 124);
+    private static final Set<String> CRANE_RESET_TRIGGERS =
+            Set.of("SELECT_OPTION_10013", "SELECT_OPTION_10015", "SELECT_OPTION_10017");
+    /** State while a statue is turning, and the position that turn ends on. */
+    private static final Map<Integer, Integer> CRANE_TURNS =
+            Map.of(
+                    ScriptGadgetState.Action01, ScriptGadgetState.GearStop,
+                    ScriptGadgetState.Action02, ScriptGadgetState.GearAction1,
+                    ScriptGadgetState.Action03, ScriptGadgetState.GearAction2,
+                    ScriptGadgetState.StatueActive, ScriptGadgetState.Default);
+
+    /**
+     * The group script has one "Rotate" trigger per position, plus one per statue that turns it to the
+     * first position whatever it was showing. With both firing on the same press, the statue never gets
+     * past the first position, so only the per-position triggers run.
+     */
+    private void turnCraneStatue(int configId, Set<SceneTrigger> triggers) {
+        if (!CRANE_STATUES.contains(configId)) return;
+        triggers.removeIf(t -> CRANE_RESET_TRIGGERS.contains(t.getName()));
+
+        // A statue saved mid-turn has no per-position trigger. This press only finishes that turn.
+        if (scene.getEntityByConfigId(configId, CRANE_STATUE_GROUP) instanceof EntityGadget statue) {
+            var position = CRANE_TURNS.get(statue.getState());
+            if (position != null) {
+                triggers.clear();
+                statue.updateState(position);
+            }
         }
     }
 
