@@ -494,6 +494,34 @@ public class Inventory extends BasePlayerManager implements Iterable<GameItem> {
         }
     }
 
+    /** Whether {@link #payItems} would succeed for these costs (each item listed once). */
+    public synchronized boolean canPayItems(ItemParamData[] costItems) {
+        return Arrays.stream(costItems)
+                .allMatch(cost -> getVirtualItemCount(cost.getId()) >= cost.getCount());
+    }
+
+    /** Whether all of these items can be added without any being dropped or cut at a stack limit. */
+    public synchronized boolean hasRoomFor(Collection<ItemParamData> items) {
+        Map<Integer, Long> totals = new HashMap<>();
+        items.forEach(item -> totals.merge(item.getItemId(), (long) item.getCount(), Long::sum));
+        Map<InventoryTab, Integer> newSlots = new IdentityHashMap<>();
+        for (var entry : totals.entrySet()) {
+            var data = GameData.getItemDataMap().get((int) entry.getKey());
+            if (data == null || data.isUseOnGain() || data.getItemType() == ItemType.ITEM_VIRTUAL) continue;
+            var tab = getInventoryTab(data.getItemType());
+            if (tab == null) continue;
+            boolean stacks = data.getItemType() != ItemType.ITEM_WEAPON
+                    && data.getItemType() != ItemType.ITEM_RELIQUARY;
+            var existing = stacks ? tab.getItemById(entry.getKey()) : null;
+            if (existing != null) {
+                if (existing.getCount() + entry.getValue() > data.getStackLimit()) return false;
+            } else if (tab.getSize() + newSlots.merge(tab, 1, Integer::sum) > tab.getMaxCapacity()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public synchronized boolean payItem(int id, int count) {
         if (count < 0 || this.getVirtualItemCount(id) < count) return false;
         if (count > 0) this.payVirtualItem(id, count);

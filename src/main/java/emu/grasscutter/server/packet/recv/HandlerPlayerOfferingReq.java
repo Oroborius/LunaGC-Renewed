@@ -3,6 +3,7 @@ package emu.grasscutter.server.packet.recv;
 import com.google.protobuf.CodedInputStream;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.common.ItemParamData;
+import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.world.FrostbearingTree;
@@ -45,13 +46,23 @@ public class HandlerPlayerOfferingReq extends PacketHandler {
                     ? new ItemParamData[0]
                     : Arrays.stream(next.getConsumeItemConfigVec()).filter(c -> c != null && c.getId() > 0 && c.getCount() > 0)
                             .toArray(ItemParamData[]::new);
-            if (cost.length > 0 && !player.getInventory().payItems(cost)) {
+            if (!player.getInventory().canPayItems(cost)) {
                 session.send(new PacketPlayerOfferingRsp(Retcode.RET_ITEM_COUNT_NOT_ENOUGH_VALUE, player, offeringId));
                 return;
             }
 
+            // The player and the items are separate documents. Store the level first, then take the
+            // cost and grant: a crash in between can leave the cost unpaid or a reward ungiven, but
+            // never takes items without the level or grants a reward twice.
+            player.setOfferingLevel(offeringId, level + 1);
+            boolean stored = DatabaseHelper.saveGameNow(player);
+            if (!stored || (cost.length > 0 && !player.getInventory().payItems(cost))) {
+                player.setOfferingLevel(offeringId, level);
+                player.save();
+                session.send(new PacketPlayerOfferingRsp(Retcode.RET_FAIL_VALUE, player, offeringId));
+                return;
+            }
             level++;
-            player.setOfferingLevel(offeringId, level);
             if (offeringId != FrostbearingTree.OFFERING_ID) {
                 var reward = GameData.getRewardDataMap().get(next.getRewardId());
                 if (reward != null) {

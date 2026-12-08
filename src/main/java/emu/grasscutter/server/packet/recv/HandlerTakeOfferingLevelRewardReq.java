@@ -2,6 +2,7 @@ package emu.grasscutter.server.packet.recv;
 
 import com.google.protobuf.CodedInputStream;
 import emu.grasscutter.data.GameData;
+import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.props.ActionReason;
 import emu.grasscutter.game.world.FrostbearingTree;
 import emu.grasscutter.net.packet.*;
@@ -38,16 +39,27 @@ public class HandlerTakeOfferingLevelRewardReq extends PacketHandler {
                 retcode = Retcode.RET_OFFERING_LEVEL_HAS_TAKEN_VALUE;
             } else {
                 var reward = GameData.getRewardDataMap().get(data.getRewardId());
-                if (reward != null) {
+                if (reward == null) {
+                    retcode = Retcode.RET_FAIL_VALUE;
+                } else {
                     var items = reward.getRewardItemList().stream().filter(item -> item.getCount() > 0).toList();
-                    player.getInventory().addItemParamDatas(items, ActionReason.OfferingItem);
-                    player.getFrostbearingRewardsClaimed().add(level);
-                    player.save();
-                    session.send(new PacketTakeOfferingLevelRewardRsp(0, offeringId, level, items));
-                    session.send(new PacketPlayerOfferingDataNotify(player));
-                    return;
+                    if (!player.getInventory().hasRoomFor(items)) {
+                        retcode = Retcode.RET_ITEM_EXCEED_LIMIT_VALUE;
+                    } else {
+                        // The claim and the items are separate documents. Store the claim first: a crash
+                        // in between loses the reward, but can never grant it twice.
+                        player.getFrostbearingRewardsClaimed().add(level);
+                        if (DatabaseHelper.saveGameNow(player)) {
+                            player.getInventory().addItemParamDatas(items, ActionReason.OfferingItem);
+                            player.save();
+                            session.send(new PacketTakeOfferingLevelRewardRsp(0, offeringId, level, items));
+                            session.send(new PacketPlayerOfferingDataNotify(player));
+                            return;
+                        }
+                        player.getFrostbearingRewardsClaimed().remove(level);
+                        retcode = Retcode.RET_FAIL_VALUE;
+                    }
                 }
-                retcode = Retcode.RET_FAIL_VALUE;
             }
             session.send(new PacketTakeOfferingLevelRewardRsp(retcode, offeringId, level, List.of()));
         }

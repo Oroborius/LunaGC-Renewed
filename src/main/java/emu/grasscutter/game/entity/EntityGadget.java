@@ -1,6 +1,5 @@
 package emu.grasscutter.game.entity;
 
-import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
 import emu.grasscutter.data.binout.config.ConfigEntityGadget;
@@ -9,6 +8,7 @@ import emu.grasscutter.data.excels.GadgetData;
 import emu.grasscutter.data.excels.fishing.FishPoolData;
 import emu.grasscutter.data.excels.fishing.FishStockData;
 import emu.grasscutter.data.excels.monster.MonsterCurveData;
+import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.inventory.GameItem;
 import emu.grasscutter.game.entity.gadget.*;
 import emu.grasscutter.game.entity.gadget.platform.*;
@@ -518,7 +518,8 @@ public class EntityGadget extends EntityBaseGadget {
             if (groupInstance.getDeadEntities().add(metaGadget.config_id)
                     && this.getGroupId() == FrostbearingTree.ICE_GROUP
                     && this.getConfigId() == FrostbearingTree.ICE) {
-                groupInstance.save();
+                // Written now: an immediate relog reloads this group from the database.
+                DatabaseHelper.saveGameNow(groupInstance);
             }
         }
     }

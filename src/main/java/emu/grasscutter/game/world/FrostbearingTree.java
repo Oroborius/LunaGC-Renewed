@@ -19,6 +19,8 @@ public final class FrostbearingTree {
     private static final int TREE = 191001;
     private static final int START_ORB_QUEST = 7014109;
     private static final int THAW_TREE_QUEST = 7014118;
+    /** Opens when {@link #THAW_TREE_QUEST} finishes. */
+    private static final int TREE_OPEN_STATE = 1406;
 
     public static int getLoadSuite(Player host, int groupId) {
         if (host == null) return 0;
@@ -36,6 +38,8 @@ public final class FrostbearingTree {
 
     public static boolean canOffer(Player player, int offeringId) {
         if (offeringId != OFFERING_ID) return true;
+        // The thawed tree is already in the scene while its story is still playing.
+        if (player.getProgressManager().getOpenState(TREE_OPEN_STATE) == 0) return false;
         var scene = player.getScene();
         if (scene == null || scene.getHost() != player) return false;
         var tree = scene.getEntityByConfigId(TREE, TREE_GROUP);

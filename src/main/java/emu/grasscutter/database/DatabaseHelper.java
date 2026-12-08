@@ -84,11 +84,21 @@ public final class DatabaseHelper {
      * from an older copy. If the lane does not finish in time (stuck), the player is written directly.
      */
     public static void savePlayerNow(Player player) {
+        saveGameNow(player);
+    }
+
+    /**
+     * Writes a game object before returning, after any save of it still queued. For checkpoints that
+     * must be stored before the next step.
+     *
+     * @return false if the write failed.
+     */
+    public static boolean saveGameNow(Object object) {
         var done = new CompletableFuture<Void>();
-        Runnable save = retryOnConcurrentChange(() -> DatabaseManager.getGameDatastore().save(player));
+        Runnable save = retryOnConcurrentChange(() -> DatabaseManager.getGameDatastore().save(object));
         try {
             saveLanes.submit(
-                    player,
+                    object,
                     () -> {
                         try {
                             save.run();
@@ -98,17 +108,21 @@ public final class DatabaseHelper {
                         }
                     });
             done.get(5, TimeUnit.SECONDS);
-            return;
+            return true;
         } catch (TimeoutException stuck) {
             Grasscutter.getLogger()
-                    .warn("[Database] Save of player {} did not finish in 5s; writing it directly.", player.getUid());
+                    .warn(
+                            "[Database] Save of {} did not finish in 5s; writing it directly.",
+                            object.getClass().getSimpleName());
         } catch (Exception e) {
-            logSaveError(player, e instanceof ExecutionException ? e.getCause() : e);
+            logSaveError(object, e instanceof ExecutionException ? e.getCause() : e);
         }
         try {
             save.run();
+            return true;
         } catch (Throwable t) {
-            logSaveError(player, t);
+            logSaveError(object, t);
+            return false;
         }
     }
 
