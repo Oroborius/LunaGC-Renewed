@@ -20,6 +20,7 @@ import lombok.*;
 public class GameSession implements GameSessionManager.KcpChannel {
     private final GameServer server;
     private GameSessionManager.KcpTunnel tunnel;
+    private volatile boolean serverClosing;
 
     @Getter @Setter private Account account;
     @Getter private Player player;
@@ -335,28 +336,34 @@ public class GameSession implements GameSessionManager.KcpChannel {
         }
     }
 
-        @Override
-        public void handleClose() {
-            setState(SessionState.INACTIVE);
+    @Override
+    public void handleClose() {
+        setState(SessionState.INACTIVE);
 
-            Grasscutter.getLogger()
-                    .info(translate("messages.game.disconnect", this.getAddress().toString()));
+        var address = this.getAddress();
+        Grasscutter.getLogger().info(translate("messages.game.disconnect", String.valueOf(address)));
 
-            if (this.isLoggedIn()) {
-                Player player = getPlayer();
-
-                player.onLogout();
-            }
-            try {
-                send(new BasePacket(PacketOpcodes.ServerDisconnectClientNotify));
-            } catch (Throwable ignore) {
-                Grasscutter.getLogger().warn("closing {} error", getAddress().getAddress().getHostAddress());
-            }
-            tunnel = null;
+        if (this.isLoggedIn()) {
+            this.getPlayer().onLogout(!this.serverClosing);
         }
+        try {
+            send(new BasePacket(PacketOpcodes.ServerDisconnectClientNotify));
+        } catch (Throwable ignore) {
+            Grasscutter.getLogger().warn("closing {} error", address);
+        }
+        tunnel = null;
+    }
 
+    /** The server ends the session (kick, ban, duplicate login, shutdown). */
     public void close() {
-        tunnel.close();
+        this.serverClosing = true;
+        this.drop();
+    }
+
+    /** The client left or stopped answering. */
+    public void drop() {
+        var connection = this.tunnel;
+        if (connection != null) connection.close();
     }
 
     public boolean isActive() {

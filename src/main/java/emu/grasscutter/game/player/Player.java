@@ -1545,7 +1545,7 @@ public class Player implements PlayerHook, FieldFetch {
 
         long pingAge = System.currentTimeMillis() - this.getLastPingTime();
         if (pingAge > 60000) {
-            this.getSession().close();
+            this.getSession().drop();
             return;
         }
 
@@ -1967,8 +1967,10 @@ public class Player implements PlayerHook, FieldFetch {
         // Official servers push the player's fishing data (last used rod) during the login batch.
         session.send(new PacketPlayerFishingDataNotify(this.getFishingManager().getLastFishRodId()));
 
-        this.stuckRecovery.beforeSceneEntry(this);
-        session.send(new PacketPlayerEnterSceneNotify(this));
+        this.stuckRecovery.applyRecoveryPosition(this);
+        var enterScene = new PacketPlayerEnterSceneNotify(this);
+        this.stuckRecovery.onLoginSceneEntry(this);
+        session.send(enterScene);
         this.sendLevelRewardState();
 
         this.hasSentLoginPackets = true;
@@ -1996,6 +1998,10 @@ public class Player implements PlayerHook, FieldFetch {
     private transient volatile boolean loggedOut;
 
     public void onLogout() {
+        this.onLogout(false);
+    }
+
+    public void onLogout(boolean connectionLost) {
         // A kicked session closes after its logout already ran; the second call must not save again.
         synchronized (this) {
             if (this.loggedOut) return;
@@ -2007,7 +2013,9 @@ public class Player implements PlayerHook, FieldFetch {
         this.logoutStep("remove portable waypoint gadget", this.portableWaypoint::removeGadget);
         this.logoutStep("remove Parametric Transformer", () -> this.parametricTransformer.removeGadget(this));
         this.logoutStep("stop stamina", () -> getStaminaManager().stopSustainedStaminaHandler());
-        this.logoutStep("note unfinished load", () -> this.stuckRecovery.onDisconnect(this));
+        if (connectionLost) {
+            this.logoutStep("note unfinished load", () -> this.stuckRecovery.onDisconnect(this));
+        }
         this.logoutStep("exit dungeon", () -> this.getServer().getDungeonSystem().exitDungeon(this));
         this.logoutStep(
                 "leave world",

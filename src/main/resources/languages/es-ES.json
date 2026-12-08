@@ -78,6 +78,7 @@
       "left_dungeon": "The player was sent out of the domain.",
       "guest": "The player is a guest in another world. Try again once they have left it.",
       "failed": "Could not move the player. Try again in a moment.",
+      "no_destination": "No se encontró un destino seguro lo bastante lejos de la posición actual del jugador.",
       "moved": "You were moved to a safe spot.",
       "moved_after_failed_loads": "You were moved to a safe spot because the last two loads didn't finish."
     },

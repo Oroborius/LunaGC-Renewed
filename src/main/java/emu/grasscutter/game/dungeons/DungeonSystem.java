@@ -269,7 +269,7 @@ public final class DungeonSystem extends BaseGameSystem {
             // for any dead avatar to prevent switching into them.
             player.getTeamManager().checkCurrentAvatarIsAlive(null);
         }
-        dungeonManager.setTowerDungeon(false);
+        if (dungeonManager != null) dungeonManager.setTowerDungeon(false);
 
         // Transfer player back to world after a small delay.
         // This wait is important for avoiding double teleports,

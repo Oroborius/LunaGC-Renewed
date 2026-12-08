@@ -2,6 +2,8 @@ package emu.grasscutter.database;
 
 import static com.mongodb.client.model.Filters.eq;
 
+import com.mongodb.client.model.UpdateOptions;
+import com.mongodb.client.model.Updates;
 import dev.morphia.query.*;
 import dev.morphia.query.experimental.filters.Filters;
 import emu.grasscutter.*;
@@ -32,6 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import lombok.Getter;
+import org.bson.Document;
 
 public final class DatabaseHelper {
     @Getter
@@ -440,6 +443,7 @@ public final class DatabaseHelper {
         // Friendships are stored on both sides.
         db.getCollection("friendships").deleteMany(eq("ownerId", uid));
         db.getCollection("friendships").deleteMany(eq("friendId", uid));
+        db.getCollection("pendingUnstuck").deleteMany(eq("_id", uid));
         if (includingPlayer) {
             DatabaseManager.getGameDatastore().find(Player.class).filter(Filters.eq("id", uid)).delete();
         }
@@ -532,20 +536,23 @@ public final class DatabaseHelper {
         return id;
     }
 
-    /**
-     * Marks an offline player to be moved to a safe spot on their next login. Only that field is
-     * written.
-     *
-     * @return False if there is no such player.
-     */
+    /** Queues a recovery independently of the player document and its saves. */
     public static boolean requestUnstuck(int uid) {
-        return DatabaseManager.getGameDatastore()
-                        .find(Player.class)
-                        .filter(Filters.eq("_id", uid))
-                        .update(dev.morphia.query.experimental.updates.UpdateOperators.set("stuckRecovery.requested", true))
-                        .execute()
-                        .getMatchedCount()
-                > 0;
+        var database = DatabaseManager.getGameDatabase();
+        var byUid = eq("_id", uid);
+        if (database.getCollection("players").find(byUid).projection(new Document("_id", 1)).first()
+                == null) return false;
+
+        database.getCollection("pendingUnstuck")
+                .updateOne(byUid, Updates.setOnInsert("requested", true), new UpdateOptions().upsert(true));
+        return true;
+    }
+
+    public static boolean consumeUnstuckRequest(int uid) {
+        return DatabaseManager.getGameDatabase()
+                        .getCollection("pendingUnstuck")
+                        .findOneAndDelete(eq("_id", uid))
+                != null;
     }
 
     public static void savePlayer(Player character) {

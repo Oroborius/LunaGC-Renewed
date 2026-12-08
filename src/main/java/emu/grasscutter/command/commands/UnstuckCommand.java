@@ -10,32 +10,32 @@ import java.util.List;
 @Command(
         label = "unstuck",
         usage = {"", "<uid>"},
-        permissionTargeted = "player.unstuck.others",
+        resolveTarget = false,
         targetRequirement = Command.TargetRequirement.NONE)
 public final class UnstuckCommand implements CommandHandler {
 
     @Override
     public void execute(Player sender, Player targetPlayer, List<String> args) {
         int uid;
-        if (!args.isEmpty()) {
+        if (args.isEmpty() && sender != null) {
+            uid = sender.getUid();
+        } else if (args.size() == 1) {
             try {
-                uid = Integer.parseInt(args.get(0));
+                var arg = args.getFirst();
+                uid = Integer.parseInt(arg.startsWith("@") ? arg.substring(1) : arg);
             } catch (NumberFormatException e) {
                 CommandHandler.sendTranslatedMessage(sender, "commands.generic.invalid.uid");
                 return;
             }
-        } else if (targetPlayer != null) {
-            uid = targetPlayer.getUid();
+
+            if (sender != null
+                    && sender.getUid() != uid
+                    && !sender.getAccount().hasPermission("player.unstuck.others")) {
+                CommandHandler.sendTranslatedMessage(sender, "commands.generic.permission_error");
+                return;
+            }
         } else {
             this.sendUsageMessage(sender);
-            return;
-        }
-
-        // A UID given as a plain argument is not covered by the targeted permission check.
-        if (sender != null
-                && sender.getUid() != uid
-                && !sender.getAccount().hasPermission("player.unstuck.others")) {
-            CommandHandler.sendTranslatedMessage(sender, "commands.generic.permission_error");
             return;
         }
 

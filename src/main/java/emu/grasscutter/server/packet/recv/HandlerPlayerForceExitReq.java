@@ -17,7 +17,7 @@ public class HandlerPlayerForceExitReq extends PacketHandler {
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
-                session.close();
+                session.drop();
                 super.run();
             }
         }.start();

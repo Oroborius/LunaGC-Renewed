@@ -7,19 +7,24 @@ import dev.morphia.annotations.Transient;
 import emu.grasscutter.GameConstants;
 import emu.grasscutter.Grasscutter;
 import emu.grasscutter.data.GameData;
+import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.home.HomeWorld;
 import emu.grasscutter.game.props.SceneType;
+import emu.grasscutter.game.quest.GameMainQuest;
 import emu.grasscutter.game.world.Position;
 import emu.grasscutter.scripts.ScriptLoader;
 import emu.grasscutter.utils.Utils;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Gets a player out of a spot where their game never finishes loading. Every login sends them back
  * to the saved position, so without this such an account stays unusable.
  *
- * <p>A login counts as failed when the player disconnects before the client reports the scene as
+ * <p>A login counts as failed when the connection drops before the client reports the scene as
  * entered. After two failures in a row at the same spot, the next login starts somewhere else.
  */
 @Entity(useDiscriminator = false)
@@ -36,19 +41,25 @@ public class StuckRecovery {
     /** Moved after failed loads and not loaded since: the next move goes to Mondstadt's start. */
     private boolean movedAfterFailure;
 
-    /** Move on the next login (the unstuck command). */
-    private boolean requested;
+    private boolean automaticRecoveryExhausted;
+
+    private int recoveredFromSceneId;
+    private Position recoveredFrom;
+    /** Hash of each active main quest's child states when the player was moved. */
+    private Map<Integer, Integer> recoveredQuestStates;
 
     private int waypointSceneId;
     private int waypointId;
 
-    /** The login's scene entry was sent and the client has not finished it. */
-    @Transient private boolean loading;
-
+    @Transient private LoginAttempt loginAttempt;
     @Transient private Position movedTo;
     @Transient private String notice;
+    @Transient private boolean skippedQuestRewind;
 
     private record Spot(int sceneId, Position pos) {}
+
+    /** The login's scene entry. "recovering" if it was moved or kept away from the old spot. */
+    private record LoginAttempt(int token, Spot spot, boolean recovering) {}
 
     /** Remembers the Teleport Waypoint or Statue the player last travelled to in their own world. */
     public void onWaypointUsed(Player player, int sceneId, int pointId) {
@@ -61,75 +72,164 @@ public class StuckRecovery {
 
     /** Login, before the player is put into a scene: moves them if they are stuck. */
     void beforeEnterWorld(Player player) {
-        this.movedTo = null;
-        this.notice = null;
-
+        boolean requested = DatabaseHelper.consumeUnstuckRequest(player.getUid());
         int sceneId = player.getSceneId();
+        var position = player.getPosition();
         boolean stuck =
-                this.failedLoads >= FAILED_LOADS_BEFORE_MOVE
+                !this.automaticRecoveryExhausted
+                        && this.failedLoads >= FAILED_LOADS_BEFORE_MOVE
                         && !isType(sceneId, SceneType.SCENE_DUNGEON)
-                        && this.isFailedSpot(sceneId, player.getPosition());
-        if (!stuck && !this.requested) return;
+                        && this.isFailedSpot(sceneId, position);
+        if (!stuck && !requested) return;
 
-        var spot = this.pickSpot(player, sceneId, player.getPosition(), stuck && this.movedAfterFailure);
+        var spot = this.pickSpot(player, sceneId, position, !requested && this.movedAfterFailure);
+        if (spot == null) {
+            Grasscutter.getLogger()
+                    .info("No suitable recovery destination for uid {} at scene {} {}",
+                            player.getUid(), sceneId, position);
+            if (stuck) {
+                this.automaticRecoveryExhausted = true;
+                player.save();
+            }
+            if (requested) this.notice = "commands.unstuck.no_destination";
+            return;
+        }
+
         Grasscutter.getLogger()
                 .info(
                         "Moving uid {} from scene {} {} to scene {} {} ({})",
                         player.getUid(),
                         sceneId,
-                        player.getPosition(),
+                        position,
                         spot.sceneId(),
                         spot.pos(),
-                        stuck ? "the last logins did not finish loading" : "unstuck requested");
+                        requested ? "unstuck requested" : "the last logins did not finish loading");
 
+        this.rememberRecoveredSpot(sceneId, position);
         player.setSceneId(spot.sceneId());
-        player.getPosition().set(spot.pos());
+        position.set(spot.pos());
         player.updateLastSafePosition(spot.pos());
 
         this.movedTo = spot.pos();
-        this.notice = stuck ? "commands.unstuck.moved_after_failed_loads" : "commands.unstuck.moved";
-        this.movedAfterFailure |= stuck;
+        this.notice = requested ? "commands.unstuck.moved" : "commands.unstuck.moved_after_failed_loads";
+        this.movedAfterFailure = !requested;
+        this.automaticRecoveryExhausted = false;
         this.failedLoads = 0;
-        this.requested = false;
     }
 
-    /** Login, right before the scene entry is sent. */
-    void beforeSceneEntry(Player player) {
-        // A quest that restarts its step on login must not put the player back.
-        if (this.movedTo != null) {
-            player.getPosition().set(this.movedTo);
-            this.movedTo = null;
+    /** Records the quest states of a fresh recovery, before login can rewind any quests. */
+    public void beforeQuestRewinds(Player player) {
+        if (this.recoveredFrom == null || this.recoveredQuestStates != null) return;
+
+        this.recoveredQuestStates = new HashMap<>();
+        for (var quest : player.getQuestManager().getActiveMainQuests()) {
+            this.recoveredQuestStates.put(quest.getParentQuestId(), questStates(quest));
         }
-        this.loading = true;
+    }
+
+    /**
+     * Whether a login rewind would undo a recovery: it leads back to the old spot, and the quest has
+     * not changed since the player was moved away.
+     */
+    public boolean skipQuestRewind(int sceneId, GameMainQuest quest, Position destination) {
+        if (!this.isRecoveredSpot(sceneId, destination)
+                || this.recoveredQuestStates == null
+                || !Objects.equals(
+                        this.recoveredQuestStates.get(quest.getParentQuestId()), questStates(quest)))
+            return false;
+
+        this.skippedQuestRewind = true;
+        return true;
+    }
+
+    private static int questStates(GameMainQuest quest) {
+        return quest.getChildQuests().values().stream()
+                .map(child -> child.getSubQuestId() + ":" + child.getState().getValue())
+                .sorted()
+                .collect(Collectors.joining(","))
+                .hashCode();
+    }
+
+    private void rememberRecoveredSpot(int sceneId, Position position) {
+        this.recoveredFromSceneId = sceneId;
+        this.recoveredFrom = position.clone();
+        this.recoveredQuestStates = null;
+    }
+
+    private boolean isRecoveredSpot(int sceneId, Position position) {
+        return this.recoveredFrom != null
+                && this.recoveredFromSceneId == sceneId
+                && Utils.getDist(this.recoveredFrom, position) < SAME_SPOT;
+    }
+
+    /** Applies the recovery position after login setup and before building the scene notification. */
+    void applyRecoveryPosition(Player player) {
+        if (this.movedTo != null) player.getPosition().set(this.movedTo);
+    }
+
+    /** The login's scene entry has been built: remember what it loads. */
+    void onLoginSceneEntry(Player player) {
+        this.loginAttempt =
+                new LoginAttempt(
+                        player.getEnterSceneToken(),
+                        new Spot(player.getSceneId(), player.getPosition().clone()),
+                        this.movedTo != null || this.skippedQuestRewind);
+        this.movedTo = null;
+        this.skippedQuestRewind = false;
+    }
+
+    /** The login's entry, unless it finished or another scene entry has replaced it. */
+    private LoginAttempt pendingLogin(Player player) {
+        var attempt = this.loginAttempt;
+        return attempt != null && attempt.token() == player.getEnterSceneToken() ? attempt : null;
     }
 
     /** The client finished entering a scene. */
     public void onSceneEntered(Player player) {
-        if (!this.loading) return;
-        this.loading = false;
+        var attempt = this.pendingLogin(player);
+        if (attempt == null) return;
+        this.loginAttempt = null;
 
+        boolean save = false;
         if (this.notice != null) {
             player.dropMessage(translate(player, this.notice));
             this.notice = null;
+            save = true;
         }
-        if (this.failedLoads != 0 || this.movedAfterFailure) {
+        if (this.failedLoads != 0 || this.movedAfterFailure || this.automaticRecoveryExhausted) {
             this.failedLoads = 0;
             this.movedAfterFailure = false;
-            player.save();
+            this.automaticRecoveryExhausted = false;
+            save = true;
         }
+        // An ordinary login that loaded somewhere else: the old spot needs no more protection.
+        if (this.recoveredFrom != null
+                && !attempt.recovering()
+                && !this.isRecoveredSpot(attempt.spot().sceneId(), attempt.spot().pos())) {
+            this.recoveredFrom = null;
+            this.recoveredQuestStates = null;
+            save = true;
+        }
+        if (save) player.save();
     }
 
-    /** Logout, before anything moves the player. The logout save stores the result. */
+    /** Records the login spot when the connection drops before it finished loading. */
     void onDisconnect(Player player) {
-        if (!this.loading) return;
-        this.loading = false;
+        var attempt = this.pendingLogin(player);
+        this.loginAttempt = null;
+        if (attempt == null) return;
 
-        if (isType(player.getSceneId(), SceneType.SCENE_DUNGEON)) return;
+        var spot = attempt.spot();
+        if (isType(spot.sceneId(), SceneType.SCENE_DUNGEON)) return;
 
-        this.failedLoads =
-                this.isFailedSpot(player.getSceneId(), player.getPosition()) ? this.failedLoads + 1 : 1;
-        this.failedSceneId = player.getSceneId();
-        this.failedPos = player.getPosition().clone();
+        if (this.isFailedSpot(spot.sceneId(), spot.pos())) {
+            if (!this.automaticRecoveryExhausted) this.failedLoads++;
+        } else {
+            this.automaticRecoveryExhausted = false;
+            this.failedLoads = 1;
+            this.failedSceneId = spot.sceneId();
+            this.failedPos = spot.pos();
+        }
     }
 
     /**
@@ -142,24 +242,31 @@ public class StuckRecovery {
         if (world != null && world.getHost() != player) return "commands.unstuck.guest";
 
         if (!player.isOnline()) {
-            this.requested = true;
-            player.save();
-            return "commands.unstuck.next_login";
+            return DatabaseHelper.requestUnstuck(player.getUid())
+                    ? "commands.unstuck.next_login" : "commands.unstuck.failed";
         }
 
-        // A client sitting on a loading screen would ignore a teleport: disconnect it instead.
-        if (world == null || this.loading || player.getSceneLoadState() != Player.SceneLoadState.LOADED) {
-            this.requested = true;
+        // Queue recovery for a player that is still entering a scene.
+        if (world == null || this.pendingLogin(player) != null
+                || player.getSceneLoadState() != Player.SceneLoadState.LOADED) {
+            if (!DatabaseHelper.requestUnstuck(player.getUid())) return "commands.unstuck.failed";
             player.getSession().close();
             return "commands.unstuck.next_login";
         }
 
-        if (isType(player.getSceneId(), SceneType.SCENE_DUNGEON)) {
+        var scene = player.getScene();
+        if (scene != null
+                && scene.getSceneType() == SceneType.SCENE_DUNGEON
+                && scene.getDungeonManager() != null) {
             player.getServer().getDungeonSystem().exitDungeon(player);
             return "commands.unstuck.left_dungeon";
         }
 
-        var spot = this.pickSpot(player, player.getSceneId(), player.getPosition(), false);
+        int sceneId = player.getSceneId();
+        var previousPosition = player.getPosition().clone();
+        var spot = this.pickSpot(player, sceneId, previousPosition, false);
+        if (spot == null) return "commands.unstuck.no_destination";
+
         boolean moved =
                 world instanceof HomeWorld
                         ? player
@@ -169,6 +276,8 @@ public class StuckRecovery {
                         : world.transferPlayerToScene(player, spot.sceneId(), spot.pos().clone());
         if (!moved) return "commands.unstuck.failed";
 
+        this.rememberRecoveredSpot(sceneId, previousPosition);
+        this.beforeQuestRewinds(player);
         player.updateLastSafePosition(spot.pos());
         player.save();
         player.dropMessage(translate(player, "commands.unstuck.moved"));
@@ -201,7 +310,9 @@ public class StuckRecovery {
             }
         }
 
-        return new Spot(3, GameConstants.START_POSITION.clone());
+        return sceneId != 3 || Utils.getDist(GameConstants.START_POSITION, stuckAt) >= KEEP_AWAY
+                ? new Spot(3, GameConstants.START_POSITION.clone())
+                : null;
     }
 
     private static Spot usableWaypoint(

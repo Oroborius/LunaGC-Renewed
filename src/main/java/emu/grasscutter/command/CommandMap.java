@@ -283,11 +283,14 @@ public final class CommandMap {
         // Get the command's annotation.
         Command annotation = this.annotations.get(label);
 
-        // Resolve 'targetPlayer'.
-        try {
-            targetPlayer = getTargetPlayer(playerId, player, targetPlayer, args);
-        } catch (IllegalArgumentException e) {
-            return;
+        if (annotation.resolveTarget()) {
+            try {
+                targetPlayer = getTargetPlayer(playerId, player, targetPlayer, args);
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+        } else {
+            targetPlayer = player;
         }
 
         // Check for permissions.

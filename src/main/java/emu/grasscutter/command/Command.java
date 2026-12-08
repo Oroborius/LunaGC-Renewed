@@ -18,6 +18,9 @@ public @interface Command {
 
     boolean threading() default false;
 
+    /** Whether the command uses the framework's selected target or @UID arguments. */
+    boolean resolveTarget() default true;
+
     enum TargetRequirement {
         NONE, // targetPlayer is not required
         OFFLINE, // targetPlayer must be offline

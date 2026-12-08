@@ -19,6 +19,7 @@ import emu.grasscutter.utils.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.*;
@@ -296,10 +297,10 @@ public class GameMainQuest {
             return null;
         }
 
-        // if(rewindPositions.isEmpty()){
-        //     this.addRewindPoints();
-        // }
+        return this.findRewindPosition(targetQuest, false);
+    }
 
+    private List<Position> findRewindPosition(GameQuest targetQuest, boolean beforeRewind) {
         List<Position> posAndRot = new ArrayList<>();
         if (hasRewindPosition(targetQuest.getSubQuestId(), posAndRot)) {
             return posAndRot;
@@ -312,7 +313,11 @@ public class GameMainQuest {
                                         (p.getState() == QuestState.QUEST_STATE_UNFINISHED
                                                         || p.getState() == QuestState.QUEST_STATE_FINISHED)
                                                 && p.getQuestData() != null
-                                                && p.getQuestData().isRewind())
+                                                && p.getQuestData().isRewind()
+                                                // Later steps are cleared by the rewind.
+                                                && (!beforeRewind
+                                                        || p.getQuestData().getOrder()
+                                                                <= targetQuest.getQuestData().getOrder()))
                         .toList();
 
         for (GameQuest quest : rewindQuests) {
@@ -327,10 +332,10 @@ public class GameMainQuest {
     // Rewinds to the last finished/unfinished rewind quest, and returns the avatar rewind position
     // (if it exists)
     public List<Position> rewind() {
-        return rewind(false);
+        return rewind(false, null);
     }
 
-    List<Position> rewind(boolean preserveOpeningQuest) {
+    List<Position> rewind(boolean preserveOpeningQuest, Predicate<Position> skipDestination) {
         if (this.questManager == null) {
             this.questManager = getOwner().getQuestManager();
         }
@@ -375,6 +380,11 @@ public class GameMainQuest {
             // The first prologue child starts once. Rewinding it would replay its begin actions.
             return null;
         }
+        if (skipDestination != null && target.getState() != QuestState.QUEST_STATE_UNSTARTED) {
+            var destination = this.findRewindPosition(target, true);
+            if (destination != null && skipDestination.test(destination.getFirst())) return null;
+        }
+
         return rewindTo(target, false);
     }
 

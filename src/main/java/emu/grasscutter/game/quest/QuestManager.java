@@ -415,9 +415,17 @@ public final class QuestManager extends BasePlayerManager {
             this.sendGivingRecords();
         }
 
+        var recovery = this.player.getStuckRecovery();
+        recovery.beforeQuestRewinds(this.player);
+
         List<GameMainQuest> activeQuests = getActiveMainQuests();
         for (GameMainQuest quest : activeQuests) {
-            List<Position> rewindPos = isOnlyWaiting(quest) ? null : quest.rewind(quest.getParentQuestId() == PROLOGUE_MAIN_QUEST_ID);
+            List<Position> rewindPos = isOnlyWaiting(quest)
+                    ? null
+                    : quest.rewind(
+                            quest.getParentQuestId() == PROLOGUE_MAIN_QUEST_ID,
+                            // A rewind must not undo a stuck player's move.
+                            pos -> recovery.skipQuestRewind(this.player.getSceneId(), quest, pos));
 
             if (rewindPos != null) {
                 getPlayer().getPosition().set(rewindPos.get(0));
