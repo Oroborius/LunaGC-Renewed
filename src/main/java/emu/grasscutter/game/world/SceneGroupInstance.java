@@ -36,6 +36,12 @@ public final class SceneGroupInstance {
     /** Flow groups: the active suite was chosen for the next time the group loads. */
     @Getter @Setter private boolean suitePending;
 
+    /**
+     * Config ids of persistent gadgets that a script added on top of the suite and that are still
+     * there. They come back with the group.
+     */
+    @Getter private Set<Integer> scriptGadgets = new HashSet<>();
+
     /** A script ended this group: it stays until it unloads and never comes back. */
     @Getter @Setter private boolean ended;
 
@@ -95,6 +101,7 @@ public final class SceneGroupInstance {
     /** Adds the progress of a second saved copy of this group. */
     public void merge(SceneGroupInstance other) {
         this.deadEntities.addAll(other.deadEntities);
+        this.scriptGadgets.addAll(other.scriptGadgets);
         other.cachedGadgetStates.forEach(
                 (id, state) -> {
                     if (state == emu.grasscutter.scripts.constants.ScriptGadgetState.ChestOpened) {
@@ -113,6 +120,7 @@ public final class SceneGroupInstance {
         this.suitePending = other.suitePending;
         this.ended = other.ended;
         this.extraSuites = new HashSet<>(other.extraSuites);
+        this.scriptGadgets = new HashSet<>(other.scriptGadgets);
         this.cachedVariables.putAll(other.cachedVariables);
         // What was looted is tracked for each player.
         other.cachedGadgetStates.forEach(
@@ -149,6 +157,7 @@ public final class SceneGroupInstance {
     /** Forgets all progress in this group. */
     public void reset() {
         this.extraSuites.clear();
+        this.scriptGadgets.clear();
         this.suitePending = false;
         this.ended = false;
         this.targetSuiteId = 0;

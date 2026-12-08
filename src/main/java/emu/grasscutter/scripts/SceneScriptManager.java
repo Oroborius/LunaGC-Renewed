@@ -346,6 +346,62 @@ public class SceneScriptManager {
         return suite == null || !suite.sceneMonsters.isEmpty() ? 0 : config.end_suite;
     }
 
+    private static final int QINGYUN_PEAK_GROUP = 133103010;
+    private static final int QINGYUN_PEAK_SOLVED_SUITE = 2;
+
+    /** Quest and respawning groups start over, so what scripts added to them is not kept. */
+    private static boolean keepsScriptGadgets(SceneGroup group) {
+        return !group.isFlow()
+                && !group.dynamic_load
+                && (group.refresh_id == 0 || group.refresh_id == 99999 || group.refresh_id == 999999);
+    }
+
+    /**
+     * Records the persistent gadgets of a suite a script added, such as the way up and the chests a
+     * solved puzzle reveals. Suites with monsters belong to a fight and are not kept. A suite with
+     * triggers or regions only keeps its one-time loot: its other gadgets would not work without them.
+     */
+    public void rememberScriptGadgets(SceneGroupInstance instance, SceneSuite suite) {
+        if (!keepsScriptGadgets(instance.getLuaGroup()) || !suite.sceneMonsters.isEmpty()) return;
+        boolean passive = suite.sceneTriggers.isEmpty() && suite.sceneRegions.isEmpty();
+        boolean changed = false;
+        for (var gadget : suite.sceneGadgets) {
+            if (gadget.persistent && (passive || gadget.isOneoff)) {
+                changed |= instance.getScriptGadgets().add(gadget.config_id);
+            }
+        }
+        if (changed) instance.save();
+    }
+
+    /** A script took these gadgets away again. */
+    public void forgetScriptGadgets(int groupId, Collection<Integer> configIds) {
+        var instance = getCachedGroupInstanceById(groupId);
+        if (instance != null && instance.getScriptGadgets().removeAll(configIds)) instance.save();
+    }
+
+    /** Brings back what {@link #rememberScriptGadgets} recorded. */
+    public void restoreScriptGadgets(SceneGroupInstance instance) {
+        var group = instance.getLuaGroup();
+        // A save made before added gadgets were recorded only says that the puzzle was solved.
+        if (group.id == QINGYUN_PEAK_GROUP
+                && instance.getCachedVariables().getOrDefault("finish", 0) == 1) {
+            var solved = group.getSuiteByIndex(QINGYUN_PEAK_SOLVED_SUITE);
+            if (solved != null) this.rememberScriptGadgets(instance, solved);
+        }
+        if (!keepsScriptGadgets(group)) return;
+
+        this.addEntities(
+                List.copyOf(instance.getScriptGadgets()).stream()
+                        .map(group.gadgets::get)
+                        .filter(Objects::nonNull)
+                        .filter(g -> scene.getEntityByConfigId(g.config_id, group.id) == null)
+                        .filter(g -> !g.isOneoff || !instance.getDeadEntities().contains(g.config_id))
+                        .filter(g -> instance.getCachedGadgetState(g) != ScriptGadgetState.ChestOpened)
+                        .map(g -> createGadget(group.id, group.block_id, g, getGadgetSpawnState(instance, g)))
+                        .filter(Objects::nonNull)
+                        .toList());
+    }
+
     /** Puts a flow group into the suite it was in when it unloaded. */
     public void loadFlowGroup(SceneGroupInstance instance) {
         var group = instance.getLuaGroup();
@@ -723,6 +779,7 @@ public class SceneScriptManager {
         }
         Grasscutter.getLogger().debug("Refreshing group {} suite {}", groupId, suiteId);
         this.forgetGadgetKills(groupId);
+        targetGroupInstance.getScriptGadgets().clear();
         suiteId =
                 refreshGroup(
                         targetGroupInstance,

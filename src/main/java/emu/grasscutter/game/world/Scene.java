@@ -2375,6 +2375,7 @@ public class Scene {
                 this.getScriptManager()
                         .refreshGroup(
                                 groupInstance, this.scriptManager.getGroupLoadSuite(groupInstance), false);
+                this.scriptManager.restoreScriptGadgets(groupInstance);
             }
 
             this.loadedGroups.add(group);

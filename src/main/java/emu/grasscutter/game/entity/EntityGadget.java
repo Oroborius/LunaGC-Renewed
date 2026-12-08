@@ -514,6 +514,10 @@ public class EntityGadget extends EntityBaseGadget {
         SceneGroupInstance groupInstance =
                 getScene().getScriptManager().getGroupInstanceById(this.getGroupId());
 
+        if (groupInstance != null && groupInstance.getScriptGadgets().remove(getConfigId())) {
+            groupInstance.save();
+        }
+
         if (groupInstance != null && metaGadget != null && metaGadget.isOneoff) {
             if (groupInstance.getDeadEntities().add(metaGadget.config_id)
                     && this.getGroupId() == FrostbearingTree.ICE_GROUP

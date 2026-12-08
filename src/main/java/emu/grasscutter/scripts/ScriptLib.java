@@ -296,6 +296,7 @@ public class ScriptLib {
             return 1;
         }
         this.getSceneScriptManager().addGroupSuite(groupInstance, suiteData);
+        this.getSceneScriptManager().rememberScriptGadgets(groupInstance, suiteData);
         return 0;
     }
 
@@ -1255,6 +1256,7 @@ public class ScriptLib {
         if (groupInstance.getActiveSuiteId() == 0 || groupInstance.getActiveSuiteId() != suite) {
             groupInstance.getDeadEntities().clear();
             this.getSceneScriptManager().forgetGadgetKills(groupId);
+            groupInstance.getScriptGadgets().clear();
             this.getSceneScriptManager().addGroupSuite(groupInstance, suiteData);
             int previous = groupInstance.getActiveSuiteId();
             groupInstance.setActiveSuiteId(suite);
@@ -1334,6 +1336,7 @@ public class ScriptLib {
             return 1;
         }
         this.getSceneScriptManager().killGroupSuite(group, suiteData);
+        this.getSceneScriptManager().forgetScriptGadgets(groupId, suiteData.gadgets);
         return 0;
     }
 
@@ -1466,6 +1469,7 @@ public class ScriptLib {
             return 1;
         }
         getSceneScriptManager().forgetGadgetKills(groupId);
+        groupInstance.getScriptGadgets().clear();
         int previous = groupInstance.getActiveSuiteId();
         getSceneScriptManager().refreshGroup(groupInstance, suite, false);
         this.saveFinishedSuite(groupInstance, previous);
@@ -1489,6 +1493,7 @@ public class ScriptLib {
             return 1;
         }
         getSceneScriptManager().getScene().removeEntity(entity, VisionType.VisionType_VISION_REMOVE);
+        getSceneScriptManager().forgetScriptGadgets(groupId, List.of(configId));
         return 0;
     }
 
@@ -1503,6 +1508,7 @@ public class ScriptLib {
             return 1;
         }
         this.getSceneScriptManager().removeGroupSuite(group, suiteData);
+        this.getSceneScriptManager().forgetScriptGadgets(groupId, suiteData.gadgets);
         return 0;
     }
 
