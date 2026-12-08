@@ -68,7 +68,9 @@ public class HandlerGetPlayerTokenReq extends PacketHandler {
         if (exists != null) {
             var existsSession = exists.getSession();
             if (existsSession != session) {
-                exists.onLogout();
+                // A session that stopped pinging is a client that died (e.g. crashed while loading and
+                // was relaunched before the connection timed out): count it as a dropped load.
+                exists.onLogout(System.currentTimeMillis() - existsSession.getLastPingTime() > 15_000);
                 existsSession.close();
                 Grasscutter.getLogger()
                     .warn("Player {} was kicked due to duplicated login", account.getUsername());
