@@ -2,6 +2,7 @@ package emu.grasscutter.game.ability.actions;
 
 import com.google.protobuf.ByteString;
 import emu.grasscutter.data.binout.AbilityModifier.AbilityModifierAction;
+import emu.grasscutter.data.common.DynamicFloat;
 import emu.grasscutter.game.ability.Ability;
 import emu.grasscutter.game.entity.*;
 import emu.grasscutter.game.props.FightProperty;
@@ -14,6 +15,9 @@ public final class ActionSetGlobalValue extends AbilityActionHandler {
     @Override
     public boolean execute(
             Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+                // A random roll is made by the client; sending a value here would overwrite it.
+                if (action.randomInRange) return true;
+
                 var owner = ability.getOwner();
                 var properties = new Object2FloatOpenHashMap<String>();
 
@@ -26,8 +30,10 @@ public final class ActionSetGlobalValue extends AbilityActionHandler {
                 properties.putAll(ability.getAbilitySpecials());
 
                 var valueKey = action.key;
-                var value = action.ratio;
-                float computedValue = value.get(properties, 0f);
+                // The ability data leaves "value" out when it is 0 (a counter or cooldown reset).
+                // The shared `ratio` field defaults to 1 for other actions, so check for that default.
+                float computedValue =
+                        action.ratio == DynamicFloat.ONE ? 0f : action.ratio.get(properties, 0f);
                 target.getGlobalAbilityValues().put(valueKey, computedValue);
                 target.onAbilityValueUpdate();
 

@@ -397,6 +397,7 @@ public class AbilityModifier implements Serializable {
         public DynamicFloat costStaminaRatio = DynamicFloat.ZERO;
         public DynamicFloat fightProp = DynamicFloat.ZERO;
         public boolean useLimitRange;
+        public boolean randomInRange;
 
         public int skillID;
         public int resistanceListID;
