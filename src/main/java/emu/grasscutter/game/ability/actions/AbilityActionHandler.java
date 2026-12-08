@@ -12,6 +12,13 @@ import emu.grasscutter.game.entity.GameEntity;
 public abstract class AbilityActionHandler {
     public abstract boolean execute(
             Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target);
+
+    /** For an action the client asked for by its id, as opposed to one the server chose to run. */
+    public boolean executeNamedByClient(
+            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+        return this.execute(ability, action, abilityData, target);
+    }
+
             protected AbilityManager abilityManager;
           
             public AbilityActionHandler setManager(AbilityManager mgr) {

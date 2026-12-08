@@ -13,13 +13,24 @@ public class ActionExecuteGadgetLua extends AbilityActionHandler {
     @Override
     public boolean execute(
             Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+        // Reached when the server walks a modifier's action list itself, so conditions apply here.
+        @SuppressWarnings("unchecked")
+        var predicates = (List<Map<String, Object>>) (List<?>) action.predicates;
+        if (!PredicateEvaluator.all(predicates, ability, ability.getOwner(), target, action)) return true;
+        return this.executeNamedByClient(ability, action, abilityData, target);
+    }
+
+    /**
+     * The client only names an action once its conditions have passed. They often test counters the
+     * client alone keeps (how many Anemo seals are being carried), so checking them again here would
+     * silently drop the call.
+     */
+    @Override
+    public boolean executeNamedByClient(
+            Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
         var owner = ability.getOwner();
         var recipient = "Target".equals(action.target) ? target : owner;
         if (recipient == null || recipient.getEntityController() == null) return false;
-
-        @SuppressWarnings("unchecked")
-        var predicates = (List<Map<String, Object>>) (List<?>) action.predicates;
-        if (!PredicateEvaluator.all(predicates, ability, owner, target, action)) return true;
 
         var param1 = action.param1.getInt(ability);
         var param2 = action.param2.getInt(ability);

@@ -167,6 +167,12 @@ public final class AbilityManager extends BasePlayerManager {
 
     public void executeAction(
         Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target) {
+        this.executeAction(ability, action, abilityData, target, false);
+    }
+
+    private void executeAction(
+        Ability ability, AbilityModifierAction action, ByteString abilityData, GameEntity target,
+        boolean namedByClient) {
         var handler = actionHandlers.get(action.type);
         if (handler == null || ability == null) {
             if (DebugConstants.LOG_MISSING_ABILITY_HANDLERS) {
@@ -179,7 +185,10 @@ public final class AbilityManager extends BasePlayerManager {
 
         eventExecutor.submit(
             () -> {
-                if (!handler.execute(ability, action, abilityData, target)) {
+                var ok = namedByClient
+                    ? handler.executeNamedByClient(ability, action, abilityData, target)
+                    : handler.execute(ability, action, abilityData, target);
+                if (!ok) {
                     Grasscutter.getLogger()
                         .debug("Ability execute action failed for {} at {}.", action.type, ability);
                 }
@@ -462,7 +471,7 @@ public final class AbilityManager extends BasePlayerManager {
 
         var action = ability.getData().localIdToAction.get(head.getLocalId());
         if (action != null) {
-            this.executeAction(ability, action, invoke.getAbilityData(), target);
+            this.executeAction(ability, action, invoke.getAbilityData(), target, true);
             return;
         } else {
             var mixin = ability.getData().localIdToMixin.get(head.getLocalId());
