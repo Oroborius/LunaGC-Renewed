@@ -1,6 +1,7 @@
 package emu.grasscutter.scripts.data;
 
 import emu.grasscutter.Grasscutter;
+import emu.grasscutter.game.world.FrostbearingTree;
 import emu.grasscutter.game.world.Position;
 import emu.grasscutter.scripts.ScriptLoader;
 import java.io.*;
@@ -157,6 +158,11 @@ public final class SceneGroup {
                             .stream()
                             .collect(Collectors.toMap(x -> x.config_id, y -> y, (a, b) -> a));
             this.gadgets.values().forEach(m -> m.group = this);
+            if (this.id == FrostbearingTree.ICE_GROUP) {
+                // The orb is restored by the group-load trigger when the ice is already gone.
+                var ice = this.gadgets.get(FrostbearingTree.ICE);
+                if (ice != null) ice.setIsOneoff(true);
+            }
 
             this.triggers =
                     ScriptLoader.getSerializer()

@@ -515,7 +515,11 @@ public class EntityGadget extends EntityBaseGadget {
                 getScene().getScriptManager().getGroupInstanceById(this.getGroupId());
 
         if (groupInstance != null && metaGadget != null && metaGadget.isOneoff) {
-            groupInstance.getDeadEntities().add(metaGadget.config_id);
+            if (groupInstance.getDeadEntities().add(metaGadget.config_id)
+                    && this.getGroupId() == FrostbearingTree.ICE_GROUP
+                    && this.getConfigId() == FrostbearingTree.ICE) {
+                groupInstance.save();
+            }
         }
     }
 

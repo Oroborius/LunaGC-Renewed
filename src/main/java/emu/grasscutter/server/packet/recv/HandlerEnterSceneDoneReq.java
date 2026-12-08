@@ -4,6 +4,7 @@ import emu.grasscutter.Grasscutter;
 import emu.grasscutter.game.entity.EntityGadget;
 import emu.grasscutter.game.player.Player.SceneLoadState;
 import emu.grasscutter.game.props.FightProperty;
+import emu.grasscutter.game.world.FrostbearingTree;
 import emu.grasscutter.game.world.Position;
 import emu.grasscutter.net.packet.*;
 import emu.grasscutter.net.proto.ChangeHpDebtsReasonOuterClass;
@@ -11,6 +12,7 @@ import emu.grasscutter.net.proto.EnterSceneDoneReqOuterClass.EnterSceneDoneReq;
 import emu.grasscutter.net.proto.PropChangeReasonOuterClass;
 import emu.grasscutter.server.game.GameSession;
 import emu.grasscutter.server.packet.send.*;
+import java.util.HashMap;
 
 @Opcodes(PacketOpcodes.EnterSceneDoneReq)
 public class HandlerEnterSceneDoneReq extends PacketHandler {
@@ -92,7 +94,19 @@ public class HandlerEnterSceneDoneReq extends PacketHandler {
                 player.getSceneId(),
                 questGroupSuites);
 
-        session.send(new PacketGroupSuiteNotify(questGroupSuites));
+        var reportedSuites = new HashMap<Integer, Integer>();
+        for (var suite : questGroupSuites) {
+            int groupId = suite.getGroup();
+            int restoredSuite = FrostbearingTree.getLoadSuite(questOwner, groupId);
+            if (restoredSuite == 0) {
+                reportedSuites.put(groupId, suite.getSuite());
+                continue;
+            }
+            var group = scene.getScriptManager().getGroupInstanceById(groupId);
+            int activeSuite = group == null ? 0 : group.getActiveSuiteId();
+            reportedSuites.put(groupId, activeSuite == 0 ? restoredSuite : activeSuite);
+        }
+        session.send(new PacketGroupSuiteNotify(reportedSuites));
 
         /*
          * Daily commissions use dynamic Lua groups.

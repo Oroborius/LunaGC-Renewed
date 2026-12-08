@@ -1,16 +1,16 @@
 package emu.grasscutter.server.packet.send;
 
+import com.google.protobuf.UnknownFieldSet;
+import emu.grasscutter.game.player.Player;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.packet.PacketOpcodes;
-import emu.grasscutter.net.proto.PlayerOfferingRspOuterClass.PlayerOfferingRsp;
 
 public class PacketPlayerOfferingRsp extends BasePacket {
-    public PacketPlayerOfferingRsp(int retcode, int offeringId, int level) {
+    public PacketPlayerOfferingRsp(int retcode, Player player, int offeringId) {
         super(PacketOpcodes.PlayerOfferingRsp);
-        this.setData(
-                PlayerOfferingRsp.newBuilder()
-                        .setRetcode(retcode)
-                        .setOfferingData(PacketPlayerOfferingDataNotify.offeringData(offeringId, level))
-                        .build());
+        var response = UnknownFieldSet.newBuilder()
+                .mergeLengthDelimitedField(13, PacketPlayerOfferingDataNotify.offeringData(player, offeringId));
+        if (retcode != 0) response.mergeVarintField(14, retcode);
+        setData(response.build().toByteArray());
     }
 }

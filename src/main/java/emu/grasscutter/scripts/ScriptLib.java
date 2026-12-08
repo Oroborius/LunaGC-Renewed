@@ -1010,6 +1010,12 @@ public class ScriptLib {
 			return gadget.getState();
 		}
 
+		if (resolvedGroupId == FrostbearingTree.ICE_GROUP
+				&& (configId == FrostbearingTree.ICE || configId == FrostbearingTree.ORB)) {
+			// The orb's group-load script needs to distinguish an absent gadget from one in its default state.
+			return -1;
+		}
+
 		// Fallback for scripts that query gadget state during group load before the gadget has actually been spawned as a runtime EntityGadget.
 
 		SceneGroup group = getSceneScriptManager().getGroupById(resolvedGroupId);

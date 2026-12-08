@@ -272,6 +272,7 @@ public class Player implements PlayerHook, FieldFetch {
     private Map<Integer, Integer> cityReputationExp = new HashMap<>();
     /** offering id -> level (Frostbearing Tree etc.). */
     private Map<Integer, Integer> offeringLevels = new HashMap<>();
+    private Set<Integer> frostbearingRewardsClaimed;
     private Map<Integer, Set<Integer>> cityReputationRewardedLevels = new HashMap<>();
     @Getter private HuntingProgress huntingProgress = new HuntingProgress();
     @Transient @Getter private HuntingManager huntingManager = new HuntingManager(this);
@@ -1650,6 +1651,7 @@ public class Player implements PlayerHook, FieldFetch {
     }
 
     public void setOfferingLevel(int offeringId, int level) {
+        if (offeringId == FrostbearingTree.OFFERING_ID) getFrostbearingRewardsClaimed();
         if (this.offeringLevels == null) this.offeringLevels = new HashMap<>();
         this.offeringLevels.put(offeringId, level);
     }
@@ -1657,6 +1659,17 @@ public class Player implements PlayerHook, FieldFetch {
     public Map<Integer, Integer> getOfferingLevels() {
         if (this.offeringLevels == null) this.offeringLevels = new HashMap<>();
         return this.offeringLevels;
+    }
+
+    public Set<Integer> getFrostbearingRewardsClaimed() {
+        if (this.frostbearingRewardsClaimed == null) {
+            this.frostbearingRewardsClaimed = new TreeSet<>();
+            // Older saves got each upgrade's reward as soon as they offered. Level 1 was free
+            // and its reward was never granted by the upgrade handler.
+            int treeLevel = getOfferingLevel(FrostbearingTree.OFFERING_ID);
+            for (int level = 2; level <= treeLevel; level++) this.frostbearingRewardsClaimed.add(level);
+        }
+        return this.frostbearingRewardsClaimed;
     }
 
     public int getCityReputationExp(int cityId) {

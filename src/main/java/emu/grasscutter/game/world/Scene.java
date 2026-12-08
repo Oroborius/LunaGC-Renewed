@@ -869,6 +869,13 @@ public class Scene {
         if (this.isHarvestedBlossom(entity) || this.isCollectedOculus(entity)) {
             return;
         }
+        if (entity.getGroupId() == FrostbearingTree.ICE_GROUP && entity.getConfigId() == FrostbearingTree.ORB) {
+            // Ice death and group load can both request the orb. Only one can be active.
+            if (FrostbearingTree.getLoadSuite(this.getHost(), FrostbearingTree.ICE_GROUP) == FrostbearingTree.CLEARED_ICE_SUITE
+                    || this.getEntityByConfigId(FrostbearingTree.ORB, FrostbearingTree.ICE_GROUP) != null) {
+                return;
+            }
+        }
         this.addEntityDirectly(entity);
         var appear = new PacketSceneEntityAppearNotify(entity);
         if (entity instanceof EntityItem drop && !drop.isShare()) {
@@ -2574,7 +2581,8 @@ public class Scene {
 
                     // A puzzle that already reached its end suite stays there; replaying the suite the quest
                     // recorded would put it back (the Frostbearing Tree would be frozen again at every login).
-                    if (scriptManager.getFinishedSuite(groupInstance) != 0) return;
+                    if (scriptManager.getFinishedSuite(groupInstance) != 0
+                            || FrostbearingTree.getLoadSuite(this.getHost(), group.id) != 0) return;
 
                     scriptManager.refreshGroup(groupInstance, i.getSuite(), false);
                 });

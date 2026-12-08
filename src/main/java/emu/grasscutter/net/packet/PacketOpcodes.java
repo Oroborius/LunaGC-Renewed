@@ -1309,6 +1309,8 @@ public final class PacketOpcodes {
     public static final int PlayerMatchSuccNotify = 25388;
     public static final int PlayerNicknameAuditDataNotify = 27011;
     public static final int PlayerNicknameNotify = 1503;
+    public static final int OfferingInteractReq = 23406;
+    public static final int OfferingInteractRsp = 4910;
     public static final int PlayerOfferingDataNotify = 622;
     public static final int PlayerOfferingReq = 1423;
     public static final int PlayerOfferingRsp = 1112;

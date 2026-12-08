@@ -11,6 +11,7 @@ import emu.grasscutter.data.server.Grid;
 import emu.grasscutter.game.dungeons.challenge.WorldChallenge;
 import emu.grasscutter.database.DatabaseHelper;
 import emu.grasscutter.game.entity.*;
+import emu.grasscutter.game.entity.gadget.GadgetWorktop;
 import emu.grasscutter.game.entity.gadget.platform.BaseRoute;
 import emu.grasscutter.game.props.EntityIdType;
 import emu.grasscutter.game.props.EntityType;
@@ -295,6 +296,20 @@ public class SceneScriptManager {
 
     public int getGroupLoadSuite(SceneGroupInstance groupInstance) {
         var group = groupInstance.getLuaGroup();
+        int frostbearingSuite = FrostbearingTree.getLoadSuite(scene.getHost(), group.id);
+        if (frostbearingSuite != 0) {
+            if (group.id == FrostbearingTree.ICE_GROUP
+                    && frostbearingSuite != FrostbearingTree.CLEARED_ICE_SUITE
+                    && !groupInstance.getDeadEntities().contains(FrostbearingTree.ICE)) {
+                // Older saves recorded the ice breaking in the neighboring Quartz group's script variable.
+                var quartz = getCachedGroupInstanceById(FrostbearingTree.QUARTZ_GROUP);
+                if (quartz != null && quartz.getCachedVariables().getOrDefault("progress", 0) == 4) {
+                    groupInstance.getDeadEntities().add(FrostbearingTree.ICE);
+                    groupInstance.save();
+                }
+            }
+            return frostbearingSuite;
+        }
         if (group.id == CRYO_HYPOSTASIS_GROUP || group.id == CRYO_HYPOSTASIS_HEATERS_GROUP) {
             // The quest start event only reaches loaded groups. Use the host's quest to restore
             // the arena on arrival and keep it open after the first fight completes the quest.
@@ -657,6 +672,13 @@ public class SceneScriptManager {
             removeGroupSuite(group, prevSuiteData);
         } // Remove old group suite
 
+        if (group.id == FrostbearingTree.ICE_GROUP && suiteIndex == FrostbearingTree.CLEARED_ICE_SUITE) {
+            // The ice-death trigger added the orb outside the suite, so removing the suite leaves it behind.
+            var orb = scene.getEntityByConfigId(FrostbearingTree.ORB, group.id);
+            if (orb != null) {
+                scene.removeEntity(orb, VisionTypeOuterClass.VisionType.VisionType_VISION_REMOVE);
+            }
+        }
         this.addGroupSuite(groupInstance, suiteData, entitiesAdded);
 
         // refreshGroup may be called by a trigger.
@@ -1807,6 +1829,16 @@ public class SceneScriptManager {
         entity.setRouteConfig(BaseRoute.fromSceneGadget(g));
         entity.setMetaGadget(g);
         entity.buildContent();
+
+        if (groupId == FrostbearingTree.ICE_GROUP
+                && g.config_id == FrostbearingTree.WORKTOP
+                && entity.getContent() instanceof GadgetWorktop worktop) {
+            var groupInstance = getGroupInstanceById(groupId);
+            // The orb can survive a refresh that rebuilds its worktop. Reapply Start in that case.
+            if (groupInstance != null && groupInstance.getDeadEntities().contains(FrostbearingTree.ICE)) {
+                worktop.addWorktopOptions(new int[] {FrostbearingTree.START_OPTION});
+            }
+        }
 
         return entity;
     }

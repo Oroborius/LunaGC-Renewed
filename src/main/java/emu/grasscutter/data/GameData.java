@@ -828,7 +828,8 @@ public final class GameData {
     }
 
     public static OfferingLevelUpData getOfferingLevelUpData(int offeringId, int level) {
-        return offeringLevelUpDataMap.get((offeringId << 8) + level);
+        var data = offeringLevelUpDataMap.get((offeringId << 8) + level);
+        return data != null && data.getOfferingId() == offeringId && data.getLevel() == level ? data : null;
     }
 
     public static StatuePromoteData getStatuePromoteData(int cityId, int promoteLevel) {
