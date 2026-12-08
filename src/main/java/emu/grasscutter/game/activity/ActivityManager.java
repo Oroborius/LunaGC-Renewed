@@ -17,6 +17,8 @@ import lombok.Getter;
 @SuppressWarnings("unchecked")
 @Getter
 public class ActivityManager extends BasePlayerManager {
+    private static final int INVITATION_TO_WONDERLAND = 6013;
+
     private static final Map<Integer, ActivityConfigItem> activityConfigItemMap;
     @Getter private static final Map<Integer, ActivityConfigItem> scheduleActivityConfigMap;
     private final Map<Integer, PlayerActivityData> playerActivityDataMap;
@@ -50,6 +52,8 @@ public class ActivityManager extends BasePlayerManager {
             DataLoader.loadList("ActivityConfig.json", ActivityConfigItem.class)
                     .forEach(
                             item -> {
+                                // Keep the invitation out of the open schedules while Wonderland is unavailable.
+                                if (item.getActivityId() == INVITATION_TO_WONDERLAND) return;
                                 item.onLoad();
                                 var activityData = GameData.getActivityDataMap().get(item.getActivityId());
                                 if (activityData == null) {
@@ -193,6 +197,13 @@ public class ActivityManager extends BasePlayerManager {
     }
 
     public ActivityInfoOuterClass.ActivityInfo getInfoProtoByActivityId(int activityId) {
+        if (activityId == INVITATION_TO_WONDERLAND) {
+            // The invitation has its own activity entry, even though the Wonderland mode is locked.
+            return ActivityInfoOuterClass.ActivityInfo.newBuilder()
+                    .setActivityId(activityId)
+                    .setIsHidden(true)
+                    .build();
+        }
         var configItem = activityConfigItemMap.get(activityId);
         if (configItem == null || configItem.getActivityHandler() == null) {
             return null; // activity not registered on this server
@@ -202,9 +213,11 @@ public class ActivityManager extends BasePlayerManager {
         return configItem.getActivityHandler().toProto(activityData, conditionExecutor);
     }
 
-    /** All activity ids registered on this server (for the login GetActivityInfoRsp push). */
+    /** Activities with availability information to send at login. */
     public Set<Integer> getAllActivityIds() {
-        return activityConfigItemMap.keySet();
+        var ids = new HashSet<>(activityConfigItemMap.keySet());
+        ids.add(INVITATION_TO_WONDERLAND);
+        return ids;
     }
 
     public Optional<ActivityHandler> getActivityHandler(ActivityType type) {
