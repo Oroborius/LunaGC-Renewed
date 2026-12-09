@@ -19,9 +19,11 @@ import emu.grasscutter.scripts.data.ScriptArgs;
 import emu.grasscutter.server.packet.send.*;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -568,6 +570,75 @@ public final class PlayerProgressManager extends BasePlayerDataManager {
 	}
 
     public boolean checkSceneTag(int sceneId, int sceneTagId) {
-        return player.getSceneTags().get(sceneId).contains(sceneTagId);
+        var tags = player.getSceneTags().get(sceneId);
+        return tags != null && tags.contains(sceneTagId);
+    }
+
+    /** Quest sub-quests that add (true) or delete (false) a scene tag, keyed by (sceneId << 32 | tagId). */
+    private static volatile Map<Long, Map<Boolean, Set<Integer>>> questTagIndex;
+
+    private static Map<Long, Map<Boolean, Set<Integer>>> questTagIndex() {
+        var index = questTagIndex;
+        if (index != null) return index;
+        index = new HashMap<>();
+        for (var data : GameData.getQuestDataMap().values()) {
+            for (var execs : List.of(data.getBeginExec(), data.getFinishExec(), data.getFailExec())) {
+                for (var exec : execs) {
+                    var type = exec.getType();
+                    if ((type != QuestExec.QUEST_EXEC_ADD_SCENE_TAG
+                                    && type != QuestExec.QUEST_EXEC_DEL_SCENE_TAG)
+                            || exec.getParam() == null
+                            || exec.getParam().length < 2) continue;
+                    try {
+                        long key =
+                                ((long) Integer.parseInt(exec.getParam()[0].trim()) << 32)
+                                        | Integer.parseInt(exec.getParam()[1].trim());
+                        index
+                                .computeIfAbsent(key, k -> new HashMap<>())
+                                .computeIfAbsent(type == QuestExec.QUEST_EXEC_ADD_SCENE_TAG, k -> new HashSet<>())
+                                .add(data.getSubId());
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+        }
+        return questTagIndex = index;
+    }
+
+    /**
+     * Gives back a default-valid scene tag that a save has lost although no quest has taken it away
+     * (e.g. the Jade Chamber tag, which only "Turning Point" removes and "Jade Chamber Rising" restores).
+     * Tags no quest can delete are left alone, as are ones a finished quest removed.
+     *
+     * @return true if a tag was restored.
+     */
+    public boolean repairQuestSceneTags() {
+        boolean changed = false;
+        for (var tag : GameData.getSceneTagDataMap().values()) {
+            if (!tag.isDefaultValid()) continue;
+            var tags = player.getSceneTags().get(tag.getSceneId());
+            if (tags != null && tags.contains(tag.getId())) continue;
+            var byAdd = questTagIndex().get(((long) tag.getSceneId() << 32) | tag.getId());
+            if (byAdd == null || !byAdd.containsKey(false)) continue; // no quest ever deletes it
+            boolean deleted = anyFinished(byAdd.get(false));
+            boolean readded = anyFinished(byAdd.get(true));
+            if (!deleted || readded) {
+                player
+                        .getSceneTags()
+                        .computeIfAbsent(tag.getSceneId(), k -> new HashSet<>())
+                        .add(tag.getId());
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private boolean anyFinished(Set<Integer> subQuestIds) {
+        if (subQuestIds == null) return false;
+        for (int id : subQuestIds) {
+            var quest = player.getQuestManager().getQuestById(id);
+            if (quest != null && quest.getState() == QuestState.QUEST_STATE_FINISHED) return true;
+        }
+        return false;
     }
 }

@@ -12,6 +12,7 @@ public final class ExecDelSceneTag extends QuestExecHandler {
     public boolean execute(GameQuest quest, QuestData.QuestExecParam condition, String... paramStr) {
         var param =
                 Arrays.stream(paramStr).filter(i -> !i.isBlank()).mapToInt(Integer::parseInt).toArray();
+        if (param.length < 2) return false;
 		quest.getOwner().getProgressManager().delSceneTag(param[0], param[1]);
 		
         return true;

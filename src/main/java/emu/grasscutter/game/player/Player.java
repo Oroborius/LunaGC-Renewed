@@ -1836,7 +1836,9 @@ public class Player implements PlayerHook, FieldFetch {
 			this.sceneTags = new HashMap<>();
 			this.applyStartingSceneTags();
 			this.save();
-		}
+		} else if (this.getProgressManager().repairQuestSceneTags()) {
+            this.save();
+        }
 
         if (GameHome.HOME_SCENE_IDS.contains(this.getSceneId())) {
             this.setSceneId(this.prevScene <= 0 ? 3 : this.prevScene);
