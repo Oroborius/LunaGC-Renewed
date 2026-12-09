@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import com.google.gson.Gson;
 import emu.grasscutter.data.excels.GlobalWatcherConfigData;
 import emu.grasscutter.data.excels.codex.PushTipsConfigData;
+import emu.grasscutter.game.props.WatcherTriggerType;
 import emu.grasscutter.net.packet.BasePacket;
 import emu.grasscutter.net.packet.PacketOpcodes;
 import emu.grasscutter.net.proto.RetcodeOuterClass.Retcode;
@@ -333,5 +334,39 @@ final class PushTipsManagerTest {
         assertNotNull(older.getClaimedPushTipsReward());
         assertNotNull(older.getViewedPushTipsCodex());
         assertNotNull(new PlayerCodex().getPushTipsState());
+    }
+
+    @Test
+    void triggerReportedByTypeRecordsTheTipAndStopsWatchingIt() {
+        catalog.addWatcher(
+                "{\"id\":8001,\"triggerConfig\":{\"triggerType\":\"TRIGGER_WIND_CRYSTAL\","
+                        + "\"paramList\":[\"\",\"\"]},\"progress\":1}");
+        catalog.addTip(
+                "{\"pushTipsId\":1037,\"codexType\":\"CODEX_ADVENTURE\",\"watcherId\":8001}", 60700006);
+        assertTrue(manager.pendingWatcherIds().contains(8001));
+
+        assertEquals(1, manager.onTriggerEvent(WatcherTriggerType.TRIGGER_WIND_CRYSTAL, List.of()));
+        assertTrue(manager.isUnlocked(1037));
+        assertFalse(manager.pendingWatcherIds().contains(8001));
+        // The client repeats the report; it records nothing more.
+        assertEquals(0, manager.onTriggerEvent(WatcherTriggerType.TRIGGER_WIND_CRYSTAL, List.of()));
+    }
+
+    @Test
+    void triggerReportedByTypeNeedsEveryNamedParameter() {
+        catalog.addWatcher(
+                "{\"id\":3003,\"triggerConfig\":{\"triggerType\":\"TRIGGER_CHANGE_INPUT_DEVICE_TYPE\","
+                        + "\"paramList\":[\"2\",\"\"]},\"progress\":1}");
+        catalog.addTip(
+                "{\"pushTipsId\":3003,\"codexType\":\"CODEX_SYSTEM\",\"watcherId\":3003}", 60100013);
+        var type = WatcherTriggerType.TRIGGER_CHANGE_INPUT_DEVICE_TYPE;
+
+        assertEquals(0, manager.onTriggerEvent(type, List.of()));
+        assertEquals(0, manager.onTriggerEvent(type, List.of(1)));
+        // 1144 names a list and 3001 another quest, so this report matches neither.
+        assertEquals(
+                0,
+                manager.onTriggerEvent(WatcherTriggerType.TRIGGER_FINISH_QUEST_OR, List.of(7306126)));
+        assertEquals(1, manager.onTriggerEvent(type, List.of(2)));
     }
 }

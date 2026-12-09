@@ -46,10 +46,17 @@ public final class AchievementWatchers {
         player.sendPacket(new PacketWatcherAllDataNotify(new ArrayList<>(ids)));
     }
 
+    /** A tip was recorded: send the list again so the client stops watching for it. */
+    private static void stopWatching(Player player) {
+        if (player.getAchievements() != null) sendAll(player);
+    }
+
     /** One watcher (an achievement id) progressed. */
     public static void onWatcherEvent(Player player, int watcherId, int addProgress) {
         if (player == null) return;
-        emu.grasscutter.game.player.PushTipsManager.of(player).onWatcherEvent(watcherId);
+        if (emu.grasscutter.game.player.PushTipsManager.of(player).onWatcherEvent(watcherId) > 0) {
+            stopWatching(player);
+        }
         var achievements = player.getAchievements();
         if (achievements == null || achievements.isInvalid(watcherId)) {
             Grasscutter.getLogger()
@@ -67,6 +74,9 @@ public final class AchievementWatchers {
             Grasscutter.getLogger()
                     .debug("[Watcher] uid={} unknown trigger type {} params={}", player.getUid(), triggerType, params);
             return;
+        }
+        if (emu.grasscutter.game.player.PushTipsManager.of(player).onTriggerEvent(type, params) > 0) {
+            stopWatching(player);
         }
         var achievements = player.getAchievements();
         if (achievements == null) return;

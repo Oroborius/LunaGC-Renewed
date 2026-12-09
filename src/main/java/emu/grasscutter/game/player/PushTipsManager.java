@@ -213,7 +213,22 @@ public final class PushTipsManager {
                 WatcherTriggerType.TRIGGER_NEW_MONSTER, monsterId, "monster " + monsterId);
     }
 
+    /**
+     * The client reported a trigger by type rather than by watcher id (the first Anemoculus seen,
+     * for one): unlock the tips watching for it. Every parameter a watcher names must equal the
+     * reported one, so a watcher that names a list is never matched this way.
+     */
+    public int onTriggerEvent(WatcherTriggerType type, List<Integer> reported) {
+        return this.unlockByTrigger(
+                type, params -> paramsEqual(params, reported), "trigger " + type);
+    }
+
     private int unlockByTrigger(WatcherTriggerType type, int id, String source) {
+        return this.unlockByTrigger(type, params -> paramListContains(params, id), source);
+    }
+
+    private int unlockByTrigger(
+            WatcherTriggerType type, java.util.function.Predicate<String[]> matches, String source) {
         var state = this.codex().getPushTipsState();
         int unlocked = 0;
         // Copy: unlock() may touch the same collections while we walk the catalog.
@@ -222,7 +237,7 @@ public final class PushTipsManager {
             var watcher = this.catalog.watcher(tip.getWatcherId());
             if (watcher == null || !watcher.isUsed() || watcher.getTriggerConfig() == null) continue;
             if (watcher.getTriggerConfig().getTriggerType() != type) continue;
-            if (!paramListContains(watcher.getTriggerConfig().getParamList(), id)) continue;
+            if (!matches.test(watcher.getTriggerConfig().getParamList())) continue;
             if (this.unlock(tip.getPushTipsId(), source + " via watcher " + tip.getWatcherId())) {
                 unlocked++;
             }
@@ -357,6 +372,17 @@ public final class PushTipsManager {
             }
         }
         return ids;
+    }
+
+    /** True if each non-empty entry of {@code paramList} is the reported number at its index. */
+    static boolean paramsEqual(String[] paramList, List<Integer> reported) {
+        if (paramList == null) return true;
+        for (int i = 0; i < paramList.length; i++) {
+            var text = paramList[i] == null ? "" : paramList[i].trim();
+            if (text.isEmpty()) continue;
+            if (i >= reported.size() || !text.equals(String.valueOf(reported.get(i)))) return false;
+        }
+        return true;
     }
 
     /** {@code paramList[0]} is a comma separated id list; true if it holds {@code id}. */
