@@ -11,10 +11,10 @@ import emu.grasscutter.utils.Utils;
 
 public class ResinManager extends BasePlayerManager {
     public static final int CONDENSED_RESIN_ITEM_ID = 220007;
-    public static final int CONDENSED_RESIN_REWARD_MULTIPLIER = 3;
+    public static final int CONDENSED_RESIN_REWARD_MULTIPLIER = 2; // one Condensed = 40 Original Resin = two 20-resin claims
     public static final int MAX_CONDENSED_RESIN = 5;
     public static final int FRAGILE_RESIN_ITEM_ID = 107009;
-    public static final int FRAGILE_RESIN_REWARD_MULTIPLIER = 3;
+    public static final int FRAGILE_RESIN_REWARD_MULTIPLIER = 3; // one Fragile = 60 Original Resin = three 20-resin claims
     public static final int MAX_RESIN_BUYING_COUNT = 6;
     public static final int AMOUNT_TO_ADD = 60;
     public static final int[] HCOIN_NUM_TO_BUY_RESIN = new int[] {50, 100, 100, 150, 200, 200};
