@@ -416,6 +416,7 @@ public final class QuestManager extends BasePlayerManager {
         }
 
         this.finishTalkStartedSteps();
+        QuestItemGrants.repair(this.player);
 
         var recovery = this.player.getStuckRecovery();
         recovery.beforeQuestRewinds(this.player);

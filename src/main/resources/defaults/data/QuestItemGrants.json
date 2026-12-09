@@ -1,0 +1,8 @@
+[
+    {
+        "_comment": "Downtown (1013): once the kite talk ends, Childe hands over the funds for the three workers.",
+        "subId": 101301,
+        "items": [{"itemId": 100496, "count": 50000}],
+        "repairWhileUnfinished": [101303, 101307, 101311]
+    }
+]

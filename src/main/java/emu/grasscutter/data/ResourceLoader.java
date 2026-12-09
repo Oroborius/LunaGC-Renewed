@@ -883,6 +883,8 @@ public final class ResourceLoader {
             Grasscutter.getLogger().error("Unable to load quest keys.", e);
         }
 
+        emu.grasscutter.game.quest.QuestItemGrants.load();
+
         Grasscutter.getLogger()
                 .debug("Loaded " + GameData.getMainQuestDataMap().size() + " MainQuestDatas.");
     }
