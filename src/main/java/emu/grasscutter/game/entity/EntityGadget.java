@@ -236,7 +236,11 @@ public class EntityGadget extends EntityBaseGadget {
         }
 
         var type = this.getGadgetData().getType();
-        if (type == EntityType.Gadget || type == EntityType.Platform) {
+        // Worktop: cages such as Meng Dan's are worktops whose Open button is an interact_id.
+        // Worktops whose group uses option menus keep their worktop content.
+        if (type == EntityType.Gadget
+                || type == EntityType.Platform
+                || (type == EntityType.Worktop && !groupUsesWorktopOptions())) {
             this.content = GadgetInteractable.create(this);
             if (this.content != null) return;
         }
@@ -267,6 +271,15 @@ public class EntityGadget extends EntityBaseGadget {
                     case QuestGadget -> new GadgetQuest(this);
                     default -> null;
                 };
+    }
+
+    private boolean groupUsesWorktopOptions() {
+        var meta = this.getMetaGadget();
+        var group = meta == null ? null : meta.group;
+        return group == null
+                || group.triggers == null
+                || group.triggers.values().stream()
+                        .anyMatch(t -> t.getEvent() == EventType.EVENT_SELECT_OPTION);
     }
 
     private String getOculusKey() {

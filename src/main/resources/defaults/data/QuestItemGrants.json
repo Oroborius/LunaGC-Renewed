@@ -4,5 +4,11 @@
         "subId": 101301,
         "items": [{"itemId": 100496, "count": 50000}],
         "repairWhileUnfinished": [101303, 101307, 101311]
+    },
+    {
+        "_comment": "Equilibrium (1021): the Treasure Hoarders guarding Meng Dan's cage carry its key. Cleared group -> key; Meng Dan's step (102107) and the key's removal (102111) come after.",
+        "subId": 102102,
+        "items": [{"itemId": 100604, "count": 1}],
+        "repairWhileUnfinished": [102107, 102111]
     }
 ]
