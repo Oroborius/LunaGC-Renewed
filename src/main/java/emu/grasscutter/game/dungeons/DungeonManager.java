@@ -147,6 +147,15 @@ public final class DungeonManager {
 
     public synchronized boolean getStatueDrops(
             Player player, boolean useCondensed, int originalResinBatches, int groupId) {
+        return getStatueDrops(player, useCondensed, false, originalResinBatches, groupId);
+    }
+
+    public synchronized boolean getStatueDrops(
+            Player player,
+            boolean useCondensed,
+            boolean useFragile,
+            int originalResinBatches,
+            int groupId) {
         if (!isFinishedSuccessfully()
                 || dungeonData.getRewardPreviewData() == null
                 || dungeonData.getRewardPreviewData().getPreviewItems().length == 0) {
@@ -160,12 +169,21 @@ public final class DungeonManager {
 
         int resinCost = dungeonData.getStatueCostCount() != 0 ? dungeonData.getStatueCostCount() : 20;
         boolean usesOriginalResin = dungeonData.getStatueCostID() == 106;
+        if (useCondensed && useFragile) {
+            return false;
+        }
         if (originalResinBatches < 1 || originalResinBatches > 2
-                || ((useCondensed || originalResinBatches == 2) && (!usesOriginalResin || resinCost != 20))) {
+                || ((useCondensed || useFragile || originalResinBatches == 2)
+                        && (!usesOriginalResin || resinCost != 20))) {
             return false;
         }
 
-        int rewardCount = useCondensed ? ResinManager.CONDENSED_RESIN_REWARD_MULTIPLIER : originalResinBatches;
+        int rewardCount =
+                useFragile
+                        ? ResinManager.FRAGILE_RESIN_REWARD_MULTIPLIER
+                        : useCondensed
+                                ? ResinManager.CONDENSED_RESIN_REWARD_MULTIPLIER
+                                : originalResinBatches;
         // Get and roll rewards.
         List<GameItem> rewards;
         if (usesLegacyLostValleyDrops(dungeonData.getId())) {
@@ -197,7 +215,9 @@ public final class DungeonManager {
             return false;
         }
         var resinManager = player.getResinManager();
-        boolean paid = useCondensed
+        boolean paid = useFragile
+                ? resinManager.useFragileResin(1)
+                : useCondensed
                 ? resinManager.useCondensedResin(1)
                 : !usesOriginalResin || resinManager.useResin(resinCost * originalResinBatches);
         if (!paid) {

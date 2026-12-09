@@ -33,6 +33,8 @@ public final class GadgetRewardStatue extends GadgetContent {
                             dungeonManager.getStatueDrops(player, false, originalResinBatches, getGadget().getGroupId());
                     case ResinCostType_CONDENSE ->
                             dungeonManager.getStatueDrops(player, true, getGadget().getGroupId());
+                    case FRAGILE ->
+                            dungeonManager.getStatueDrops(player, false, true, 1, getGadget().getGroupId());
                     default -> false;
                 };
         var response = claimed
