@@ -10,5 +10,23 @@
         "subId": 102102,
         "items": [{"itemId": 100604, "count": 1}],
         "repairWhileUnfinished": [102107, 102111]
+    },
+    {
+        "_comment": "Forest Rendezvous (355): after Paimon's talk the red crystal the dragon left behind lies on the stone, and picking it up is the next step. Source: Genshin wiki / PowerPyx Forest Rendezvous walkthrough (Crimson Crystal, handed in again in That Green Fellow, 372).",
+        "subId": 35503,
+        "items": [{"itemId": 100135, "count": 1}],
+        "repairWhileUnfinished": [35504]
+    },
+    {
+        "_comment": "Wangshu (1003): once the haunting is settled the chef cooks the Special Almond Tofu and Xiao's talk (100317) asks for it. Source: Genshin wiki / PowerPyx and GamerGuides Wangshu walkthrough.",
+        "subId": 100316,
+        "items": [{"itemId": 100428, "count": 1}],
+        "repairWhileUnfinished": [100317]
+    },
+    {
+        "_comment": "Ever So Close (3006): after the first combat test Alhaitham hands over the activated Canned Knowledge, which the next step has you use from the quest items menu. Source: Genshin wiki / Game8, Gamepur, GameWith 'Ever So Close' walkthroughs.",
+        "subId": 300604,
+        "items": [{"itemId": 101963, "count": 1}],
+        "repairWhileUnfinished": [300614]
     }
 ]
