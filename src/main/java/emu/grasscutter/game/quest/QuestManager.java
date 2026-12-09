@@ -415,6 +415,8 @@ public final class QuestManager extends BasePlayerManager {
             this.sendGivingRecords();
         }
 
+        this.finishTalkStartedSteps();
+
         var recovery = this.player.getStuckRecovery();
         recovery.beforeQuestRewinds(this.player);
 
@@ -1042,12 +1044,62 @@ public final class QuestManager extends BasePlayerManager {
                         try {
                             owner.getQuestManager().addQuest(questData);
                             Grasscutter.getLogger().debug("Added quest {}", questData.getSubId());
+                            if (condType == QuestCond.QUEST_COND_COMPLETE_TALK) {
+                                this.finishWithStartingTalk(questData, params[0]);
+                            }
                         } catch (RuntimeException e) {
                             Grasscutter.getLogger()
                                     .error("Failed to start quest {}", questData.getSubId(), e);
                         }
                     }
                 });
+    }
+
+    /**
+     * Some steps are started and finished by the same talk, such as an NPC handing over a gift. The
+     * talk's "completed" event can run before the step exists, so count the talk for it here.
+     */
+    private void finishWithStartingTalk(QuestData step, int talkId) {
+        if (step.getFinishCond().stream()
+                .noneMatch(
+                        c ->
+                                c.getType() == QuestContent.QUEST_CONTENT_COMPLETE_TALK
+                                        && c.getParam()[0] == talkId)) {
+            return;
+        }
+        var mainQuest = this.getMainQuestById(step.getMainId());
+        this.getPlayer().getTalkManager().saveTalkToQuest(talkId, step.getMainId());
+        mainQuest.tryFinishSubQuests(QuestContent.QUEST_CONTENT_COMPLETE_TALK, "", talkId);
+    }
+
+    /** Finishes steps saved as unfinished although the talk that started them also completes them. */
+    private void finishTalkStartedSteps() {
+        for (var mainQuest : this.getActiveMainQuests()) {
+            for (var quest : List.copyOf(mainQuest.getChildQuests().values())) {
+                if (quest.getState() == QuestState.QUEST_STATE_UNFINISHED
+                        && isStartedAndFinishedByOneTalk(quest.getQuestData())) {
+                    quest.finish();
+                }
+            }
+        }
+    }
+
+    private static boolean isStartedAndFinishedByOneTalk(QuestData step) {
+        var accept = step.getAcceptCond();
+        var finish = step.getFinishCond();
+        if (accept == null || accept.isEmpty() || finish == null || finish.isEmpty()) return false;
+
+        int talkId = accept.get(0).getParam()[0];
+        return accept.stream()
+                        .allMatch(
+                                c ->
+                                        c.getType() == QuestCond.QUEST_COND_COMPLETE_TALK
+                                                && c.getParam()[0] == talkId)
+                && finish.stream()
+                        .allMatch(
+                                c ->
+                                        c.getType() == QuestContent.QUEST_CONTENT_COMPLETE_TALK
+                                                && c.getParam()[0] == talkId);
     }
 
     public boolean wasSubQuestStarted(QuestData questData) {
