@@ -20,6 +20,8 @@ public final class SceneGroupInstance {
     @Getter private int groupId;
 
     @Getter private transient SceneGroup luaGroup;
+    /** nanoTime of the last script RefreshGroup; breaks GADGET_CREATE -> RefreshGroup loops (#61, #86). */
+    @Getter @Setter private transient long lastScriptRefreshNanos;
     @Getter @Setter private int targetSuiteId;
     @Getter @Setter private int activeSuiteId;
     @Getter private Set<Integer> deadEntities; // Config_ids

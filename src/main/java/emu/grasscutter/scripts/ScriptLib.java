@@ -1468,6 +1468,17 @@ public class ScriptLib {
             logger.warn("[LUA] trying to refresh unloaded group {}", groupId);
             return 1;
         }
+        // A trigger on EVENT_GADGET_CREATE that refreshes its own group (e.g. 133103567) would
+        // re-fire on the gadgets the refresh just spawned and loop forever. Skip that echo.
+        var event = callParams.getIfExists();
+        long now = System.nanoTime();
+        if (event != null && event.type == EventType.EVENT_GADGET_CREATE
+                && groupInstance.getLastScriptRefreshNanos() != 0
+                && now - groupInstance.getLastScriptRefreshNanos() < 3_000_000_000L) {
+            logger.debug("[LUA] RefreshGroup {} skipped: re-entered from its own GADGET_CREATE", groupId);
+            return 0;
+        }
+        groupInstance.setLastScriptRefreshNanos(now);
         getSceneScriptManager().forgetGadgetKills(groupId);
         groupInstance.getScriptGadgets().clear();
         int previous = groupInstance.getActiveSuiteId();
